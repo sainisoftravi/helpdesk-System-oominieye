@@ -210,7 +210,6 @@ return [
         App\FaveoStorage\StorageServiceProvider::class,
         \Yajra\DataTables\DataTablesServiceProvider::class,
         \App\Api\ApiServiceProvider::class,
-        Barryvdh\Debugbar\ServiceProvider::class,
         Maatwebsite\Excel\ExcelServiceProvider::class,
         App\Providers\QueryListenProvider::class,
 
@@ -227,7 +226,6 @@ return [
      */
     'aliases' => Facade::defaultAliases()->merge([
         'DataTables'  => Yajra\DataTables\Facades\DataTables::class,
-        'Debugbar'    => Barryvdh\Debugbar\Facades\Debugbar::class,
         'Excel'       => Maatwebsite\Excel\Facades\Excel::class,
         'FCM'         => LaravelFCM\Facades\FCM::class,
         'FCMGroup'    => LaravelFCM\Facades\FCMGroup::class,
