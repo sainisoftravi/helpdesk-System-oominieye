@@ -1,0 +1,117 @@
+@extends('themes.default1.client.layout.client')
+
+@section('title')
+    {!! Lang::get('lang.search_result') !!} -
+@stop
+
+@section('breadcrumb')
+    <ol class="breadcrumb float-sm-right">
+        <style>
+            .words {
+                margin-right: 10px; /* Adjust the value to increase or decrease the gap between list items */
+            }
+        </style>
+        <li class="breadcrumb-item">
+            <i class="fa-solid fa-home"></i> {!! Lang::get('lang.you_are_here') !!} : &nbsp;
+        </li>
+        <li>
+            <a class="words" href="{!! URL::route('/') !!}">{!! Lang::get('lang.home') !!}</a>
+        </li>
+        <li class="words">></li>
+        <li>
+            <a href="{!! URL::route('client.search') !!}">{!! Lang::get('lang.search_result') !!}</a>
+        </li>
+    </ol>
+@stop
+
+@section('content')
+<div id="content" class="site-content col-md-9">
+
+    <div class="archive-list archive-article">
+
+        @if ($result->isEmpty())
+            <h3><b>{!! Lang::get('lang.sorry') !!}!</b></h3>
+            <p>{!! Lang::get('lang.no_results_found') !!}</p>
+        @endif
+
+        @foreach($result as $arti)
+        <article class="hentry">
+
+            <header class="entry-header">
+
+                <i class="fa-solid fa-list-alt fa-2x fa-fw float-start text-muted"></i>
+
+                <h2 class="entry-title h4">
+
+                    <a href="{{url('show/'.$arti->slug)}}">{{$arti->name}}</a>
+                </h2>
+            </header>
+
+            <?php $excerpt = App\Http\Controllers\Client\kb\UserController::getExcerpt($arti->description, $startPos = 0, $maxLength = 200); ?>
+
+            <blockquote class="blockquote archive-description" style="margin-bottom: 10px; margin-top: 10px;">
+
+                <?php $content = trim(preg_replace("/<img[^>]+\>/i", "", $excerpt), " \t.") ?>
+                {!! strip_tags($content) !!}
+
+                <p><a href="{{url('show/'.$arti->slug)}}">{!! Lang::get('lang.read_more') !!}</a></p>
+            </blockquote>
+
+            <footer class="entry-footer">
+
+                <div class="entry-meta text-muted">
+
+                    <span><i class="fa-regular fa-clock fa-fw"></i>
+
+                        <span>{{$arti->created_at->format('l, d-m-Y')}}</span>
+                    </span>
+                </div>
+            </footer>
+        </article>
+        @endforeach
+
+        <div class="mt-3">
+            <?php echo $result->render(); ?>
+        </div>
+    </div>
+</div>
+@stop
+
+@section('category')
+
+    <div id="sidebar" class="site-sidebar col-md-3">
+
+        <div class="col-sm-12">
+
+            <div class="widget-area">
+
+                <section id="section-categories" class="section">
+
+                    <h2 class="section-title h4 clearfix">
+
+                        <b>   <i class="line" style="border-color: rgb(0, 154, 186);"></i>{!! Lang::get('lang.categories') !!}</b>
+
+                        <small class="float-end"><i class="fa-regular fa-hdd fa-fw"></i></small>
+                    </h2>
+
+                    <ul class="nav nav-pills nav-stacked nav-categories">
+
+                        @foreach($categorys as $category)
+                        <?php $numcount = \App\Model\kb\Relationship::where('category_id', '=', $category->id)->count(); ?>
+
+                        <li class="d-flex justify-content-between align-items-center">
+
+                            <a href="{{url('category-list/'.$category->slug)}}" class="list-group-item list-group-item-action" style="padding: 5px;">
+
+                                <span class="badge bg-pill float-end" style="margin-top: 2px;">{{$numcount}}</span>
+
+                                {{$category->name}}
+                            </a>
+                        </li>
+                        @endforeach
+                    </ul>
+                </section>
+            </div>
+        </div>
+    </div>
+@stop

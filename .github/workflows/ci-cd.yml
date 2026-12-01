@@ -1,0 +1,95 @@
+name: Build & Deploy to k3s
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  IMAGE_NAME: oomnieye-helpdesk
+  IMAGE_TAG: ${{ github.sha }}
+  NAMESPACE: helpdesk
+
+jobs:
+  build-and-deploy:
+    name: Build & Deploy on ironyun-System-Product-Name
+    runs-on: [self-hosted, Linux, X64]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure kubectl / k3s access
+        run: |
+          if [ -z "${KUBECONFIG:-}" ] && [ -r /etc/rancher/k3s/k3s.yaml ]; then
+            echo "KUBECONFIG=/etc/rancher/k3s/k3s.yaml" >> "$GITHUB_ENV"
+          elif [ -z "${KUBECONFIG:-}" ] && [ -f "$HOME/.kube/config" ]; then
+            echo "KUBECONFIG=$HOME/.kube/config" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            -t "${IMAGE_NAME}:${IMAGE_TAG}" \
+            -t "${IMAGE_NAME}:latest" \
+            .
+
+      - name: Import image into k3s containerd
+        run: |
+          if k3s ctr version >/dev/null 2>&1; then
+            docker save "${IMAGE_NAME}:${IMAGE_TAG}" | k3s ctr images import -
+          else
+            docker save "${IMAGE_NAME}:${IMAGE_TAG}" | sudo k3s ctr images import -
+          fi
+
+      - name: Ensure namespace and secrets exist
+        run: |
+          KUBECTL="kubectl"
+          if ! kubectl version --request-timeout=5s >/dev/null 2>&1; then
+            KUBECTL="sudo k3s kubectl"
+          fi
+
+          $KUBECTL apply -f k8s/namespace.yaml
+
+          if ! $KUBECTL get secret helpdesk-secrets -n "${NAMESPACE}" >/dev/null 2>&1; then
+            APP_KEY="base64:$(openssl rand -base64 32)"
+            DB_PASSWORD="$(openssl rand -hex 16)"
+            MYSQL_ROOT_PASSWORD="$(openssl rand -hex 20)"
+
+            $KUBECTL create secret generic helpdesk-secrets \
+              -n "${NAMESPACE}" \
+              --from-literal=APP_KEY="${APP_KEY}" \
+              --from-literal=DB_USERNAME="helpdesk" \
+              --from-literal=DB_PASSWORD="${DB_PASSWORD}" \
+              --from-literal=MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD}" \
+              --from-literal=REDIS_PASSWORD=""
+            echo "Created new helpdesk-secrets in namespace ${NAMESPACE}."
+          else
+            echo "Using existing helpdesk-secrets in namespace ${NAMESPACE}."
+          fi
+
+      - name: Apply Kubernetes manifests & roll out
+        run: |
+          KUBECTL="kubectl"
+          if ! kubectl version --request-timeout=5s >/dev/null 2>&1; then
+            KUBECTL="sudo k3s kubectl"
+          fi
+
+          $KUBECTL apply -k k8s/
+
+          $KUBECTL set image deployment/helpdesk-web helpdesk="${IMAGE_NAME}:${IMAGE_TAG}" -n "${NAMESPACE}"
+          $KUBECTL set image deployment/helpdesk-worker worker="${IMAGE_NAME}:${IMAGE_TAG}" -n "${NAMESPACE}"
+          $KUBECTL set image cronjob/helpdesk-scheduler scheduler="${IMAGE_NAME}:${IMAGE_TAG}" -n "${NAMESPACE}"
+
+          $KUBECTL rollout status deployment/helpdesk-mysql -n "${NAMESPACE}" --timeout=180s
+          $KUBECTL rollout status deployment/helpdesk-redis -n "${NAMESPACE}" --timeout=120s
+          $KUBECTL rollout status deployment/helpdesk-web -n "${NAMESPACE}" --timeout=180s
+          $KUBECTL rollout status deployment/helpdesk-worker -n "${NAMESPACE}" --timeout=180s
+
+      - name: Verify deployment status
+        run: |
+          KUBECTL="kubectl"
+          if ! kubectl version --request-timeout=5s >/dev/null 2>&1; then
+            KUBECTL="sudo k3s kubectl"
+          fi
+          $KUBECTL get pods,svc -n "${NAMESPACE}"

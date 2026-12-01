@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: helpdesk-config
+  namespace: helpdesk
+data:
+  APP_NAME: "Oominieye Helpdesk"
+  APP_ENV: "production"
+  APP_DEBUG: "false"
+  APP_URL: "https://oomnieye-helpdesk.labstackops.top"
+  TRUSTED_PROXIES: "*"
+  LOG_CHANNEL: "stderr"
+  LOG_LEVEL: "warning"
+  DB_CONNECTION: "mysql"
+  DB_HOST: "helpdesk-mysql"
+  DB_PORT: "3306"
+  DB_DATABASE: "helpdesk"
+  CACHE_DRIVER: "redis"
+  SESSION_DRIVER: "redis"
+  QUEUE_CONNECTION: "redis"
+  REDIS_HOST: "helpdesk-redis"
+  REDIS_PORT: "6379"
+  GITHUB_REPO_OWNER: "sainisoftravi"
+  GITHUB_REPO_NAME: "helpdesk-System-oominieye"

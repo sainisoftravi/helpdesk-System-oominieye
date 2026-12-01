@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: helpdesk-ingress
+  namespace: helpdesk
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "64m"
+spec:
+  rules:
+    - host: oomnieye-helpdesk.labstackops.top
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: helpdesk-web
+                port:
+                  number: 80
+  # Uncomment to enable TLS with cert-manager:
+  # tls:
+  #   - hosts:
+  #       - helpdesk.example.com
+  #     secretName: helpdesk-tls
