@@ -16,6 +16,7 @@ RUN install-php-extensions \
     bcmath \
     ctype \
     curl \
+    exif \
     fileinfo \
     gd \
     iconv \
