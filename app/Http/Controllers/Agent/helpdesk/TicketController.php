@@ -1509,6 +1509,48 @@ class TicketController extends Controller
     }
 
     /**
+     * Set a custom ticket status (e.g. In Progress) created in Admin -> Tickets -> Status.
+     */
+    public function customStatus($id, $statusId, Tickets $ticket)
+    {
+        if (Auth::user()->role == 'user') {
+            $ticket_status = $ticket->where('id', '=', $id)->where('user_id', '=', Auth::user()->id)->first();
+        } elseif (!$ticket_status = $this->authorizeTicketAccess($id)) {
+            return response('Unauthorized', 403);
+        }
+        if ($ticket_status == null) {
+            return redirect()->route('unauth');
+        }
+
+        $targetStatus = Ticket_Status::where('id', '=', $statusId)
+            ->where('state', '!=', 'deleted')
+            ->firstOrFail();
+
+        $ticket_status->status = $targetStatus->id;
+        if ($targetStatus->state === 'closed') {
+            $ticket_status->closed_at = date('Y-m-d H:i:s');
+        }
+        $ticket_status->save();
+
+        $thread = new Ticket_Thread();
+        $thread->ticket_id = $ticket_status->id;
+        $thread->user_id = Auth::user()->id;
+        $thread->is_internal = 1;
+        $thread->body = 'Status changed to '.$targetStatus->name.' by '.Auth::user()->first_name.' '.Auth::user()->last_name;
+        $thread->save();
+
+        $data = [
+            'id'         => $ticket_status->ticket_number,
+            'status'     => $targetStatus->name,
+            'first_name' => Auth::user()->first_name,
+            'last_name'  => Auth::user()->last_name,
+        ];
+        event('change-status', [$data]);
+
+        return 'Ticket status changed to '.$targetStatus->name;
+    }
+
+    /**
      * Function to delete ticket.
      *
      * @param type $id

@@ -201,6 +201,9 @@ if ($thread->title != "") {
                     <?php } ?>
                      <?php } ?>
                     <a href="#" id="resolved" class="dropdown-item"><i class="fa-solid fa-circle-check  text-success"> </i> {!! Lang::get('lang.resolved') !!} </a>
+                    @foreach(\App\Model\helpdesk\Ticket\Ticket_Status::where('id', '>', 7)->where('state', '!=', 'deleted')->orderBy('sort')->get() as $customStatus)
+                    <a href="#" class="dropdown-item custom-status-btn" data-status-id="{{ $customStatus->id }}" data-status-name="{{ $customStatus->name }}"><i class="{{ $customStatus->icon_class ?: 'fa-solid fa-circle-dot' }} text-primary"> </i> {{ $customStatus->name }}</a>
+                    @endforeach
                 </div>
             </div>
             <?php if ($group->can_delete_ticket == 1 || $group->can_ban_email == 1) { ?>
@@ -1513,6 +1516,31 @@ if ($thread->title != "") {
     })
             return false;
     });
+
+            // Custom status (e.g. In Progress)
+            $('.custom-status-btn').on('click', function(e) {
+                e.preventDefault();
+                var statusId = $(this).data('status-id');
+                var statusName = $(this).data('status-name');
+                $.ajax({
+                    type: "POST",
+                    url: "../ticket/custom-status/{{$tickets->id}}/" + statusId,
+                    beforeSend: function() {
+                        $("#hide2").addClass('d-none');
+                        $("#show2").removeClass('d-none');
+                    },
+                    success: function(response) {
+                        $("#refresh").load("../thread/{{$tickets->id}} #refresh");
+                        $("#d1").trigger("click");
+                        $("#hide2").removeClass('d-none');
+                        $("#show2").addClass('d-none');
+                        $("#alert10").css('display', 'block');
+                        $('#message-success0').html('Ticket status changed to ' + statusName);
+                        location.reload();
+                    }
+                });
+                return false;
+            });
             // Open a ticket
             $('#open').on('click', function(e) {
     $.ajax({
@@ -1562,6 +1590,7 @@ if ($thread->title != "") {
     })
             return false;
     });
+
             // ban email
             $('#ban').on('click', function(e) {
     $.ajax({
