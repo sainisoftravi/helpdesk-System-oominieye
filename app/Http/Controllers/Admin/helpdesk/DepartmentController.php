@@ -76,7 +76,7 @@ class DepartmentController extends Controller
     {
         try {
             $slas = $sla->where('status', '=', 1)
-                    ->select('grace_period', 'id')->get();
+                    ->select('name', 'grace_period', 'id')->get();
             $user = $user->where('role', '<>', 'user')
             ->where('active', '=', 1)
             ->get();
@@ -156,7 +156,7 @@ class DepartmentController extends Controller
                     ->where('id', '=', 1)
                     ->first();
             $slas = $sla->where('status', '=', 1)
-                    ->select('grace_period', 'id')->get();
+                    ->select('name', 'grace_period', 'id')->get();
             $user = $user->where('role', '<>', 'user')
             ->where('active', '=', 1)
             ->get();

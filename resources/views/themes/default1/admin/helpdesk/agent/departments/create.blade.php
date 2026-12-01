@@ -86,7 +86,7 @@ class="nav-link active"
             <!-- slaplan -->
             <div class="col-sm-6 mb-3 {{ $errors->has('sla') ? 'has-error' : '' }}">
                 {!! html()->label(Lang::get('lang.SLA_plan'), 'sla') !!}
-                {!! html()->select('sla', [''=>Lang::get('lang.select_a_sla'), Lang::get('lang.sla_plans')=>$slas->pluck('grace_period','id')->toArray()], null)->class('form-control select') !!}
+                {!! html()->select('sla', [''=>Lang::get('lang.select_a_sla'), Lang::get('lang.sla_plans')=>$slas->mapWithKeys(fn($s) => [$s->id => $s->name . ' (' . $s->grace_period . ')'])->toArray()], null)->class('form-control select') !!}
             </div>
             <!-- manager -->
             <div class="col-sm-6 mb-3 {{ $errors->has('manager') ? 'has-error' : '' }}">
