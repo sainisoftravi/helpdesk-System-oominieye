@@ -39,7 +39,7 @@ services:
       DB_PASSWORD: "${DB_PASSWORD:-helpdesk_secret_pass}"
       CACHE_DRIVER: "redis"
       SESSION_DRIVER: "redis"
-      QUEUE_CONNECTION: "redis"
+      QUEUE_CONNECTION: "database"
       REDIS_HOST: "redis"
       REDIS_PORT: "6379"
       GITHUB_REPO_OWNER: "sainisoftravi"
@@ -74,7 +74,7 @@ services:
       DB_PASSWORD: "${DB_PASSWORD:-helpdesk_secret_pass}"
       CACHE_DRIVER: "redis"
       SESSION_DRIVER: "redis"
-      QUEUE_CONNECTION: "redis"
+      QUEUE_CONNECTION: "database"
       REDIS_HOST: "redis"
       REDIS_PORT: "6379"
     volumes:
@@ -104,7 +104,7 @@ services:
       DB_PASSWORD: "${DB_PASSWORD:-helpdesk_secret_pass}"
       CACHE_DRIVER: "redis"
       SESSION_DRIVER: "redis"
-      QUEUE_CONNECTION: "redis"
+      QUEUE_CONNECTION: "database"
       REDIS_HOST: "redis"
       REDIS_PORT: "6379"
     volumes:

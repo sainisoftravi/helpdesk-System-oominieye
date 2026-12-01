@@ -18,7 +18,7 @@ data:
   DB_DATABASE: "helpdesk"
   CACHE_DRIVER: "redis"
   SESSION_DRIVER: "redis"
-  QUEUE_CONNECTION: "redis"
+  QUEUE_CONNECTION: "database"
   REDIS_HOST: "helpdesk-redis"
   REDIS_PORT: "6379"
   GITHUB_REPO_OWNER: "sainisoftravi"
