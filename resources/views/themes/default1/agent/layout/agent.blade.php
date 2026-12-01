@@ -533,7 +533,7 @@
 
                                 <a href="#" @if($dept2 === $name) @yield('ticket-bar') @endif class="nav-link">
                                     <i class="nav-icon fa-solid fa-folder-open"></i>
-                                    <p>{!!trans('lang.'.strtolower($name))!!}<i class="nav-arrow fa-solid fa-angle-left"></i></p>
+                                    <p>{{ \Lang::has('lang.'.strtolower($name)) ? trans('lang.'.strtolower($name)) : $name }}<i class="nav-arrow fa-solid fa-angle-left"></i></p>
                                 </a>
 
                                 @foreach($statuses as $status)
@@ -544,7 +544,7 @@
                                     <li class="nav-item">
                                         <a href="{!! url('tickets?departments='.$name.'&status='.$dept->get($status)->status) !!}" @if($status2 == $dept->get($status)->status && $dept2 === $name) @yield('inbox') @endif class="nav-link">
                                             <i class="fa-regular fa-circle nav-icon"></i>
-                                            <p>{!!trans('lang.'.strtolower($dept->get($status)->status)) !!} <span class="badge bg-success nav-badge">{{$dept->get($status)->count}}</span></p>
+                                            <p>{{ \Lang::has('lang.'.strtolower($dept->get($status)->status)) ? trans('lang.'.strtolower($dept->get($status)->status)) : $dept->get($status)->status }} <span class="badge bg-success nav-badge">{{$dept->get($status)->count}}</span></p>
                                         </a>
                                     </li>
                                 </ul>
