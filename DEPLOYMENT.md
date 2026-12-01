@@ -22,11 +22,11 @@ docker compose ps
 ### Useful Docker Compose Commands
 ```bash
 # View live logs
-docker compose logs -f web
+docker compose logs -f frontend backend
 
-# Run Artisan commands inside the web container
-docker compose exec web php artisan migrate --force
-docker compose exec web php artisan cache:clear
+# Run Artisan commands inside the backend container
+docker compose exec backend php artisan migrate --force
+docker compose exec backend php artisan cache:clear
 
 # Stop all containers (keeps database & uploaded files in volumes)
 docker compose down
@@ -52,11 +52,13 @@ Every push to `main` automatically triggers `.github/workflows/ci-cd.yml` on you
 If you want to build, import, or deploy manually on the k3s server:
 
 ```bash
-# 1. Build Docker image on the server
-docker build -t oomnieye-helpdesk:latest .
+# 1. Build Frontend & Backend Docker images on the server
+docker build -f Dockerfile.frontend -t oomnieye-helpdesk-frontend:latest .
+docker build -f Dockerfile.backend -t oomnieye-helpdesk-backend:latest .
 
-# 2. Import image into k3s containerd
-docker save oomnieye-helpdesk:latest | sudo k3s ctr images import -
+# 2. Import images into k3s containerd
+docker save oomnieye-helpdesk-frontend:latest | sudo k3s ctr images import -
+docker save oomnieye-helpdesk-backend:latest | sudo k3s ctr images import -
 
 # 3. Create namespace and secrets (first time only)
 sudo k3s kubectl apply -f k8s/namespace.yaml
@@ -80,19 +82,20 @@ sudo k3s kubectl get pods,svc,pvc,ingress -n helpdesk
 # Watch pods starting up
 sudo k3s kubectl get pods -n helpdesk -w
 
-# View logs for web, worker, or mysql
-sudo k3s kubectl logs -n helpdesk deployment/helpdesk-web -f
+# View logs for frontend, backend, worker, or mysql
+sudo k3s kubectl logs -n helpdesk deployment/helpdesk-frontend -f
+sudo k3s kubectl logs -n helpdesk deployment/helpdesk-backend -f
 sudo k3s kubectl logs -n helpdesk deployment/helpdesk-worker -f
 sudo k3s kubectl logs -n helpdesk deployment/helpdesk-mysql -f
 
-# Open a shell inside the web pod
-sudo k3s kubectl exec -it -n helpdesk deployment/helpdesk-web -- bash
+# Open a shell inside the backend pod
+sudo k3s kubectl exec -it -n helpdesk deployment/helpdesk-backend -- bash
 
 # Run database migrations manually
-sudo k3s kubectl exec -it -n helpdesk deployment/helpdesk-web -- php artisan migrate --force
+sudo k3s kubectl exec -it -n helpdesk deployment/helpdesk-backend -- php artisan migrate --force
 
-# Restart web deployment after config changes
-sudo k3s kubectl rollout restart deployment/helpdesk-web -n helpdesk
+# Restart frontend/backend deployments after config changes
+sudo k3s kubectl rollout restart deployment/helpdesk-frontend deployment/helpdesk-backend -n helpdesk
 ```
 
 ---
@@ -104,7 +107,7 @@ In Cloudflare Zero Trust → **Networks → Tunnels → Published application ro
 - **Domain**: `labstackops.top`
 - **Service URL**:
   - If `cloudflared` runs on the k3s host server: `http://localhost:30080`
-  - If `cloudflared` runs inside k3s as a Pod: `http://helpdesk-web.helpdesk.svc.cluster.local:80`
+  - If `cloudflared` runs inside k3s as a Pod: `http://helpdesk-frontend.helpdesk.svc.cluster.local:80`
 
 Verify locally on the server before testing the public URL:
 ```bash

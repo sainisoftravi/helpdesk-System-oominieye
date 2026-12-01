@@ -1,13 +1,28 @@
 services:
-  web:
+  frontend:
     build:
       context: .
-      dockerfile: Dockerfile
-    image: oomnieye-helpdesk:latest
-    container_name: helpdesk-web
+      dockerfile: Dockerfile.frontend
+    image: oomnieye-helpdesk-frontend:latest
+    container_name: helpdesk-frontend
     restart: unless-stopped
     ports:
       - "8080:80"
+    environment:
+      PHP_FPM_HOST: "backend"
+    volumes:
+      - helpdesk_uploads:/var/www/html/public/uploads:ro
+      - helpdesk_company_media:/var/www/html/public/lb-faveo/media/company:ro
+    depends_on:
+      - backend
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    image: oomnieye-helpdesk-backend:latest
+    container_name: helpdesk-backend
+    restart: unless-stopped
     environment:
       APP_NAME: "Oominieye Helpdesk"
       APP_ENV: "production"
@@ -40,7 +55,7 @@ services:
         condition: service_started
 
   worker:
-    image: oomnieye-helpdesk:latest
+    image: oomnieye-helpdesk-backend:latest
     container_name: helpdesk-worker
     restart: unless-stopped
     command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
@@ -65,12 +80,12 @@ services:
     volumes:
       - helpdesk_storage:/var/www/html/storage/app
     depends_on:
-      - web
+      - backend
       - mysql
       - redis
 
   scheduler:
-    image: oomnieye-helpdesk:latest
+    image: oomnieye-helpdesk-backend:latest
     container_name: helpdesk-scheduler
     restart: unless-stopped
     command: ["sh", "-c", "while true; do php artisan schedule:run --verbose --no-interaction; sleep 60; done"]
@@ -95,7 +110,7 @@ services:
     volumes:
       - helpdesk_storage:/var/www/html/storage/app
     depends_on:
-      - web
+      - backend
       - mysql
       - redis
 

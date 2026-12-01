@@ -1,4 +1,4 @@
-name: Build & Deploy to k3s
+name: Fast Tiered Build & Deploy to k3s
 
 on:
   push:
@@ -7,42 +7,123 @@ on:
   workflow_dispatch:
 
 env:
-  IMAGE_NAME: oomnieye-helpdesk
+  FRONTEND_IMAGE: oomnieye-helpdesk-frontend
+  BACKEND_IMAGE: oomnieye-helpdesk-backend
   IMAGE_TAG: ${{ github.sha }}
   NAMESPACE: helpdesk
 
 jobs:
-  build-and-deploy:
-    name: Build & Deploy on ironyun-System-Product-Name
+  detect-changes:
+    name: Detect Changed Tiers
+    runs-on: [self-hosted, Linux, X64]
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+      backend: ${{ steps.filter.outputs.backend }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Determine which tiers need rebuild
+        id: filter
+        run: |
+          CTR="k3s ctr"
+          if ! k3s ctr version >/dev/null 2>&1; then
+            CTR="sudo k3s ctr"
+          fi
+
+          # Always build if triggered manually or if image is missing in k3s
+          BUILD_FRONTEND="false"
+          BUILD_BACKEND="false"
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            BUILD_FRONTEND="true"
+            BUILD_BACKEND="true"
+          else
+            if ! $CTR images ls | grep -q "${FRONTEND_IMAGE}"; then
+              BUILD_FRONTEND="true"
+            fi
+            if ! $CTR images ls | grep -q "${BACKEND_IMAGE}"; then
+              BUILD_BACKEND="true"
+            fi
+
+            CHANGED=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || echo "ALL")
+            if [ "$CHANGED" = "ALL" ]; then
+              BUILD_FRONTEND="true"
+              BUILD_BACKEND="true"
+            else
+              if echo "$CHANGED" | grep -qE '^(public/|docker/nginx/|Dockerfile\.frontend)'; then
+                BUILD_FRONTEND="true"
+              fi
+              if echo "$CHANGED" | grep -qE '^(app/|bootstrap/|config/|database/|lang/|resources/|routes/|storage/|composer\.|docker/php/|docker/entrypoint\.sh|Dockerfile\.backend)'; then
+                BUILD_BACKEND="true"
+              fi
+            fi
+          fi
+
+          echo "frontend=${BUILD_FRONTEND}" >> "$GITHUB_OUTPUT"
+          echo "backend=${BUILD_BACKEND}" >> "$GITHUB_OUTPUT"
+          echo "Build plan -> frontend=${BUILD_FRONTEND}, backend=${BUILD_BACKEND}"
+
+  build-frontend:
+    name: Build & Import Frontend (Nginx)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.frontend == 'true'
     runs-on: [self-hosted, Linux, X64]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Configure kubectl / k3s access
+      - name: Build Frontend Docker image
         run: |
-          if [ -z "${KUBECONFIG:-}" ] && [ -r /etc/rancher/k3s/k3s.yaml ]; then
-            echo "KUBECONFIG=/etc/rancher/k3s/k3s.yaml" >> "$GITHUB_ENV"
-          elif [ -z "${KUBECONFIG:-}" ] && [ -f "$HOME/.kube/config" ]; then
-            echo "KUBECONFIG=$HOME/.kube/config" >> "$GITHUB_ENV"
-          fi
-
-      - name: Build Docker image
-        run: |
-          docker build \
-            -t "${IMAGE_NAME}:${IMAGE_TAG}" \
-            -t "${IMAGE_NAME}:latest" \
+          docker build -f Dockerfile.frontend \
+            -t "${FRONTEND_IMAGE}:${IMAGE_TAG}" \
+            -t "${FRONTEND_IMAGE}:latest" \
             .
 
-      - name: Import image into k3s containerd
+      - name: Import Frontend image into k3s
         run: |
           if k3s ctr version >/dev/null 2>&1; then
-            docker save "${IMAGE_NAME}:${IMAGE_TAG}" | k3s ctr images import -
+            docker save "${FRONTEND_IMAGE}:${IMAGE_TAG}" | k3s ctr images import -
           else
-            docker save "${IMAGE_NAME}:${IMAGE_TAG}" | sudo k3s ctr images import -
+            docker save "${FRONTEND_IMAGE}:${IMAGE_TAG}" | sudo k3s ctr images import -
           fi
 
-      - name: Ensure namespace and secrets exist
+  build-backend:
+    name: Build & Import Backend (PHP-FPM)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.backend == 'true'
+    runs-on: [self-hosted, Linux, X64]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Backend Docker image
+        run: |
+          docker build -f Dockerfile.backend \
+            -t "${BACKEND_IMAGE}:${IMAGE_TAG}" \
+            -t "${BACKEND_IMAGE}:latest" \
+            .
+
+      - name: Import Backend image into k3s
+        run: |
+          if k3s ctr version >/dev/null 2>&1; then
+            docker save "${BACKEND_IMAGE}:${IMAGE_TAG}" | k3s ctr images import -
+          else
+            docker save "${BACKEND_IMAGE}:${IMAGE_TAG}" | sudo k3s ctr images import -
+          fi
+
+  deploy:
+    name: Deploy Updated Tiers to k3s
+    needs: [detect-changes, build-frontend, build-backend]
+    if: always() && (needs.build-frontend.result == 'success' || needs.build-frontend.result == 'skipped') && (needs.build-backend.result == 'success' || needs.build-backend.result == 'skipped')
+    runs-on: [self-hosted, Linux, X64]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure namespace & secrets exist, then apply k8s manifests
         run: |
           KUBECTL="kubectl"
           if ! kubectl version --request-timeout=5s >/dev/null 2>&1; then
@@ -63,33 +144,24 @@ jobs:
               --from-literal=DB_PASSWORD="${DB_PASSWORD}" \
               --from-literal=MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD}" \
               --from-literal=REDIS_PASSWORD=""
-            echo "Created new helpdesk-secrets in namespace ${NAMESPACE}."
-          else
-            echo "Using existing helpdesk-secrets in namespace ${NAMESPACE}."
           fi
 
-      - name: Apply Kubernetes manifests & roll out
-        run: |
-          KUBECTL="kubectl"
-          if ! kubectl version --request-timeout=5s >/dev/null 2>&1; then
-            KUBECTL="sudo k3s kubectl"
-          fi
+          # Remove legacy combined deployment if it exists
+          $KUBECTL delete deployment helpdesk-web -n "${NAMESPACE}" --ignore-not-found
 
           $KUBECTL apply -k k8s/
 
-          $KUBECTL set image deployment/helpdesk-web helpdesk="${IMAGE_NAME}:${IMAGE_TAG}" -n "${NAMESPACE}"
-          $KUBECTL set image deployment/helpdesk-worker worker="${IMAGE_NAME}:${IMAGE_TAG}" -n "${NAMESPACE}"
-          $KUBECTL set image cronjob/helpdesk-scheduler scheduler="${IMAGE_NAME}:${IMAGE_TAG}" -n "${NAMESPACE}"
-
-          $KUBECTL rollout status deployment/helpdesk-mysql -n "${NAMESPACE}" --timeout=180s
-          $KUBECTL rollout status deployment/helpdesk-redis -n "${NAMESPACE}" --timeout=120s
-          $KUBECTL rollout status deployment/helpdesk-web -n "${NAMESPACE}" --timeout=180s
-          $KUBECTL rollout status deployment/helpdesk-worker -n "${NAMESPACE}" --timeout=180s
-
-      - name: Verify deployment status
-        run: |
-          KUBECTL="kubectl"
-          if ! kubectl version --request-timeout=5s >/dev/null 2>&1; then
-            KUBECTL="sudo k3s kubectl"
+          if [ "${{ needs.detect-changes.outputs.frontend }}" = "true" ]; then
+            $KUBECTL set image deployment/helpdesk-frontend frontend="${FRONTEND_IMAGE}:${IMAGE_TAG}" -n "${NAMESPACE}"
+            $KUBECTL rollout status deployment/helpdesk-frontend -n "${NAMESPACE}" --timeout=120s
           fi
+
+          if [ "${{ needs.detect-changes.outputs.backend }}" = "true" ]; then
+            $KUBECTL set image deployment/helpdesk-backend backend="${BACKEND_IMAGE}:${IMAGE_TAG}" -n "${NAMESPACE}"
+            $KUBECTL set image deployment/helpdesk-worker worker="${BACKEND_IMAGE}:${IMAGE_TAG}" -n "${NAMESPACE}"
+            $KUBECTL set image cronjob/helpdesk-scheduler scheduler="${BACKEND_IMAGE}:${IMAGE_TAG}" -n "${NAMESPACE}"
+            $KUBECTL rollout status deployment/helpdesk-backend -n "${NAMESPACE}" --timeout=180s
+            $KUBECTL rollout status deployment/helpdesk-worker -n "${NAMESPACE}" --timeout=180s
+          fi
+
           $KUBECTL get pods,svc -n "${NAMESPACE}"

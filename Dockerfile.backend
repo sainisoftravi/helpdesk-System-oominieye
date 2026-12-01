@@ -1,0 +1,56 @@
+# Lean Backend (PHP 8.4-FPM + Laravel application)
+FROM php:8.4-fpm-bookworm
+
+# Install minimal system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git \
+    unzip \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install required PHP extensions (cached layer — rarely changes)
+COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
+RUN install-php-extensions \
+    bcmath \
+    ctype \
+    curl \
+    exif \
+    fileinfo \
+    gd \
+    iconv \
+    imap \
+    intl \
+    mbstring \
+    mysqli \
+    opcache \
+    pcntl \
+    pdo_mysql \
+    redis \
+    tokenizer \
+    xml \
+    zip
+
+# Install Composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+WORKDIR /var/www/html
+
+# Copy composer files first for dependency layer caching
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader
+
+# Copy application source with www-data ownership directly (avoids slow chown -R)
+COPY --chown=www-data:www-data . .
+
+# Generate production autoloader
+RUN composer dump-autoload --optimize --no-dev
+
+# Copy PHP config and entrypoint
+COPY docker/php/php.ini /usr/local/etc/php/conf.d/99-helpdesk.ini
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+EXPOSE 9000
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["php-fpm", "-F"]

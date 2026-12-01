@@ -1,0 +1,9 @@
+# Lightweight Frontend (Nginx + static assets: logo, CSS, JS, images)
+FROM nginx:1.27-alpine
+
+ENV PHP_FPM_HOST=helpdesk-backend
+
+COPY public /var/www/html/public
+COPY docker/nginx/default.conf.template /etc/nginx/templates/default.conf.template
+
+EXPOSE 80

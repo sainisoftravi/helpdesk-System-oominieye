@@ -14,7 +14,7 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: helpdesk-web
+                name: helpdesk-frontend
                 port:
                   number: 80
   # Uncomment to enable TLS with cert-manager:

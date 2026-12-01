@@ -22,3 +22,4 @@ data:
   REDIS_PORT: "6379"
   GITHUB_REPO_OWNER: "sainisoftravi"
   GITHUB_REPO_NAME: "helpdesk-System-oominieye"
+  PHP_FPM_HOST: "helpdesk-backend"
