@@ -146,7 +146,7 @@ spec:
         - name: worker
           image: oomnieye-helpdesk-backend:latest
           imagePullPolicy: IfNotPresent
-          command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+          command: ["sh", "-c", "ln -sf /var/www/html/storage/app/.env /var/www/html/.env && exec php artisan queue:work --sleep=3 --tries=3 --max-time=3600"]
           envFrom:
             - configMapRef:
                 name: helpdesk-config
@@ -191,7 +191,7 @@ spec:
         - name: scheduler
           image: oomnieye-helpdesk-backend:latest
           imagePullPolicy: IfNotPresent
-          command: ["php", "artisan", "schedule:work"]
+          command: ["sh", "-c", "ln -sf /var/www/html/storage/app/.env /var/www/html/.env && exec php artisan schedule:work"]
           envFrom:
             - configMapRef:
                 name: helpdesk-config

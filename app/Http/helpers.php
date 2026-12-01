@@ -124,6 +124,10 @@ function deletePopUp($id, $url, $title = 'Delete', $class = 'btn btn-sm btn-dang
 
 function isInstall()
 {
+    if (env('DB_INSTALL') == 1) {
+        return true;
+    }
+
     $check = false;
     $env = base_path('.env');
     if (\File::exists($env) && env('DB_INSTALL') == 1) {
