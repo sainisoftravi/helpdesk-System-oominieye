@@ -718,15 +718,14 @@ class SettingsController extends Controller
             /* fetch the values of company from company table */
             $statuss->name = $request->input('name');
             $statuss->icon_class = $request->input('icon_class');
-            $statuss->email_user = $request->input('email_user');
+            $statuss->email_user = $request->input('email_user') == 1 ? 1 : 0;
             $statuss->sort = $request->input('sort');
             $delete = $request->input('delete');
             if ($delete == 'yes') {
                 $statuss->state = 'deleted';
             } else {
-                $statuss->state = $request->input('state');
+                $statuss->state = $request->input('state') ?: 'open';
             }
-            $statuss->sort = $request->input('sort');
             $statuss->save();
 
             /* Direct to Company Settings Page */
