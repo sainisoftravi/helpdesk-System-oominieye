@@ -168,34 +168,47 @@ spec:
           persistentVolumeClaim:
             claimName: helpdesk-storage-pvc
 ---
-apiVersion: batch/v1
-kind: CronJob
+apiVersion: apps/v1
+kind: Deployment
 metadata:
   name: helpdesk-scheduler
   namespace: helpdesk
+  labels:
+    app: helpdesk-scheduler
 spec:
-  schedule: "* * * * *"
-  concurrencyPolicy: Forbid
-  jobTemplate:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: helpdesk-scheduler
+  template:
+    metadata:
+      labels:
+        app: helpdesk-scheduler
     spec:
-      template:
-        spec:
-          restartPolicy: OnFailure
-          containers:
-            - name: scheduler
-              image: oomnieye-helpdesk-backend:latest
-              imagePullPolicy: IfNotPresent
-              command: ["php", "artisan", "schedule:run"]
-              envFrom:
-                - configMapRef:
-                    name: helpdesk-config
-                - secretRef:
-                    name: helpdesk-secrets
-              volumeMounts:
-                - name: app-storage
-                  mountPath: /var/www/html/storage/app
-                  subPath: storage-app
-          volumes:
+      containers:
+        - name: scheduler
+          image: oomnieye-helpdesk-backend:latest
+          imagePullPolicy: IfNotPresent
+          command: ["php", "artisan", "schedule:work"]
+          envFrom:
+            - configMapRef:
+                name: helpdesk-config
+            - secretRef:
+                name: helpdesk-secrets
+          volumeMounts:
             - name: app-storage
-              persistentVolumeClaim:
-                claimName: helpdesk-storage-pvc
+              mountPath: /var/www/html/storage/app
+              subPath: storage-app
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+      volumes:
+        - name: app-storage
+          persistentVolumeClaim:
+            claimName: helpdesk-storage-pvc

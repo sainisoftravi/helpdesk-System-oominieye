@@ -146,8 +146,9 @@ jobs:
               --from-literal=REDIS_PASSWORD=""
           fi
 
-          # Remove legacy combined deployment if it exists
+          # Remove legacy combined deployment or old scheduler cronjob if present
           $KUBECTL delete deployment helpdesk-web -n "${NAMESPACE}" --ignore-not-found
+          $KUBECTL delete cronjob helpdesk-scheduler -n "${NAMESPACE}" --ignore-not-found
 
           $KUBECTL apply -k k8s/
 
@@ -158,12 +159,13 @@ jobs:
           if [ "${{ needs.detect-changes.outputs.backend }}" = "true" ]; then
             $KUBECTL set image deployment/helpdesk-backend backend="${BACKEND_IMAGE}:${IMAGE_TAG}" -n "${NAMESPACE}"
             $KUBECTL set image deployment/helpdesk-worker worker="${BACKEND_IMAGE}:${IMAGE_TAG}" -n "${NAMESPACE}"
-            $KUBECTL set image cronjob/helpdesk-scheduler scheduler="${BACKEND_IMAGE}:${IMAGE_TAG}" -n "${NAMESPACE}"
+            $KUBECTL set image deployment/helpdesk-scheduler scheduler="${BACKEND_IMAGE}:${IMAGE_TAG}" -n "${NAMESPACE}"
           fi
 
           if [ "${{ needs.detect-changes.outputs.backend }}" = "true" ]; then
             $KUBECTL rollout status deployment/helpdesk-backend -n "${NAMESPACE}" --timeout=180s
             $KUBECTL rollout status deployment/helpdesk-worker -n "${NAMESPACE}" --timeout=180s
+            $KUBECTL rollout status deployment/helpdesk-scheduler -n "${NAMESPACE}" --timeout=180s
           fi
 
           if [ "${{ needs.detect-changes.outputs.frontend }}" = "true" ]; then
