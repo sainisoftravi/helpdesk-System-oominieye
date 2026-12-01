@@ -20,8 +20,32 @@ mkdir -p \
 chown -R www-data:www-data storage bootstrap/cache public/uploads public/lb-faveo/media/company
 chmod -R 775 storage bootstrap/cache public/uploads public/lb-faveo/media/company
 
-# Persist .env across pod restarts if previously saved to PVC
-if [ -f storage/app/.env ] && [ ! -e .env ]; then
+# Persist .env across pod restarts via PVC, or auto-generate when DB_INSTALL=1
+if [ -f storage/app/.env ]; then
+    ln -sf /var/www/html/storage/app/.env /var/www/html/.env
+elif [ "${DB_INSTALL:-}" = "1" ]; then
+    cat > /var/www/html/storage/app/.env <<EOF
+APP_NAME="${APP_NAME:-oomnieye Helpdesk}"
+APP_ENV=${APP_ENV:-production}
+APP_KEY=${APP_KEY:-}
+APP_DEBUG=${APP_DEBUG:-false}
+APP_URL=${APP_URL:-http://localhost}
+TRUSTED_PROXIES=${TRUSTED_PROXIES:-*}
+LOG_CHANNEL=${LOG_CHANNEL:-stderr}
+DB_INSTALL=1
+DB_CONNECTION=${DB_CONNECTION:-mysql}
+DB_HOST=${DB_HOST:-helpdesk-mysql}
+DB_PORT=${DB_PORT:-3306}
+DB_DATABASE=${DB_DATABASE:-helpdesk}
+DB_USERNAME=${DB_USERNAME:-helpdesk}
+DB_PASSWORD=${DB_PASSWORD:-}
+CACHE_DRIVER=${CACHE_DRIVER:-redis}
+SESSION_DRIVER=${SESSION_DRIVER:-redis}
+QUEUE_CONNECTION=${QUEUE_CONNECTION:-redis}
+REDIS_HOST=${REDIS_HOST:-helpdesk-redis}
+REDIS_PORT=${REDIS_PORT:-6379}
+EOF
+    chown www-data:www-data /var/www/html/storage/app/.env
     ln -sf /var/www/html/storage/app/.env /var/www/html/.env
 fi
 
