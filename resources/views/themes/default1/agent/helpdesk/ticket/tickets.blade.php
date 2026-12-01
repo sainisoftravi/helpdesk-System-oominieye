@@ -174,7 +174,9 @@
     <div class="card">
         <div class="card-header">
             <h3 class="card-title">
-                @if($activepage == 'trash')
+                @if(Request::has('status'))
+                {{ implode(', ', (array) Request::get('status')) }}
+                @elseif($activepage == 'trash')
                 {{Lang::get('lang.trash')}}
                 @elseif ($activepage == 'mytickets')
                 {{Lang::get('lang.my_tickets')}}

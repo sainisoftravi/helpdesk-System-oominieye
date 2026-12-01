@@ -498,7 +498,7 @@
                             <li class="nav-item">
                                 <a href="{{ url('/tickets?status[]=' . urlencode($customStatus->name)) }}" class="nav-link">
                                     <i class="nav-icon {{ $customStatus->icon_class ?: 'fa-solid fa-spinner' }}"></i>
-                                    <p>{{ $customStatus->name }} <span class="badge bg-info nav-badge">{{ $sidebarStatusCount }}</span></p>
+                                    <p>{{ $customStatus->name }} <span class="badge bg-success nav-badge">{{ $sidebarStatusCount }}</span></p>
                                 </a>
                             </li>
                             @endforeach
