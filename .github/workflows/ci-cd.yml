@@ -41,10 +41,10 @@ jobs:
             BUILD_FRONTEND="true"
             BUILD_BACKEND="true"
           else
-            if ! $CTR images ls | grep -q "${FRONTEND_IMAGE}"; then
+            if ! $CTR -n k8s.io images ls | grep -q "${FRONTEND_IMAGE}"; then
               BUILD_FRONTEND="true"
             fi
-            if ! $CTR images ls | grep -q "${BACKEND_IMAGE}"; then
+            if ! $CTR -n k8s.io images ls | grep -q "${BACKEND_IMAGE}"; then
               BUILD_BACKEND="true"
             fi
 
@@ -82,12 +82,12 @@ jobs:
             -t "${FRONTEND_IMAGE}:latest" \
             .
 
-      - name: Import Frontend image into k3s
+      - name: Import Frontend image into k3s (k8s.io namespace)
         run: |
           if k3s ctr version >/dev/null 2>&1; then
-            docker save "${FRONTEND_IMAGE}:${IMAGE_TAG}" | k3s ctr images import -
+            docker save "${FRONTEND_IMAGE}:${IMAGE_TAG}" "${FRONTEND_IMAGE}:latest" | k3s ctr -n k8s.io images import -
           else
-            docker save "${FRONTEND_IMAGE}:${IMAGE_TAG}" | sudo k3s ctr images import -
+            docker save "${FRONTEND_IMAGE}:${IMAGE_TAG}" "${FRONTEND_IMAGE}:latest" | sudo k3s ctr -n k8s.io images import -
           fi
 
   build-backend:
@@ -106,12 +106,12 @@ jobs:
             -t "${BACKEND_IMAGE}:latest" \
             .
 
-      - name: Import Backend image into k3s
+      - name: Import Backend image into k3s (k8s.io namespace)
         run: |
           if k3s ctr version >/dev/null 2>&1; then
-            docker save "${BACKEND_IMAGE}:${IMAGE_TAG}" | k3s ctr images import -
+            docker save "${BACKEND_IMAGE}:${IMAGE_TAG}" "${BACKEND_IMAGE}:latest" | k3s ctr -n k8s.io images import -
           else
-            docker save "${BACKEND_IMAGE}:${IMAGE_TAG}" | sudo k3s ctr images import -
+            docker save "${BACKEND_IMAGE}:${IMAGE_TAG}" "${BACKEND_IMAGE}:latest" | sudo k3s ctr -n k8s.io images import -
           fi
 
   deploy:
