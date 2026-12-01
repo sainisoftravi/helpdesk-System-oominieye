@@ -28,7 +28,7 @@ class ProbeResult
 
 $basePath = dirname(__DIR__);
 
-$appName = 'Faveo HELPDESK';
+$appName = 'oomnieye Helpdesk';
 $appVersion = '';
 $configIni = $basePath.DIRECTORY_SEPARATOR.'storage'.DIRECTORY_SEPARATOR.'faveoconfig.ini';
 if (is_file($configIni) && is_readable($configIni)) {
@@ -151,7 +151,7 @@ $canContinue = $errorCount === 0;
 <head>
     <meta name="viewport" content="width=device-width">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-    <title>Faveo HELPDESK</title>
+    <title>oomnieye Helpdesk</title>
     <link href="lb-faveo/media/images/favicon.ico" rel="shortcut icon" />
     <link href="lb-faveo/css/load-styles.css" rel="stylesheet" type="text/css" />
     <link href="lb-faveo/css/css.css" rel="stylesheet" type="text/css" />
@@ -171,8 +171,8 @@ $canContinue = $errorCount === 0;
     </style>
 </head>
 <body class="setup wp-core-ui">
-    <center><a href="http://www.faveohelpdesk.com">
-        <img src="lb-faveo/media/installer/faveo.png" alt="faveo" width="250px"></a></center>
+    <center><a href="https://oomnieye-helpdesk.labstackops.top">
+        <img src="lb-faveo/media/installer/faveo.png" alt="oomnieye" width="250px"></a></center>
     <ol class="setup-steps">
         <li class="active">Server Requirements</li>
         <li>License Agreement</li>
@@ -251,6 +251,6 @@ foreach ($results as $result) {
         <p style='color:red;'>NOTE: Please delete the file 'probe.php' once you have fixed all the issues.</p>
 <?php } ?>
     </div>
-    <p style="text-align: center;"> Copyright &copy; 2015 - <?php echo date('Y'); ?> &middot; Ladybird Web Solution Pvt Ltd. All Rights Reserved. Powered by <a target="_blank" href="http://www.faveohelpdesk.com">Faveo </a></p>
+    <p style="text-align: center;"> Copyright &copy; <?php echo date('Y'); ?> &middot; <a target="_blank" href="https://oomnieye-helpdesk.labstackops.top">oomnieye Helpdesk</a>. All Rights Reserved.</p>
 </body>
 </html>

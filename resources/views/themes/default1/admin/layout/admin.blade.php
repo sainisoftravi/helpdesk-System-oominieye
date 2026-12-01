@@ -3,7 +3,7 @@
 <head>
         <meta charset="UTF-8">
         <meta name="_token" content="{!! csrf_token() !!}"/>
-        <title>Faveo | HELP DESK</title>
+        <title>oomnieye Helpdesk</title>
         <meta content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' name='viewport'>
 
         <!-- Favicon -->

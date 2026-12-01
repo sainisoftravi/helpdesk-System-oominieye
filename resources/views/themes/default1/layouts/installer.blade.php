@@ -1,7 +1,7 @@
 <html>
 <head>
         <meta charset="UTF-8">
-        <title>Faveo HELPDESK | Insatller</title>
+        <title>oomnieye Helpdesk</title>
         <meta content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' name='viewport'>
         {{-- lb-faveo/downloads/bootstrap.min.css, lb-faveo/downloads/ionicons.min.css and
              lb-faveo/dist/css/AdminLTE.min.css were linked here but are not shipped: each
