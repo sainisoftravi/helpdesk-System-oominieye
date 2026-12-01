@@ -994,7 +994,10 @@ class FilterController extends Controller
      */
     public function filterByStatus($status_array, $table)
     {
-        $status = DB::table('ticket_status')->whereIn('name', $status_array)->pluck('id');
+        $status = DB::table('ticket_status')
+            ->whereIn('name', $status_array)
+            ->orWhereIn('id', $status_array)
+            ->pluck('id');
         if (count($status) > 0) {
             return $table->whereIn('tickets.status', $status);
         } else {

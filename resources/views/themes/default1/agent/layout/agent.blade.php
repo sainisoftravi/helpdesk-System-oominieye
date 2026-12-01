@@ -496,7 +496,7 @@
                                     : App\Model\helpdesk\Ticket\Tickets::where('status', '=', $customStatus->id)->where('dept_id', '=', Auth::user()->primary_dpt)->count();
                             ?>
                             <li class="nav-item">
-                                <a href="{{ url('/tickets?status[]=' . $customStatus->id) }}" class="nav-link">
+                                <a href="{{ url('/tickets?status[]=' . urlencode($customStatus->name)) }}" class="nav-link">
                                     <i class="nav-icon {{ $customStatus->icon_class ?: 'fa-solid fa-spinner' }}"></i>
                                     <p>{{ $customStatus->name }} <span class="badge bg-info nav-badge">{{ $sidebarStatusCount }}</span></p>
                                 </a>

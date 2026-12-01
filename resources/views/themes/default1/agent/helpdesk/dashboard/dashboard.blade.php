@@ -146,7 +146,7 @@ class="nav-item d-none d-sm-inline-block active"
 		}
 	?>
 	<div class="col-md-3" style="max-width: 20%;">
-		<a href="{{ url('/tickets?status[]=' . $customStatus->id) }}" class="text-dark" style="cursor: pointer;">
+		<a href="{{ url('/tickets?status[]=' . urlencode($customStatus->name)) }}" class="text-dark" style="cursor: pointer;">
 			<div class="info-box shadow-sm">
 				<span class="info-box-icon bg-primary"><i class="{{ $customStatus->icon_class ?: 'fa-solid fa-spinner' }}"></i></span>
 				<div class="info-box-content">
