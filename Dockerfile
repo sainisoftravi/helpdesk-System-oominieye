@@ -1,15 +1,7 @@
-# Stage 1: Build frontend assets with Node.js / Laravel Mix
-FROM node:20-alpine AS frontend-builder
-WORKDIR /app
-COPY package.json webpack.mix.js ./
-COPY resources ./resources
-COPY public ./public
-RUN npm install --no-audit --no-fund && npm run production
-
-# Stage 2: Production PHP 8.4 + Nginx + Supervisor image
+# Production PHP 8.4 + Nginx + Supervisor image
 FROM php:8.4-fpm-bookworm
 
-# Install system dependencies (nginx, supervisor, git, unzip)
+# Install system dependencies (nginx, supervisor, git, unzip, curl)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     nginx \
     supervisor \
@@ -50,10 +42,6 @@ RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --opti
 
 # Copy application source
 COPY . .
-
-# Copy compiled frontend assets from Stage 1
-COPY --from=frontend-builder /app/public/css ./public/css
-COPY --from=frontend-builder /app/public/js ./public/js
 
 # Run post-autoload scripts safely (without needing DB)
 RUN composer dump-autoload --optimize --no-dev
