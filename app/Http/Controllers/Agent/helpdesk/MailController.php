@@ -169,10 +169,12 @@ class MailController extends Controller
             $encryption = $email->fetching_encryption;
             $cert = $email->mailbox_protocol;
             $server = new Fetch($host, $port, $service);
-            if ($encryption != null || $encryption != '') {
+            if ($encryption != null && $encryption != '') {
                 $server->setFlag($encryption);
             }
-            $server->setFlag($cert);
+            if ($cert != null && $cert != '') {
+                $server->setFlag($cert);
+            }
             $server->setAuthentication($username, $password);
             $date = date('d M Y', strtotime('-1 days'));
             $messages = $server->search("SINCE \"$date\" UNSEEN");
