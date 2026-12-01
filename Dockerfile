@@ -37,14 +37,14 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
-# Copy composer files first for better layer caching
+# Copy composer files first for better layer caching (skip autoloader until app source is copied)
 COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --optimize-autoloader
+RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader
 
 # Copy application source
 COPY . .
 
-# Run post-autoload scripts safely (without needing DB)
+# Generate production autoloader now that app/ and database/ are present
 RUN composer dump-autoload --optimize --no-dev
 
 # Copy Nginx, PHP, Supervisor, and entrypoint configs
