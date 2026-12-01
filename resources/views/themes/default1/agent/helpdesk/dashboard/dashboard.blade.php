@@ -135,6 +135,28 @@ class="nav-item d-none d-sm-inline-block active"
 			</div>
 		</a>
 	</div>
+
+	@foreach(\App\Model\helpdesk\Ticket\Ticket_Status::where('id', '>', 7)->where('state', '=', 'open')->orderBy('sort')->get() as $customStatus)
+	<?php
+		if (Auth::user()->role == 'admin') {
+			$customStatusCount = App\Model\helpdesk\Ticket\Tickets::where('status', '=', $customStatus->id)->count();
+		} else {
+			$dept = App\Model\helpdesk\Agent\Department::where('id', '=', Auth::user()->primary_dpt)->first();
+			$customStatusCount = $dept ? App\Model\helpdesk\Ticket\Tickets::where('status', '=', $customStatus->id)->where('dept_id', '=', $dept->id)->count() : 0;
+		}
+	?>
+	<div class="col-md-3" style="max-width: 20%;">
+		<a href="{{ url('/tickets?status[]=' . $customStatus->id) }}" class="text-dark" style="cursor: pointer;">
+			<div class="info-box shadow-sm">
+				<span class="info-box-icon bg-primary"><i class="{{ $customStatus->icon_class ?: 'fa-solid fa-spinner' }}"></i></span>
+				<div class="info-box-content">
+					<span class="info-box-text">{{ $customStatus->name }}</span>
+					<span class="info-box-number">{{ $customStatusCount }}</span>
+				</div>
+			</div>
+		</a>
+	</div>
+	@endforeach
 </div>
 
 <div class="card">
