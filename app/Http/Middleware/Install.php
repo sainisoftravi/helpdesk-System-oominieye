@@ -16,8 +16,7 @@ class Install
      */
     public function handle($request, Closure $next)
     {
-        $env = base_path('.env');
-        if (\File::exists($env)) {
+        if (isInstall()) {
             return $next($request);
         } else {
             return redirect('/probe.php');
