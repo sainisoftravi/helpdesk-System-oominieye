@@ -390,7 +390,7 @@
             <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
                 <div class="sidebar-brand">
                     <a href="https://oomnieye-helpdesk.labstackops.top" class="brand-link" style="text-align: center;">
-                        <img src="{{ asset('lb-faveo/media/images/logo.png')}}" class="brand-image" alt="oomnieye">
+                        <img src="{{ asset('lb-faveo/media/images/logo.png?v=2')}}" class="brand-image" alt="oomnieye">
                     </a>
                 </div>
 

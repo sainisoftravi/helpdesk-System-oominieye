@@ -60,7 +60,7 @@
     <body class="skin-blue fixed">
         <div class="app-wrapper">
             <header class="main-header">
-                <a href="https://oomnieye-helpdesk.labstackops.top" class="logo"><img src="{{ asset('lb-faveo/media/images/logo.png')}}" width="100px;"></a>
+                <a href="https://oomnieye-helpdesk.labstackops.top" class="logo"><img src="{{ asset('lb-faveo/media/images/logo.png?v=2')}}" width="100px;"></a>
                 <?php
                 $company = App\Model\helpdesk\Settings\Company::where('id', '=', '1')->first();
                 if ($company != null) {

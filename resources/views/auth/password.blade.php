@@ -74,7 +74,7 @@
                 <div align="center">
 
                     <h4 class="login-brand-strip"> <a href="https://oomnieye-helpdesk.labstackops.top" class="logo">
-                        <img src="{{ asset('lb-faveo/media/images/logo.png')}}" width="100px;"></a>
+                        <img src="{{ asset('lb-faveo/media/images/logo.png?v=2')}}" width="100px;"></a>
                     </h4>
                 </div>
 
