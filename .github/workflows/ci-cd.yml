@@ -153,15 +153,21 @@ jobs:
 
           if [ "${{ needs.detect-changes.outputs.frontend }}" = "true" ]; then
             $KUBECTL set image deployment/helpdesk-frontend frontend="${FRONTEND_IMAGE}:${IMAGE_TAG}" -n "${NAMESPACE}"
-            $KUBECTL rollout status deployment/helpdesk-frontend -n "${NAMESPACE}" --timeout=120s
           fi
 
           if [ "${{ needs.detect-changes.outputs.backend }}" = "true" ]; then
             $KUBECTL set image deployment/helpdesk-backend backend="${BACKEND_IMAGE}:${IMAGE_TAG}" -n "${NAMESPACE}"
             $KUBECTL set image deployment/helpdesk-worker worker="${BACKEND_IMAGE}:${IMAGE_TAG}" -n "${NAMESPACE}"
             $KUBECTL set image cronjob/helpdesk-scheduler scheduler="${BACKEND_IMAGE}:${IMAGE_TAG}" -n "${NAMESPACE}"
+          fi
+
+          if [ "${{ needs.detect-changes.outputs.backend }}" = "true" ]; then
             $KUBECTL rollout status deployment/helpdesk-backend -n "${NAMESPACE}" --timeout=180s
             $KUBECTL rollout status deployment/helpdesk-worker -n "${NAMESPACE}" --timeout=180s
+          fi
+
+          if [ "${{ needs.detect-changes.outputs.frontend }}" = "true" ]; then
+            $KUBECTL rollout status deployment/helpdesk-frontend -n "${NAMESPACE}" --timeout=120s
           fi
 
           $KUBECTL get pods,svc -n "${NAMESPACE}"
