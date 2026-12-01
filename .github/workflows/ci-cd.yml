@@ -41,10 +41,10 @@ jobs:
             BUILD_FRONTEND="true"
             BUILD_BACKEND="true"
           else
-            if ! $CTR -n k8s.io images ls | grep -q "${FRONTEND_IMAGE}"; then
+            if ! $CTR -n k8s.io images ls | grep -q "${FRONTEND_IMAGE}:latest"; then
               BUILD_FRONTEND="true"
             fi
-            if ! $CTR -n k8s.io images ls | grep -q "${BACKEND_IMAGE}"; then
+            if ! $CTR -n k8s.io images ls | grep -q "${BACKEND_IMAGE}:latest"; then
               BUILD_BACKEND="true"
             fi
 
