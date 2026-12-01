@@ -20,10 +20,9 @@ mkdir -p \
 chown -R www-data:www-data storage bootstrap/cache public/uploads public/lb-faveo/media/company
 chmod -R 775 storage bootstrap/cache public/uploads public/lb-faveo/media/company
 
-# Ensure .env exists if not mounted via ConfigMap/Secret
-if [ ! -f .env ] && [ -f .env.example ]; then
-    cp .env.example .env
-    chown www-data:www-data .env
+# Persist .env across pod restarts if previously saved to PVC
+if [ -f storage/app/.env ] && [ ! -e .env ]; then
+    ln -sf /var/www/html/storage/app/.env /var/www/html/.env
 fi
 
 # Create storage symlink if not present
