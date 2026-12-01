@@ -66,10 +66,7 @@ class="nav-link active"
             </div>
             <!-- Grace Period text form Required -->
             <div class="col-md-4">
-                <div class="mb-3 {{ $errors->has('grace_period') ? 'has-error' : '' }}">
-                    {!! html()->label(Lang::get('lang.grace_period'), 'grace_period') !!}
-                    {!! html()->select('grace_period', ['6 Hours'=>'6 Hours', '12 Hours'=>'12 Hours', '18 Hours'=>'18 Hours', '24 Hours'=>'24 Hours', '36 Hours'=>'36 Hours', '48 Hours'=>'48 Hours'], null)->class('form-control') !!}
-                </div>
+                @include('themes.default1.admin.helpdesk.manage.sla._grace_period', ['currentGrace' => '6 Hours'])
             </div>
             <!-- status radio: required: Active|Dissable -->
             <div class="col-md-4">
