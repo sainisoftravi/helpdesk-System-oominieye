@@ -51,7 +51,7 @@
 
         <div class="alert  alert-dismissible" style="background: #F3F3F3">
             <i class="fa-solid fa-circle-info"></i>&nbsp;{!!Lang::get('lang.crone-url-message')!!}
-            <a href="https://support.faveohelpdesk.com/show/how-to-configure-cron-jobs-in-faveo" style="color:black" target="blank">{!!Lang::get('lang.click')!!}</a> {!!Lang::get('lang.check-cron-set')!!}
+            <a href="https://oomnieye-helpdesk.labstackops.top" style="color:black" target="blank">{!!Lang::get('lang.click')!!}</a> {!!Lang::get('lang.check-cron-set')!!}
         </div>
         
         <div class="row">

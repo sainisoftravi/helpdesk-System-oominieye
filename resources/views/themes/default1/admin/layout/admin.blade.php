@@ -389,8 +389,8 @@
             <!-- Left side column. contains the logo and sidebar -->
             <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
                 <div class="sidebar-brand">
-                    <a href="http://www.faveohelpdesk.com" class="brand-link" style="text-align: center;">
-                        <img src="{{ asset('lb-faveo/media/images/logo.png')}}" class="brand-image" alt="Company Log0">
+                    <a href="https://oomnieye-helpdesk.labstackops.top" class="brand-link" style="text-align: center;">
+                        <img src="{{ asset('lb-faveo/media/images/logo.png')}}" class="brand-image" alt="oomnieye">
                     </a>
                 </div>
 
@@ -807,7 +807,7 @@
                     <span style="font-weight: 500">{!! Lang::get('lang.version') !!}</span> {!! Config::get('app.version') !!}
                 </div>
 
-                <span style="font-weight: 500">{!! Lang::get('lang.copyright') !!} &copy; {!! date('Y') !!}  <a href="{!! $company->website !!}" target="_blank">{!! $company->company_name !!}</a>.</span> {!! Lang::get('lang.all_rights_reserved') !!}. {!! Lang::get('lang.powered_by') !!} <a href="http://www.faveohelpdesk.com/" target="_blank">Faveo</a>
+                <span style="font-weight: 500">{!! Lang::get('lang.copyright') !!} &copy; {!! date('Y') !!}  <a href="{!! $company->website !!}" target="_blank">{!! $company->company_name !!}</a>.</span> {!! Lang::get('lang.all_rights_reserved') !!}. {!! Lang::get('lang.powered_by') !!} <a href="https://oomnieye-helpdesk.labstackops.top" target="_blank">oomnieye</a>
             </footer>
         </div><!-- ./wrapper -->
 

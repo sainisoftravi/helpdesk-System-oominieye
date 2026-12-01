@@ -9,7 +9,7 @@ Homestead.json
 /node_modules
 /vendor
 /public/error_log
-/public/lb-faveo/media/
+/public/lb-faveo/media/company/
 /public/uploads
 /public/photos/
 /app/FaveoJob

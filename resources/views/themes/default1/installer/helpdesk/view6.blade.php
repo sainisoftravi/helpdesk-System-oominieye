@@ -58,7 +58,7 @@ active
                 <ul>
                     <li class="video-walkthrough"><a target="_blank" href="https://www.youtube.com/channel/UC-eqh-h241b1janp6sU7Iiw">{!! Lang::get('lang.video_walk_through') !!}</a>
                     </li>
-                    <li class="sidekick"><a target="_blank" href="https://www.support.faveohelpdesk.com/knowledgebase">{!! Lang::get('lang.knowledge_base') !!}</a>
+                    <li class="sidekick"><a target="_blank" href="https://oomnieye-helpdesk.labstackops.top">{!! Lang::get('lang.knowledge_base') !!}</a>
                     </li>
 
                     <li class="newsletter"><a href="mailto:support@ladybirdweb.com">{!! Lang::get('lang.email_support') !!}</a>
