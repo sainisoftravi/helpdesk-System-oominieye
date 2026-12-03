@@ -232,6 +232,18 @@ class="nav-link active"
                         </div>
                     </div>
                 </div>
+                <!-- Gender -->
+                <div class="mb-3 {{ $errors->has('gender') ? 'has-error' : '' }}">
+                    {!! html()->label(Lang::get('lang.gender'), 'gender') !!}
+                    <div class="row">
+                        <div class="col-sm-3">
+                            {!! html()->radio('gender', (string) old('gender', $user->gender ?? '1') === '1', '1') !!} {{Lang::get('lang.male')}}
+                        </div>
+                        <div class="col-sm-3">
+                            {!! html()->radio('gender', (string) old('gender', $user->gender ?? '1') === '0', '0') !!} {{Lang::get('lang.female')}}
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div class="col-sm-4">

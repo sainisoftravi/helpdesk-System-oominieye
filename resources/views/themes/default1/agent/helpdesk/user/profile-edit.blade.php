@@ -85,10 +85,10 @@
                         {!! html()->label(Lang::get('lang.gender'), 'gender') !!}
                         <div class="row">
                             <div class="col-sm-3">
-                                {!! html()->radio('gender', true, '1') !!} {{Lang::get('lang.male')}}
+                                {!! html()->radio('gender', (string) old('gender', $user->gender ?? '1') === '1', '1') !!} {{Lang::get('lang.male')}}
                             </div>
                             <div class="col-sm-3">
-                                {!! html()->radio('gender', null, '0') !!} {{Lang::get('lang.female')}}
+                                {!! html()->radio('gender', (string) old('gender', $user->gender ?? '1') === '0', '0') !!} {{Lang::get('lang.female')}}
                             </div>
                         </div>
                     </div>
