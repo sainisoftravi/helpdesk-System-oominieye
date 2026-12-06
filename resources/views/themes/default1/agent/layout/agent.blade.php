@@ -690,11 +690,6 @@
 
             <footer class="app-footer">
 
-                <div class="float-end d-none d-sm-inline">
-
-                    <span style="font-weight: 500">{!! Lang::get('lang.version') !!}</span> {!! Config::get('app.version') !!}
-                </div>
-
                 <span style="font-weight: 500">{!! Lang::get('lang.copyright') !!} &copy; {!! date('Y') !!}  <a href="{!! $company->website !!}" target="_blank">{!! $company->company_name !!}</a>.</span> {!! Lang::get('lang.all_rights_reserved') !!}. {!! Lang::get('lang.powered_by') !!} <a href="https://oomnieye-helpdesk.labstackops.top" target="_blank">oomnieye</a>
             </footer>
         </div><!-- ./wrapper -->

@@ -459,9 +459,6 @@
                 </section><!-- /.content -->
             </div>
             <footer class="app-footer">
-                <div class="pull-right hidden-xs">
-                    <b>{!! Lang::get('lang.version') !!}</b> {!! Config::get('app.version') !!}
-                </div>
                 <strong>{!! Lang::get('lang.copyright') !!} &copy; {!! date('Y') !!}  <a href="{!! $company->website !!}" target="_blank">{!! $company->company_name !!}</a>.</strong> {!! Lang::get('lang.all_rights_reserved') !!}. {!! Lang::get('lang.powered_by') !!} <a href="https://oomnieye-helpdesk.labstackops.top" target="_blank">oomnieye</a>
             </footer>
         </div><!-- ./wrapper -->
