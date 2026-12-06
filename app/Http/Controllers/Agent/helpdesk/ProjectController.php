@@ -104,7 +104,7 @@ class ProjectController extends Controller
         }
 
         $taskQuery = $project->tasks()->with(['assignee', 'assignees', 'owners', 'creator', 'comments'])->orderByDesc('created_at');
-        if ($currentUser->role !== 'admin' && !$project->isOwner((int) $currentUser->id)) {
+        if (!$currentUser->isProjectAdmin() && !$project->isOwner((int) $currentUser->id)) {
             $uid = (int) $currentUser->id;
             $taskQuery->where(function ($tq) use ($uid) {
                 $tq->where('assigned_to', $uid)
@@ -212,7 +212,7 @@ class ProjectController extends Controller
         $actor = Auth::user();
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'System';
 
-        $adminIds = User::where('role', 'admin')->where('active', 1)->pluck('id');
+        $adminIds = User::where('project_role', 'project_admin')->where('active', 1)->pluck('id');
         $recipientIds = collect($project->getOwnerIds())
             ->merge($adminIds)
             ->filter()
@@ -261,7 +261,7 @@ class ProjectController extends Controller
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'System';
 
         $recipientIds = collect($project->getOwnerIds())
-            ->merge(User::where('role', 'admin')->where('active', 1)->pluck('id'));
+            ->merge(User::where('project_role', 'project_admin')->where('active', 1)->pluck('id'));
 
         foreach ($project->tasks as $t) {
             $recipientIds = $recipientIds

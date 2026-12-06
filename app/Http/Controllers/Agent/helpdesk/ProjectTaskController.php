@@ -9,6 +9,7 @@ use App\Model\helpdesk\Project\ProjectNotification;
 use App\Model\helpdesk\Project\ProjectTask;
 use App\Model\helpdesk\Project\ProjectTaskComment;
 use App\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -33,6 +34,7 @@ class ProjectTaskController extends Controller
             'owner_ids.*'              => 'exists:users,id',
             'start_date'               => 'nullable|date',
             'end_date'                 => 'nullable|date|after_or_equal:start_date',
+            'duration_input'           => 'nullable|string|max:50',
             'duration_days'            => 'nullable|integer|min:1|max:3650',
             'duration_hours'           => 'nullable|numeric|min:0|max:10000',
             'status'                   => 'required|in:todo,in_progress,review,completed',
@@ -61,10 +63,22 @@ class ProjectTaskController extends Controller
         $data['comment_reminder_minutes'] = $data['comment_reminder_minutes'] ?? 60;
         $data['comment_reminder_hours'] = $data['comment_reminder_hours'] ?? 4;
 
-        if (empty($data['duration_days'])) {
+        if ($request->filled('duration_input')) {
+            $parsed = ProjectTask::parseDurationString($request->input('duration_input'));
+            $data['duration_days'] = $parsed['days'];
+            $data['duration_hours'] = $parsed['hours'];
+        }
+
+        if (!empty($data['start_date']) && empty($data['end_date'])) {
+            $data['end_date'] = ProjectTask::calculateEndDateFromDuration(
+                $data['start_date'],
+                $data['duration_days'] ?? null,
+                $data['duration_hours'] ?? null
+            );
+        } elseif (empty($data['duration_days']) && !empty($data['start_date']) && !empty($data['end_date'])) {
             $data['duration_days'] = ProjectTask::calculateDurationDays(
-                $data['start_date'] ?? null,
-                $data['end_date'] ?? null
+                $data['start_date'],
+                $data['end_date']
             );
         }
 
@@ -164,6 +178,7 @@ class ProjectTaskController extends Controller
             'owner_ids.*'              => 'exists:users,id',
             'start_date'               => 'nullable|date',
             'end_date'                 => 'nullable|date|after_or_equal:start_date',
+            'duration_input'           => 'nullable|string|max:50',
             'duration_days'            => 'nullable|integer|min:1|max:3650',
             'duration_hours'           => 'nullable|numeric|min:0|max:10000',
             'status'                   => 'required|in:todo,in_progress,review,completed',
@@ -184,11 +199,36 @@ class ProjectTaskController extends Controller
             }
         }
 
-        if (empty($data['duration_days'])) {
-            $data['duration_days'] = ProjectTask::calculateDurationDays(
-                $data['start_date'] ?? null,
-                $data['end_date'] ?? null
-            );
+        if ($data['status'] === 'in_progress' && empty($data['start_date'])) {
+            $data['start_date'] = Carbon::today()->format('Y-m-d');
+        }
+
+        if ($canManageAssignees) {
+            if ($request->has('duration_input')) {
+                $parsed = ProjectTask::parseDurationString($request->input('duration_input'));
+                $data['duration_days'] = $parsed['days'];
+                $data['duration_hours'] = $parsed['hours'];
+            }
+            $effDays = $data['duration_days'] ?? $task->duration_days;
+            $effHours = $data['duration_hours'] ?? $task->duration_hours;
+
+            if (!empty($data['start_date']) && empty($data['end_date'])) {
+                $data['end_date'] = ProjectTask::calculateEndDateFromDuration($data['start_date'], $effDays, $effHours);
+            } elseif (empty($effDays) && !empty($data['start_date']) && !empty($data['end_date'])) {
+                $data['duration_days'] = ProjectTask::calculateDurationDays($data['start_date'], $data['end_date']);
+            }
+        } else {
+            unset($data['duration_days'], $data['duration_hours']);
+            if (!empty($data['start_date'])) {
+                $calcEnd = ProjectTask::calculateEndDateFromDuration(
+                    $data['start_date'],
+                    $task->duration_days,
+                    $task->duration_hours
+                );
+                if ($calcEnd !== null) {
+                    $data['end_date'] = $calcEnd;
+                }
+            }
         }
         if ($data['status'] === 'completed') {
             $data['progress'] = 100;
@@ -262,7 +302,7 @@ class ProjectTaskController extends Controller
             return false;
         }
 
-        return $user->role === 'admin' || $task->isOwner((int) $user->id);
+        return $user->isProjectAdmin() || $task->isOwner((int) $user->id);
     }
 
     public function updateStatus(Request $request, int $taskId)
@@ -282,6 +322,16 @@ class ProjectTaskController extends Controller
         ]);
 
         $task->status = $data['status'];
+        if ($data['status'] === 'in_progress' && empty($task->start_date)) {
+            $today = Carbon::today()->format('Y-m-d');
+            $task->start_date = $today;
+            if (empty($task->end_date)) {
+                $calcEnd = ProjectTask::calculateEndDateFromDuration($today, $task->duration_days, $task->duration_hours);
+                if ($calcEnd !== null) {
+                    $task->end_date = $calcEnd;
+                }
+            }
+        }
         if ($data['status'] === 'completed') {
             $task->progress = 100;
         }

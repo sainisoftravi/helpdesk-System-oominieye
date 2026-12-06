@@ -72,7 +72,7 @@ class Project extends Model
 
     public function scopeVisibleToUser($query, User $user)
     {
-        if ($user->role === 'admin') {
+        if ($user->isProjectAdmin()) {
             return $query;
         }
 
@@ -92,7 +92,7 @@ class Project extends Model
 
     public function isVisibleToUser(User $user): bool
     {
-        if ($user->role === 'admin' || $this->isOwner((int) $user->id)) {
+        if ($user->isProjectAdmin() || $this->isOwner((int) $user->id)) {
             return true;
         }
 

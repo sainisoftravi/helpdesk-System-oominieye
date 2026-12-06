@@ -125,7 +125,7 @@ class ProjectTask extends Model
 
     public function isVisibleToUser(User $user): bool
     {
-        if ($user->role === 'admin' || $this->isOwner((int) $user->id) || (int) $this->created_by === (int) $user->id) {
+        if ($user->isProjectAdmin() || $this->isOwner((int) $user->id) || (int) $this->created_by === (int) $user->id) {
             return true;
         }
         if ($this->project && $this->project->isOwner((int) $user->id)) {
@@ -153,6 +153,65 @@ class ProjectTask extends Model
         }
 
         return $start->diffInDays($end) + 1;
+    }
+
+    public static function parseDurationString(?string $input): array
+    {
+        $raw = strtolower(trim((string) $input));
+        if ($raw === '') {
+            return ['days' => null, 'hours' => null];
+        }
+
+        $days = null;
+        $hours = null;
+
+        if (preg_match('/(\d+(?:\.\d+)?)\s*d\b/', $raw, $m)) {
+            $days = max(1, (int) round((float) $m[1]));
+        }
+        if (preg_match('/(\d+(?:\.\d+)?)\s*h\b/', $raw, $m)) {
+            $hours = max(0.0, (float) $m[1]);
+        }
+        if ($days === null && $hours === null && is_numeric($raw)) {
+            $days = max(1, (int) round((float) $raw));
+        }
+
+        return ['days' => $days, 'hours' => $hours];
+    }
+
+    public function formatDuration(): string
+    {
+        $parts = [];
+        if ($this->duration_days) {
+            $parts[] = $this->duration_days . 'd';
+        }
+        if ($this->duration_hours) {
+            $h = fmod((float) $this->duration_hours, 1.0) === 0.0
+                ? (string) (int) $this->duration_hours
+                : (string) $this->duration_hours;
+            $parts[] = $h . 'h';
+        }
+
+        return implode(' ', $parts);
+    }
+
+    public static function calculateEndDateFromDuration(?string $startDate, ?int $days, ?float $hours): ?string
+    {
+        if (!$startDate) {
+            return null;
+        }
+
+        $effectiveDays = null;
+        if ($days !== null && $days >= 1) {
+            $effectiveDays = $days;
+        } elseif ($hours !== null && $hours > 0) {
+            $effectiveDays = (int) max(1, ceil($hours / 8));
+        }
+
+        if ($effectiveDays === null) {
+            return null;
+        }
+
+        return Carbon::parse($startDate)->startOfDay()->addDays($effectiveDays - 1)->format('Y-m-d');
     }
 
     public function pendingPercentage(): int

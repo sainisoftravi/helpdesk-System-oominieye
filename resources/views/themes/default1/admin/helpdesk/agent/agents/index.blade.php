@@ -89,6 +89,7 @@ class="nav-link active"
                 <th>Email</th>
                 <th>Mobile</th>
                 <th>{{Lang::get('lang.role')}}</th>
+                <th>Project Role</th>
                 <th>{{Lang::get('lang.status')}}</th>
                 <th>{{Lang::get('lang.group')}}</th>
                 <th>{{Lang::get('lang.department')}}</th>
@@ -119,6 +120,13 @@ class="nav-link active"
                     echo '<td><button class="btn btn-primary btn-xs">' . Lang::get('lang.agent') . '</button></td>';
                 }
                 ?>
+                <td>
+                    @if(($use->project_role ?? 'project_member') === 'project_admin')
+                        <span class="badge bg-info text-dark">Project Admin</span>
+                    @else
+                        <span class="badge bg-light text-dark border">Project Member</span>
+                    @endif
+                </td>
                 <td>
                     @if($use->active=='1')
                     <span style="color:green">{!! Lang::get('lang.active') !!}</span>

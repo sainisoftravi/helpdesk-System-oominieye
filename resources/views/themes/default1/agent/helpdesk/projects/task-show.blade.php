@@ -105,23 +105,22 @@ class="nav-link active"
                         </div>
                     </div>
                     <div class="row g-2">
-                        <div class="col-6 col-md-3 mb-2">
-                            <label class="form-label">Start Date</label>
+                        <div class="col-6 col-md-4 mb-2">
+                            <label class="form-label d-flex justify-content-between align-items-center">
+                                <span>Start Date</span>
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="btn_start_today">Start Today</button>
+                            </label>
                             <input type="date" name="start_date" id="edit_task_start" class="form-control" value="{{ old('start_date', $task->start_date ? $task->start_date->format('Y-m-d') : '') }}">
                         </div>
                         <div class="col-6 col-md-3 mb-2">
                             <label class="form-label">End Date</label>
-                            <input type="date" name="end_date" id="edit_task_end" class="form-control" value="{{ old('end_date', $task->end_date ? $task->end_date->format('Y-m-d') : '') }}">
+                            <input type="date" name="end_date" id="edit_task_end" class="form-control {{ empty($canManageAssignees) ? 'bg-light' : '' }}" value="{{ old('end_date', $task->end_date ? $task->end_date->format('Y-m-d') : '') }}" {{ empty($canManageAssignees) ? 'readonly' : '' }}>
                         </div>
-                        <div class="col-4 col-md-2 mb-2">
-                            <label class="form-label">Days</label>
-                            <input type="number" name="duration_days" id="edit_task_days" min="1" class="form-control" value="{{ old('duration_days', $task->duration_days) }}">
+                        <div class="col-6 col-md-3 mb-2">
+                            <label class="form-label">Duration <small class="text-muted">(e.g. 2h, 1d)</small></label>
+                            <input type="text" name="duration_input" id="edit_task_duration" class="form-control {{ empty($canManageAssignees) ? 'bg-light' : '' }}" value="{{ old('duration_input', $task->formatDuration()) }}" placeholder="e.g. 2h, 1d, 2d" {{ empty($canManageAssignees) ? 'readonly' : '' }}>
                         </div>
-                        <div class="col-4 col-md-2 mb-2">
-                            <label class="form-label">Hours</label>
-                            <input type="number" step="0.5" min="0" name="duration_hours" class="form-control" value="{{ old('duration_hours', $task->duration_hours) }}">
-                        </div>
-                        <div class="col-4 col-md-2 mb-2">
+                        <div class="col-6 col-md-2 mb-2">
                             <label class="form-label">Completion (%)</label>
                             <input type="number" name="progress" min="0" max="100" class="form-control" value="{{ old('progress', (int) $task->progress) }}">
                         </div>
@@ -256,21 +255,59 @@ class="nav-link active"
 (function () {
     var startEl = document.getElementById('edit_task_start');
     var endEl = document.getElementById('edit_task_end');
-    var daysEl = document.getElementById('edit_task_days');
+    var durEl = document.getElementById('edit_task_duration');
+    var startTodayBtn = document.getElementById('btn_start_today');
 
-    function calcDays() {
-        if (startEl.value && endEl.value) {
+    function parseDurationDays(str) {
+        if (!str) return null;
+        var s = str.toLowerCase().trim();
+        var dMatch = s.match(/(\d+(?:\.\d+)?)\s*d\b/);
+        var hMatch = s.match(/(\d+(?:\.\d+)?)\s*d\b/) ? null : s.match(/(\d+(?:\.\d+)?)\s*h\b/);
+        if (dMatch) return Math.max(1, Math.round(parseFloat(dMatch[1])));
+        if (hMatch) return Math.max(1, Math.ceil(parseFloat(hMatch[1]) / 8));
+        if (!isNaN(parseFloat(s)) && isFinite(s)) return Math.max(1, Math.round(parseFloat(s)));
+        return null;
+    }
+
+    function calcEndFromDuration() {
+        if (!startEl.value) return;
+        var days = parseDurationDays(durEl.value);
+        if (days !== null) {
+            var dt = new Date(startEl.value + 'T00:00:00');
+            dt.setDate(dt.getDate() + (days - 1));
+            endEl.value = dt.toISOString().slice(0, 10);
+        }
+    }
+
+    function calcDurationFromDates() {
+        if (startEl.value && endEl.value && !durEl.readOnly) {
             var s = new Date(startEl.value);
             var e = new Date(endEl.value);
             var diff = Math.round((e - s) / 86400000) + 1;
             if (diff >= 1) {
-                daysEl.value = diff;
+                durEl.value = diff + 'd';
             }
         }
     }
 
-    startEl.addEventListener('change', calcDays);
-    endEl.addEventListener('change', calcDays);
+    startEl.addEventListener('change', function () {
+        if (durEl.value) {
+            calcEndFromDuration();
+        } else {
+            calcDurationFromDates();
+        }
+    });
+    endEl.addEventListener('change', calcDurationFromDates);
+    durEl.addEventListener('change', calcEndFromDuration);
+
+    if (startTodayBtn) {
+        startTodayBtn.addEventListener('click', function () {
+            var now = new Date();
+            var local = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+            startEl.value = local;
+            calcEndFromDuration();
+        });
+    }
 })();
 
 window.addEventListener('load', function () {

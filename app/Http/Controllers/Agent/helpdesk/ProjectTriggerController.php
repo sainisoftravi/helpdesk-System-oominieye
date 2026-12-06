@@ -16,9 +16,9 @@ class ProjectTriggerController extends Controller
     {
         $this->middleware(['auth', 'role.agent']);
         $this->middleware(function ($request, $next) {
-            if (Auth::user()?->role !== 'admin') {
+            if (!Auth::user()?->isProjectAdmin()) {
                 return redirect()->route('projects.index')
-                    ->with('error', 'Only admins can manage Project Triggers.');
+                    ->with('error', 'Only Project Admins can manage Project Triggers.');
             }
 
             return $next($request);

@@ -132,6 +132,7 @@ class AgentController extends Controller
         $user->primary_dpt = $request->primary_department;
         $user->agent_tzone = $request->agent_time_zone;
         $user->work_shift_id = $request->input('work_shift_id') ?: null;
+        $user->project_role = $request->input('project_role') === 'project_admin' ? 'project_admin' : 'project_member';
         // generate password and has immediately to store
         $password = $this->generateRandomString();
         $user->password = Hash::make($password);
@@ -251,6 +252,7 @@ class AgentController extends Controller
             $user->primary_dpt = $request->primary_department;
             $user->agent_tzone = $request->agent_time_zone;
             $user->work_shift_id = $request->input('work_shift_id') ?: null;
+        $user->project_role = $request->input('project_role') === 'project_admin' ? 'project_admin' : 'project_member';
             $user->save();
 
             return redirect('agents')->with('success', Lang::get('lang.agent_updated_sucessfully'));

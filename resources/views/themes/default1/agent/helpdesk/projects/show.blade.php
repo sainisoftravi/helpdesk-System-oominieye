@@ -145,20 +145,16 @@ class="nav-link active"
                     <label class="form-label">End Date</label>
                     <input type="date" name="end_date" id="new_task_end" class="form-control" value="{{ old('end_date') }}">
                 </div>
-                <div class="col-4 col-md-4 col-lg-1 mb-2">
-                    <label class="form-label">Days</label>
-                    <input type="number" name="duration_days" id="new_task_days" min="1" class="form-control" value="{{ old('duration_days') }}" placeholder="Auto">
+                <div class="col-6 col-md-4 col-lg-2 mb-2">
+                    <label class="form-label">Duration <small class="text-muted">(e.g. 2h, 1d)</small></label>
+                    <input type="text" name="duration_input" id="new_task_duration" class="form-control" value="{{ old('duration_input') }}" placeholder="e.g. 2h, 1d, 2d">
                 </div>
-                <div class="col-4 col-md-4 col-lg-1 mb-2">
-                    <label class="form-label">Hours</label>
-                    <input type="number" step="0.5" min="0" name="duration_hours" class="form-control" value="{{ old('duration_hours') }}" placeholder="e.g. 8">
-                </div>
-                <div class="col-4 col-md-4 col-lg-2 mb-2">
+                <div class="col-6 col-md-4 col-lg-2 mb-2">
                     <label class="form-label">Completion (%)</label>
                     <input type="number" min="0" max="100" name="progress" class="form-control" value="{{ old('progress', 0) }}">
                 </div>
             </div>
-            @if($project->isOwner((int) Auth::id()) || Auth::user()->role === 'admin')
+            @if($project->isOwner((int) Auth::id()) || Auth::user()?->isProjectAdmin())
             <div class="row border rounded p-2 mb-2 bg-light mx-0 align-items-center">
                 <div class="col-md-4">
                     <div class="form-check">
@@ -268,17 +264,7 @@ class="nav-link active"
                     </td>
                     <td>{{ $task->start_date ? $task->start_date->format('d M Y') : '-' }}</td>
                     <td>{{ $task->end_date ? $task->end_date->format('d M Y') : '-' }}</td>
-                    <td>
-                        @if($task->duration_days)
-                            {{ $task->duration_days }}d
-                        @endif
-                        @if($task->duration_hours)
-                            ({{ $task->duration_hours }}h)
-                        @endif
-                        @if(!$task->duration_days && !$task->duration_hours)
-                            -
-                        @endif
-                    </td>
+                    <td>{{ $task->formatDuration() ?: '-' }}</td>
                     <td><span class="badge {{ $priorityBadge }}">{{ ucfirst($task->priority) }}</span></td>
                     <td>
                         <form method="POST" action="{{ route('projects.tasks.status', $task->id) }}">
@@ -325,21 +311,49 @@ class="nav-link active"
 (function () {
     var startEl = document.getElementById('new_task_start');
     var endEl = document.getElementById('new_task_end');
-    var daysEl = document.getElementById('new_task_days');
+    var durEl = document.getElementById('new_task_duration');
 
-    function calcDays() {
+    function parseDurationDays(str) {
+        if (!str) return null;
+        var s = str.toLowerCase().trim();
+        var dMatch = s.match(/(\d+(?:\.\d+)?)\s*d\b/);
+        var hMatch = s.match(/(\d+(?:\.\d+)?)\s*h\b/);
+        if (dMatch) return Math.max(1, Math.round(parseFloat(dMatch[1])));
+        if (hMatch) return Math.max(1, Math.ceil(parseFloat(hMatch[1]) / 8));
+        if (!isNaN(parseFloat(s)) && isFinite(s)) return Math.max(1, Math.round(parseFloat(s)));
+        return null;
+    }
+
+    function calcFromDates() {
         if (startEl.value && endEl.value) {
             var s = new Date(startEl.value);
             var e = new Date(endEl.value);
             var diff = Math.round((e - s) / 86400000) + 1;
             if (diff >= 1) {
-                daysEl.value = diff;
+                durEl.value = diff + 'd';
             }
         }
     }
 
-    startEl.addEventListener('change', calcDays);
-    endEl.addEventListener('change', calcDays);
+    function calcEndFromStartAndDuration() {
+        if (!startEl.value) return;
+        var days = parseDurationDays(durEl.value);
+        if (days !== null) {
+            var dt = new Date(startEl.value + 'T00:00:00');
+            dt.setDate(dt.getDate() + (days - 1));
+            endEl.value = dt.toISOString().slice(0, 10);
+        }
+    }
+
+    startEl.addEventListener('change', function () {
+        if (durEl.value && !endEl.value) {
+            calcEndFromStartAndDuration();
+        } else {
+            calcFromDates();
+        }
+    });
+    endEl.addEventListener('change', calcFromDates);
+    durEl.addEventListener('change', calcEndFromStartAndDuration);
 })();
 
 window.addEventListener('load', function () {

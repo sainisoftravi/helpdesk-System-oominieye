@@ -34,7 +34,7 @@ class="nav-link active"
             </div>
         </div>
         <div class="d-flex flex-wrap gap-1">
-            @if(Auth::user()?->role === 'admin')
+            @if(Auth::user()?->isProjectAdmin())
             <a href="{{ route('projects.dashboard') }}" class="btn btn-info text-white btn-sm me-1">
                 <i class="fa-solid fa-chart-pie"></i> Dashboard &amp; Reports
             </a>

@@ -260,6 +260,18 @@ class="nav-link active"
                         </div>
                     </div>
                 </div>
+                <!-- Project Management Role -->
+                <div class="mb-3">
+                    <label>Project Management Role</label>
+                    <div class="row">
+                        <div class="col-sm-5">
+                            <input type="radio" name="project_role" value="project_admin" {{ old('project_role', $user->project_role ?? 'project_member') === 'project_admin' ? 'checked' : '' }}> Project Admin
+                        </div>
+                        <div class="col-sm-6">
+                            <input type="radio" name="project_role" value="project_member" {{ old('project_role', $user->project_role ?? 'project_member') !== 'project_admin' ? 'checked' : '' }}> Project Member
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div class="col-sm-4">
