@@ -1,4 +1,4 @@
-﻿{
+{
     "name":  "brozot/laravel-fcm",
     "description":  "Laravel / Lumen package for Firebase Cloud Messaging ",
     "keywords":  [
