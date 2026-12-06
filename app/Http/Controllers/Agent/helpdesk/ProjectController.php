@@ -22,7 +22,7 @@ class ProjectController extends Controller
     {
         $statusFilter = $request->get('status');
 
-        $query = Project::with(['owner', 'department', 'tasks'])
+        $query = Project::with(['owner', 'owners', 'department', 'tasks'])
             ->orderByDesc('created_at');
 
         if ($statusFilter && in_array($statusFilter, ['active', 'on_hold', 'completed', 'archived'], true)) {
@@ -53,15 +53,29 @@ class ProjectController extends Controller
             'description'   => 'nullable|string',
             'status'        => 'required|in:active,on_hold,completed,archived',
             'owner_id'      => 'nullable|exists:users,id',
+            'owner_ids'     => 'nullable|array',
+            'owner_ids.*'   => 'exists:users,id',
             'department_id' => 'nullable|exists:department,id',
             'start_date'    => 'nullable|date',
             'end_date'      => 'nullable|date|after_or_equal:start_date',
         ]);
 
-        $data['owner_id'] = $data['owner_id'] ?? Auth::id();
+        $ownerIds = collect($request->input('owner_ids', []))
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+        if (empty($ownerIds)) {
+            $fallback = $data['owner_id'] ?? Auth::id();
+            $ownerIds = $fallback ? [(int) $fallback] : [];
+        }
+
+        $data['owner_id'] = $ownerIds[0] ?? Auth::id();
         $data['code'] = $this->generateUniqueProjectCode();
 
         $project = Project::create($data);
+        $project->owners()->sync($ownerIds);
         $this->notifyProjectCreated($project);
 
         return redirect()->route('projects.show', $project->id)
@@ -81,7 +95,7 @@ class ProjectController extends Controller
 
     public function show(Request $request, int $id)
     {
-        $project = Project::with(['owner', 'department'])->findOrFail($id);
+        $project = Project::with(['owner', 'owners', 'department'])->findOrFail($id);
 
         $taskQuery = $project->tasks()->with(['assignee', 'assignees', 'owners', 'creator', 'comments'])->orderByDesc('created_at');
         if ($request->filled('task_status')) {
@@ -114,7 +128,7 @@ class ProjectController extends Controller
 
     public function edit(int $id)
     {
-        $project = Project::findOrFail($id);
+        $project = Project::with('owners')->findOrFail($id);
         $agents = User::whereIn('role', ['admin', 'agent'])
             ->where('active', 1)
             ->orderBy('first_name')
@@ -126,20 +140,35 @@ class ProjectController extends Controller
 
     public function update(Request $request, int $id)
     {
-        $project = Project::findOrFail($id);
+        $project = Project::with('owners')->findOrFail($id);
         $previousStatus = $project->status;
 
         $data = $request->validate([
             'name'          => 'required|string|max:255',
             'description'   => 'nullable|string',
             'status'        => 'required|in:active,on_hold,completed,archived',
-            'owner_id'      => 'required|exists:users,id',
+            'owner_id'      => 'nullable|exists:users,id',
+            'owner_ids'     => 'nullable|array',
+            'owner_ids.*'   => 'exists:users,id',
             'department_id' => 'nullable|exists:department,id',
             'start_date'    => 'nullable|date',
             'end_date'      => 'nullable|date|after_or_equal:start_date',
         ]);
 
+        $ownerIds = collect($request->input('owner_ids', []))
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+        if (empty($ownerIds)) {
+            $fallback = $data['owner_id'] ?? $project->owner_id ?? Auth::id();
+            $ownerIds = $fallback ? [(int) $fallback] : [];
+        }
+        $data['owner_id'] = $ownerIds[0] ?? $project->owner_id;
+
         $project->update($data);
+        $project->owners()->sync($ownerIds);
 
         if ($previousStatus !== $project->status) {
             $this->notifyProjectStatusChanged($project, $previousStatus);
@@ -151,8 +180,8 @@ class ProjectController extends Controller
 
     public function destroy(int $id)
     {
-        $project = Project::findOrFail($id);
-        if ((int) $project->owner_id !== (int) Auth::id()) {
+        $project = Project::with('owners')->findOrFail($id);
+        if (!$project->isOwner((int) Auth::id())) {
             return redirect()->back()->with('error', 'Only the project owner can delete this project.');
         }
 
@@ -169,7 +198,7 @@ class ProjectController extends Controller
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'System';
 
         $adminIds = User::where('role', 'admin')->where('active', 1)->pluck('id');
-        $recipientIds = collect([$project->owner_id])
+        $recipientIds = collect($project->getOwnerIds())
             ->merge($adminIds)
             ->filter()
             ->unique()
@@ -216,7 +245,7 @@ class ProjectController extends Controller
         $actor = Auth::user();
         $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'System';
 
-        $recipientIds = collect([$project->owner_id])
+        $recipientIds = collect($project->getOwnerIds())
             ->merge(User::where('role', 'admin')->where('active', 1)->pluck('id'));
 
         foreach ($project->tasks as $t) {

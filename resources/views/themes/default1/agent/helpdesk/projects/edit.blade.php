@@ -49,10 +49,11 @@ class="nav-link active"
             </div>
             <div class="row">
                 <div class="col-md-3 mb-3">
-                    <label class="form-label">Project Owner</label>
-                    <select name="owner_id" class="form-control">
+                    <label class="form-label">Project Owner(s)</label>
+                    @php $selectedOwnerIds = collect(old('owner_ids', $project->getOwnerIds()))->map(fn ($v) => (int) $v)->all(); @endphp
+                    <select name="owner_ids[]" class="form-control project-multi-select" multiple>
                         @foreach($agents as $agent)
-                        <option value="{{ $agent->id }}" {{ (int) old('owner_id', $project->owner_id) === (int) $agent->id ? 'selected' : '' }}>
+                        <option value="{{ $agent->id }}" {{ in_array((int) $agent->id, $selectedOwnerIds, true) ? 'selected' : '' }}>
                             {{ trim($agent->first_name . ' ' . $agent->last_name) }}
                         </option>
                         @endforeach
@@ -90,4 +91,16 @@ class="nav-link active"
     </form>
 </div>
 @include('themes.default1.agent.helpdesk.projects._rich_editor')
+<script>
+window.addEventListener('load', function () {
+    if (window.jQuery && jQuery.fn.select2) {
+        jQuery('.project-multi-select').select2({
+            width: '100%',
+            placeholder: 'Search & select owner(s)...',
+            allowClear: true,
+            closeOnSelect: false
+        });
+    }
+});
+</script>
 @stop

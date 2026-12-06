@@ -6,7 +6,9 @@ use App\Model\helpdesk\Agent\Department;
 use App\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class Project extends Model
 {
@@ -36,6 +38,36 @@ class Project extends Model
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    public function owners(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'project_owners', 'project_id', 'user_id')
+            ->withTimestamps();
+    }
+
+    public function getOwnerIds(): array
+    {
+        $ids = $this->owners->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if (empty($ids) && !empty($this->owner_id)) {
+            $ids = [(int) $this->owner_id];
+        }
+
+        return $ids;
+    }
+
+    public function allOwners(): Collection
+    {
+        if ($this->owners->isNotEmpty()) {
+            return $this->owners;
+        }
+
+        return $this->owner ? collect([$this->owner]) : collect();
+    }
+
+    public function isOwner(int $userId): bool
+    {
+        return in_array($userId, $this->getOwnerIds(), true);
     }
 
     public function department(): BelongsTo

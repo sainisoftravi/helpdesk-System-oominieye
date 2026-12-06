@@ -42,7 +42,7 @@ class="nav-link active"
         <div class="row align-items-center">
             <div class="col-md-8">
                 <p class="mb-1 text-muted">
-                    <strong>Owner:</strong> {{ $project->owner ? trim($project->owner->first_name . ' ' . $project->owner->last_name) : '-' }}
+                    <strong>Owner(s):</strong> {{ $project->allOwners()->map(fn ($o) => trim($o->first_name . ' ' . $o->last_name))->implode(', ') ?: '-' }}
                     &nbsp;|&nbsp;
                     <strong>Department:</strong> {{ $project->department ? $project->department->name : '-' }}
                     &nbsp;|&nbsp;
@@ -65,7 +65,7 @@ class="nav-link active"
             </div>
             <div class="col-md-4 text-md-end mt-2 mt-md-0">
                 <a href="{{ route('projects.edit', $project->id) }}" class="btn btn-outline-secondary btn-sm">Edit Project</a>
-                @if((int) $project->owner_id === (int) Auth::id())
+                @if($project->isOwner((int) Auth::id()))
                 <form method="POST" action="{{ route('projects.destroy', $project->id) }}" class="d-inline" onsubmit="return confirm('Delete this project and all its tasks?');">
                     @csrf
                     @method('DELETE')
@@ -107,7 +107,7 @@ class="nav-link active"
                 </div>
                 <div class="col-md-3 mb-3">
                     <label class="form-label">Task Owner(s)</label>
-                    @php $oldOwners = collect(old('owner_ids', $project->owner_id ? [$project->owner_id] : []))->map(fn ($v) => (int) $v)->all(); @endphp
+                    @php $oldOwners = collect(old('owner_ids', $project->getOwnerIds()))->map(fn ($v) => (int) $v)->all(); @endphp
                     <select name="owner_ids[]" class="form-control project-multi-select" multiple>
                         @foreach($allAgents as $staff)
                         <option value="{{ $staff->id }}" {{ in_array((int) $staff->id, $oldOwners, true) ? 'selected' : '' }}>
@@ -157,7 +157,7 @@ class="nav-link active"
                     <input type="number" min="0" max="100" name="progress" class="form-control" value="{{ old('progress', 0) }}">
                 </div>
             </div>
-            @if((int) $project->owner_id === (int) Auth::id() || Auth::user()->role === 'admin')
+            @if($project->isOwner((int) Auth::id()) || Auth::user()->role === 'admin')
             <div class="row border rounded p-2 mb-2 bg-light mx-0 align-items-center">
                 <div class="col-md-4">
                     <div class="form-check">

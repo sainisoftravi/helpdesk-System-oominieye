@@ -78,8 +78,10 @@ class ProjectTaskController extends Controller
             ->values()
             ->all();
         if (empty($ownerIds)) {
-            $defaultOwner = $project->owner_id ?: Auth::id();
-            $ownerIds = $defaultOwner ? [(int) $defaultOwner] : [];
+            $ownerIds = $project->getOwnerIds();
+            if (empty($ownerIds) && Auth::id()) {
+                $ownerIds = [(int) Auth::id()];
+            }
         }
         $task->owners()->sync($ownerIds);
 
@@ -411,7 +413,7 @@ class ProjectTaskController extends Controller
 
         $recipientIds = collect($task->getAssigneeIds())
             ->merge($task->getOwnerIds())
-            ->push($task->project?->owner_id)
+            ->merge($task->project ? $task->project->getOwnerIds() : [])
             ->filter()
             ->unique()
             ->reject(fn ($uid) => (int) $uid === (int) Auth::id());
@@ -455,9 +457,10 @@ class ProjectTaskController extends Controller
         $projectName = $task->project ? $task->project->name : 'Project';
         $taskUrl = route('projects.tasks.show', $task->id);
 
-        $recipientIds = collect([$task->created_by, $task->assigned_to, $task->project?->owner_id])
+        $recipientIds = collect([$task->created_by, $task->assigned_to])
             ->merge($task->getAssigneeIds())
             ->merge($task->getOwnerIds())
+            ->merge($task->project ? $task->project->getOwnerIds() : [])
             ->filter()
             ->unique()
             ->reject(fn ($uid) => (int) $uid === (int) Auth::id());

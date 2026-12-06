@@ -85,7 +85,16 @@ class="nav-link active"
                             {{ $project->name }}
                         </a>
                     </td>
-                    <td>{{ $project->owner ? trim($project->owner->first_name . ' ' . $project->owner->last_name) : '-' }}</td>
+                    <td>
+                        @php $projectOwners = $project->allOwners(); @endphp
+                        @if($projectOwners->isNotEmpty())
+                            @foreach($projectOwners as $po)
+                                <span class="badge bg-light text-dark border">{{ trim($po->first_name . ' ' . $po->last_name) }}</span>
+                            @endforeach
+                        @else
+                            -
+                        @endif
+                    </td>
                     <td>{{ $project->department ? $project->department->name : '-' }}</td>
                     <td class="text-nowrap"><small>{{ $project->created_at ? $project->created_at->format('d M Y H:i') : '-' }}</small></td>
                     <td>
@@ -108,7 +117,7 @@ class="nav-link active"
                     <td>
                         <a href="{{ route('projects.show', $project->id) }}" class="btn btn-primary btn-sm">Open</a>
                         <a href="{{ route('projects.edit', $project->id) }}" class="btn btn-outline-secondary btn-sm">Edit</a>
-                        @if((int) $project->owner_id === (int) Auth::id())
+                        @if($project->isOwner((int) Auth::id()))
                         <form method="POST" action="{{ route('projects.destroy', $project->id) }}" class="d-inline" onsubmit="return confirm('Delete this project and all its tasks?');">
                             @csrf
                             @method('DELETE')
