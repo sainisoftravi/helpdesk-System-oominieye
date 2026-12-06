@@ -40,6 +40,9 @@ class="nav-link active"
             <a href="{{ route('projects.triggers.index') }}" class="btn btn-outline-dark btn-sm me-1">
                 <i class="fa-solid fa-bolt"></i> Triggers
             </a>
+            <a href="{{ route('projects.shifts.index') }}" class="btn btn-outline-dark btn-sm me-1">
+                <i class="fa-solid fa-clock"></i> Shifts &amp; Hours
+            </a>
             <a href="{{ route('projects.my-tasks') }}" class="btn btn-outline-primary btn-sm me-1">
                 <i class="fa-solid fa-list-check"></i> My Tasks
             </a>
@@ -56,6 +59,7 @@ class="nav-link active"
                     <th>Project Name</th>
                     <th>Owner</th>
                     <th>Department</th>
+                    <th>Created</th>
                     <th>Timeline</th>
                     <th>Tasks</th>
                     <th>Progress</th>
@@ -68,7 +72,8 @@ class="nav-link active"
                 @php
                     $totalTasks = $project->tasks->count();
                     $doneTasks = $project->tasks->where('status', 'completed')->count();
-                    $pct = $totalTasks > 0 ? (int) round(($doneTasks / $totalTasks) * 100) : 0;
+                    $pct = $project->completionPercentage();
+                    $pendingPct = $project->pendingPercentage();
                     $badge = match($project->status) {
                         'active'    => 'bg-success',
                         'on_hold'   => 'bg-warning text-dark',
@@ -85,18 +90,24 @@ class="nav-link active"
                     </td>
                     <td>{{ $project->owner ? trim($project->owner->first_name . ' ' . $project->owner->last_name) : '-' }}</td>
                     <td>{{ $project->department ? $project->department->name : '-' }}</td>
+                    <td class="text-nowrap"><small>{{ $project->created_at ? $project->created_at->format('d M Y H:i') : '-' }}</small></td>
                     <td>
                         {{ $project->start_date ? $project->start_date->format('d M Y') : '-' }}
                         &rarr;
                         {{ $project->end_date ? $project->end_date->format('d M Y') : '-' }}
                     </td>
                     <td>{{ $doneTasks }} / {{ $totalTasks }}</td>
-                    <td style="min-width: 120px;">
+                    <td style="min-width: 130px;">
                         <div class="progress" style="height: 16px;">
                             <div class="progress-bar bg-success" role="progressbar" style="width: {{ $pct }}%;">{{ $pct }}%</div>
                         </div>
                     </td>
-                    <td><span class="badge {{ $badge }}">{{ ucwords(str_replace('_', ' ', $project->status)) }}</span></td>
+                    <td>
+                        <span class="badge {{ $badge }}">{{ ucwords(str_replace('_', ' ', $project->status)) }}</span>
+                        @if($totalTasks > 0)
+                        <span class="badge bg-warning text-dark">{{ $pendingPct }}% Pending</span>
+                        @endif
+                    </td>
                     <td>
                         <a href="{{ route('projects.show', $project->id) }}" class="btn btn-primary btn-sm">Open</a>
                         <a href="{{ route('projects.edit', $project->id) }}" class="btn btn-outline-secondary btn-sm">Edit</a>
@@ -111,7 +122,7 @@ class="nav-link active"
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="9" class="text-center text-muted py-4">
+                    <td colspan="10" class="text-center text-muted py-4">
                         No projects yet. Click <strong>New Project</strong> to create your first project.
                     </td>
                 </tr>

@@ -45,12 +45,24 @@ class Project extends Model
 
     public function completionPercentage(): int
     {
-        $total = $this->tasks()->count();
+        $total = $this->relationLoaded('tasks') ? $this->tasks->count() : $this->tasks()->count();
         if ($total === 0) {
             return 0;
         }
-        $completed = $this->tasks()->where('status', 'completed')->count();
+        $sum = $this->relationLoaded('tasks')
+            ? $this->tasks->sum('progress')
+            : (int) $this->tasks()->sum('progress');
 
-        return (int) round(($completed / $total) * 100);
+        return (int) round($sum / $total);
+    }
+
+    public function pendingPercentage(): int
+    {
+        $total = $this->relationLoaded('tasks') ? $this->tasks->count() : $this->tasks()->count();
+        if ($total === 0) {
+            return 0;
+        }
+
+        return max(0, 100 - $this->completionPercentage());
     }
 }

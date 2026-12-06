@@ -28,7 +28,8 @@ class RunProjectTriggers extends Command
             $ran++;
         }
 
-        $this->info("Completed. Executed {$ran} trigger(s).");
+        $reminders = $service->processTaskCommentReminders();
+        $this->info("Completed. Executed {$ran} trigger(s), sent {$reminders} task comment reminder(s).");
         return self::SUCCESS;
     }
 

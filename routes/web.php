@@ -455,6 +455,10 @@ Route::middleware('web')->group(function () {
         Route::post('projects/triggers/{id}/toggle', [Agent\helpdesk\ProjectTriggerController::class, 'toggle'])->whereNumber('id')->name('projects.triggers.toggle');
         Route::post('projects/triggers/{id}/run', [Agent\helpdesk\ProjectTriggerController::class, 'runNow'])->whereNumber('id')->name('projects.triggers.run');
         Route::delete('projects/triggers/{id}', [Agent\helpdesk\ProjectTriggerController::class, 'destroy'])->whereNumber('id')->name('projects.triggers.destroy');
+        Route::get('projects/shifts', [Agent\helpdesk\WorkShiftController::class, 'index'])->name('projects.shifts.index');
+        Route::post('projects/shifts', [Agent\helpdesk\WorkShiftController::class, 'store'])->name('projects.shifts.store');
+        Route::post('projects/shifts/assign', [Agent\helpdesk\WorkShiftController::class, 'assignUser'])->name('projects.shifts.assign');
+        Route::delete('projects/shifts/{id}', [Agent\helpdesk\WorkShiftController::class, 'destroy'])->whereNumber('id')->name('projects.shifts.destroy');
         Route::get('projects/create', [Agent\helpdesk\ProjectController::class, 'create'])->name('projects.create');
         Route::post('projects', [Agent\helpdesk\ProjectController::class, 'store'])->name('projects.store');
         Route::get('projects/tasks/{taskId}', [Agent\helpdesk\ProjectTaskController::class, 'show'])->whereNumber('taskId')->name('projects.tasks.show');

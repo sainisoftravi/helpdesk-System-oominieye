@@ -253,7 +253,7 @@ class="nav-link active"
                             <th class="text-center">Running</th>
                             <th class="text-center">Closed</th>
                             <th class="text-center">Overdue</th>
-                            <th>Progress</th>
+                            <th>Done / Pending</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -278,10 +278,11 @@ class="nav-link active"
                             <td class="text-center text-info fw-bold">{{ $row['running'] }}</td>
                             <td class="text-center text-success fw-bold">{{ $row['closed'] }}</td>
                             <td class="text-center text-danger fw-bold">{{ $row['overdue'] }}</td>
-                            <td style="min-width: 90px;">
+                            <td style="min-width: 115px;">
                                 <div class="progress" style="height: 14px;">
                                     <div class="progress-bar bg-success" style="width: {{ $row['pct'] }}%;">{{ $row['pct'] }}%</div>
                                 </div>
+                                <small class="text-muted">{{ $row['pending_pct'] ?? max(0, 100 - $row['pct']) }}% Pending</small>
                             </td>
                         </tr>
                         @empty
@@ -345,7 +346,8 @@ class="nav-link active"
                     <th>Title</th>
                     <th>Assigned To</th>
                     <th>Priority</th>
-                    <th>Status</th>
+                    <th>Status &amp; %</th>
+                    <th>Created</th>
                     <th>Due Date</th>
                 </tr>
             </thead>
@@ -371,11 +373,18 @@ class="nav-link active"
                         @endif
                     </td>
                     <td>{{ ucfirst($task->priority) }}</td>
-                    <td>{{ ucwords(str_replace('_', ' ', $task->status)) }}</td>
+                    <td>
+                        {{ ucwords(str_replace('_', ' ', $task->status)) }}
+                        <div>
+                            <span class="badge bg-success">{{ (int) $task->progress }}% Done</span>
+                            <span class="badge bg-warning text-dark">{{ $task->pendingPercentage() }}% Pending</span>
+                        </div>
+                    </td>
+                    <td class="text-nowrap"><small>{{ $task->created_at ? $task->created_at->format('d M Y H:i') : '-' }}</small></td>
                     <td>{{ $task->end_date ? $task->end_date->format('d M Y') : '-' }}</td>
                 </tr>
                 @empty
-                <tr><td colspan="7" class="text-center text-muted py-3">No tasks match the selected filters.</td></tr>
+                <tr><td colspan="8" class="text-center text-muted py-3">No tasks match the selected filters.</td></tr>
                 @endforelse
             </tbody>
         </table>

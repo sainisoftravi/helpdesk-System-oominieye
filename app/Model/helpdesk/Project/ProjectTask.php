@@ -28,14 +28,23 @@ class ProjectTask extends Model
         'status',
         'priority',
         'progress',
+        'comment_reminder_enabled',
+        'comment_reminder_mode',
+        'comment_reminder_minutes',
+        'comment_reminder_hours',
+        'last_comment_reminder_at',
     ];
 
     protected $casts = [
-        'start_date'     => 'date',
-        'end_date'       => 'date',
-        'duration_days'  => 'integer',
-        'duration_hours' => 'float',
-        'progress'       => 'integer',
+        'start_date'               => 'date',
+        'end_date'                 => 'date',
+        'duration_days'            => 'integer',
+        'duration_hours'           => 'float',
+        'progress'                 => 'integer',
+        'comment_reminder_enabled' => 'boolean',
+        'comment_reminder_minutes' => 'integer',
+        'comment_reminder_hours'   => 'integer',
+        'last_comment_reminder_at' => 'datetime',
     ];
 
     public function project(): BelongsTo
@@ -96,6 +105,11 @@ class ProjectTask extends Model
         }
 
         return $start->diffInDays($end) + 1;
+    }
+
+    public function pendingPercentage(): int
+    {
+        return max(0, 100 - (int) $this->progress);
     }
 
     public function isOverdue(): bool

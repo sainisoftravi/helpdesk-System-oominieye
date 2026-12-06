@@ -43,7 +43,10 @@ class="nav-link active"
         <div class="card card-light mb-3">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h3 class="card-title mb-0">Task Details</h3>
-                <span>Task Code : <strong>{{ $task->task_code ?: ('T-' . $task->id) }}</strong></span>
+                <div class="d-flex gap-3 align-items-center">
+                    <span class="text-muted">Created : <strong>{{ $task->created_at ? $task->created_at->format('d M Y H:i') : '-' }}</strong></span>
+                    <span>Task Code : <strong>{{ $task->task_code ?: ('T-' . $task->id) }}</strong></span>
+                </div>
             </div>
             <form method="POST" action="{{ route('projects.tasks.update', $task->id) }}">
                 @csrf
@@ -105,11 +108,11 @@ class="nav-link active"
                         </div>
                     </div>
                     <div class="row">
-                        <div class="col-md-4 mb-3">
+                        <div class="col-md-3 mb-3">
                             <label class="form-label">Start Date</label>
                             <input type="date" name="start_date" id="edit_task_start" class="form-control" value="{{ old('start_date', $task->start_date ? $task->start_date->format('Y-m-d') : '') }}">
                         </div>
-                        <div class="col-md-4 mb-3">
+                        <div class="col-md-3 mb-3">
                             <label class="form-label">End Date</label>
                             <input type="date" name="end_date" id="edit_task_end" class="form-control" value="{{ old('end_date', $task->end_date ? $task->end_date->format('Y-m-d') : '') }}">
                         </div>
@@ -121,7 +124,51 @@ class="nav-link active"
                             <label class="form-label">Hours</label>
                             <input type="number" step="0.5" min="0" name="duration_hours" class="form-control" value="{{ old('duration_hours', $task->duration_hours) }}">
                         </div>
+                        <div class="col-md-2 mb-3">
+                            <label class="form-label">Completion (%)</label>
+                            <input type="number" name="progress" min="0" max="100" class="form-control" value="{{ old('progress', (int) $task->progress) }}">
+                        </div>
                     </div>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span><strong>Task Progress</strong></span>
+                            <span>
+                                <span class="badge bg-success">{{ (int) $task->progress }}% Done</span>
+                                <span class="badge bg-warning text-dark">{{ $task->pendingPercentage() }}% Pending</span>
+                            </span>
+                        </div>
+                        <div class="progress" style="height: 16px;">
+                            <div class="progress-bar bg-success" style="width: {{ (int) $task->progress }}%;">{{ (int) $task->progress }}%</div>
+                        </div>
+                    </div>
+                    @if(!empty($canManageReminder))
+                    <div class="border rounded p-2 mb-3 bg-light">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <strong class="small"><i class="fa-solid fa-bell"></i> Status Comment Reminder Settings (Owner / Admin Only)</strong>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" name="comment_reminder_enabled" value="1" id="edit_task_reminder" {{ $task->comment_reminder_enabled ? 'checked' : '' }}>
+                                <label class="form-check-label small" for="edit_task_reminder">Enabled</label>
+                            </div>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <label class="form-label small mb-1">Reminder Timing Mode</label>
+                                <select name="comment_reminder_mode" class="form-select form-select-sm">
+                                    <option value="before_shift_end" {{ ($task->comment_reminder_mode ?? 'before_shift_end') === 'before_shift_end' ? 'selected' : '' }}>Before User's Shift Ends (Once/Working Day)</option>
+                                    <option value="interval_hours" {{ $task->comment_reminder_mode === 'interval_hours' ? 'selected' : '' }}>Every X Hours During Shift</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small mb-1">Mins Before Shift End</label>
+                                <input type="number" name="comment_reminder_minutes" min="5" max="480" class="form-control form-control-sm" value="{{ old('comment_reminder_minutes', $task->comment_reminder_minutes ?? 60) }}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small mb-1">Interval (Hours)</label>
+                                <input type="number" name="comment_reminder_hours" min="1" max="72" class="form-control form-control-sm" value="{{ old('comment_reminder_hours', $task->comment_reminder_hours ?? 4) }}">
+                            </div>
+                        </div>
+                    </div>
+                    @endif
                     <div class="mb-3">
                         <label class="form-label">Description</label>
                         <textarea name="description" rows="4" class="form-control project-rich-editor">{{ old('description', $task->description) }}</textarea>

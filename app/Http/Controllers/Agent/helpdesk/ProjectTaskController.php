@@ -25,16 +25,21 @@ class ProjectTaskController extends Controller
         $project = Project::findOrFail($projectId);
 
         $data = $request->validate([
-            'title'          => 'required|string|max:255',
-            'description'    => 'nullable|string',
-            'assigned_to'    => 'nullable|array',
-            'assigned_to.*'  => 'exists:users,id',
-            'start_date'     => 'nullable|date',
-            'end_date'       => 'nullable|date|after_or_equal:start_date',
-            'duration_days'  => 'nullable|integer|min:1|max:3650',
-            'duration_hours' => 'nullable|numeric|min:0|max:10000',
-            'status'         => 'required|in:todo,in_progress,review,completed',
-            'priority'       => 'required|in:low,medium,high,urgent',
+            'title'                    => 'required|string|max:255',
+            'description'              => 'nullable|string',
+            'assigned_to'              => 'nullable|array',
+            'assigned_to.*'            => 'exists:users,id',
+            'start_date'               => 'nullable|date',
+            'end_date'                 => 'nullable|date|after_or_equal:start_date',
+            'duration_days'            => 'nullable|integer|min:1|max:3650',
+            'duration_hours'           => 'nullable|numeric|min:0|max:10000',
+            'status'                   => 'required|in:todo,in_progress,review,completed',
+            'priority'                 => 'required|in:low,medium,high,urgent',
+            'progress'                 => 'nullable|integer|min:0|max:100',
+            'comment_reminder_enabled' => 'nullable|boolean',
+            'comment_reminder_mode'    => 'nullable|in:before_shift_end,interval_hours',
+            'comment_reminder_minutes' => 'nullable|integer|min:5|max:480',
+            'comment_reminder_hours'   => 'nullable|integer|min:1|max:72',
         ]);
 
         $assigneeIds = collect($request->input('assigned_to', []))
@@ -48,7 +53,11 @@ class ProjectTaskController extends Controller
         $data['project_id'] = $project->id;
         $data['created_by'] = Auth::id();
         $data['task_code'] = self::generateUniqueTaskCode($project);
-        $data['progress'] = $data['status'] === 'completed' ? 100 : ($data['status'] === 'in_progress' ? 50 : 0);
+        $data['progress'] = $data['status'] === 'completed' ? 100 : (int) ($data['progress'] ?? 0);
+        $data['comment_reminder_enabled'] = $request->boolean('comment_reminder_enabled');
+        $data['comment_reminder_mode'] = $data['comment_reminder_mode'] ?? 'before_shift_end';
+        $data['comment_reminder_minutes'] = $data['comment_reminder_minutes'] ?? 60;
+        $data['comment_reminder_hours'] = $data['comment_reminder_hours'] ?? 4;
 
         if (empty($data['duration_days'])) {
             $data['duration_days'] = ProjectTask::calculateDurationDays(
@@ -104,8 +113,9 @@ class ProjectTaskController extends Controller
         }
         $agents = $agentsQuery->get();
         $canManageAssignees = $this->canManageAssignees($task);
+        $canManageReminder = $canManageAssignees;
 
-        return view('themes.default1.agent.helpdesk.projects.task-show', compact('task', 'agents', 'canManageAssignees'));
+        return view('themes.default1.agent.helpdesk.projects.task-show', compact('task', 'agents', 'canManageAssignees', 'canManageReminder'));
     }
 
     public function update(Request $request, int $taskId)
@@ -115,17 +125,21 @@ class ProjectTaskController extends Controller
         $canManageAssignees = $this->canManageAssignees($task);
 
         $data = $request->validate([
-            'title'          => 'required|string|max:255',
-            'description'    => 'nullable|string',
-            'assigned_to'    => 'nullable|array',
-            'assigned_to.*'  => 'exists:users,id',
-            'start_date'     => 'nullable|date',
-            'end_date'       => 'nullable|date|after_or_equal:start_date',
-            'duration_days'  => 'nullable|integer|min:1|max:3650',
-            'duration_hours' => 'nullable|numeric|min:0|max:10000',
-            'status'         => 'required|in:todo,in_progress,review,completed',
-            'priority'       => 'required|in:low,medium,high,urgent',
-            'progress'       => 'nullable|integer|min:0|max:100',
+            'title'                    => 'required|string|max:255',
+            'description'              => 'nullable|string',
+            'assigned_to'              => 'nullable|array',
+            'assigned_to.*'            => 'exists:users,id',
+            'start_date'               => 'nullable|date',
+            'end_date'                 => 'nullable|date|after_or_equal:start_date',
+            'duration_days'            => 'nullable|integer|min:1|max:3650',
+            'duration_hours'           => 'nullable|numeric|min:0|max:10000',
+            'status'                   => 'required|in:todo,in_progress,review,completed',
+            'priority'                 => 'required|in:low,medium,high,urgent',
+            'progress'                 => 'nullable|integer|min:0|max:100',
+            'comment_reminder_enabled' => 'nullable|boolean',
+            'comment_reminder_mode'    => 'nullable|in:before_shift_end,interval_hours',
+            'comment_reminder_minutes' => 'nullable|integer|min:5|max:480',
+            'comment_reminder_hours'   => 'nullable|integer|min:1|max:72',
         ]);
 
         if (!$canManageAssignees && $request->has('assigned_to')) {
@@ -145,6 +159,10 @@ class ProjectTaskController extends Controller
         }
         if ($data['status'] === 'completed') {
             $data['progress'] = 100;
+        } elseif (isset($data['progress'])) {
+            $data['progress'] = (int) $data['progress'];
+        } else {
+            unset($data['progress']);
         }
 
         if ($canManageAssignees) {
@@ -155,8 +173,18 @@ class ProjectTaskController extends Controller
                 ->values()
                 ->all();
             $data['assigned_to'] = $newAssigneeIds[0] ?? null;
+            $data['comment_reminder_enabled'] = $request->boolean('comment_reminder_enabled');
+            $data['comment_reminder_mode'] = $data['comment_reminder_mode'] ?? $task->comment_reminder_mode ?? 'before_shift_end';
+            $data['comment_reminder_minutes'] = $data['comment_reminder_minutes'] ?? $task->comment_reminder_minutes ?? 60;
+            $data['comment_reminder_hours'] = $data['comment_reminder_hours'] ?? $task->comment_reminder_hours ?? 4;
         } else {
-            unset($data['assigned_to']);
+            unset(
+                $data['assigned_to'],
+                $data['comment_reminder_enabled'],
+                $data['comment_reminder_mode'],
+                $data['comment_reminder_minutes'],
+                $data['comment_reminder_hours']
+            );
             $newAssigneeIds = $previousAssigneeIds;
         }
 
@@ -194,10 +222,6 @@ class ProjectTaskController extends Controller
         $task->status = $data['status'];
         if ($data['status'] === 'completed') {
             $task->progress = 100;
-        } elseif ($data['status'] === 'in_progress' && $task->progress === 0) {
-            $task->progress = 50;
-        } elseif ($data['status'] === 'todo') {
-            $task->progress = 0;
         }
         $task->save();
 

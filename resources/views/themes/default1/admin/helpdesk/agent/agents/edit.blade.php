@@ -198,6 +198,22 @@ class="nav-link active"
             </div>
         </div>
 
+        @if(isset($workShifts))
+        <div class="row">
+            <div class="col-sm-4 mb-3">
+                <label for="work_shift_id">Work Shift (Business Hours &amp; Working Days)</label>
+                <select name="work_shift_id" id="work_shift_id" class="form-control">
+                    <option value="">-- Optional --</option>
+                    @foreach($workShifts as $shift)
+                    <option value="{{ $shift->id }}" {{ (string) old('work_shift_id', $user->work_shift_id) === (string) $shift->id ? 'selected' : '' }}>
+                        {{ $shift->country }}: {{ $shift->name }} ({{ $shift->start_time }}-{{ $shift->end_time }} {{ $shift->timezone }})
+                    </option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+        @endif
+
         <div class="row">
             <div class="col-sm-4">
                 <!-- acccount type -->

@@ -23,7 +23,10 @@ class="nav-link active"
 <div class="card card-light">
     <div class="card-header d-flex justify-content-between align-items-center">
         <h3 class="card-title mb-0">Edit: {{ $project->name }}</h3>
-        <span>Project Code : <strong>{{ $project->code }}</strong></span>
+        <div class="d-flex gap-3">
+            <span class="text-muted">Created : <strong>{{ $project->created_at ? $project->created_at->format('d M Y H:i') : '-' }}</strong></span>
+            <span>Project Code : <strong>{{ $project->code }}</strong></span>
+        </div>
     </div>
     <form method="POST" action="{{ route('projects.update', $project->id) }}">
         @csrf

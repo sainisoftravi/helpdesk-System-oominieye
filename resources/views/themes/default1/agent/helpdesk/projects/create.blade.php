@@ -23,7 +23,10 @@ class="nav-link active"
 <div class="card card-light">
     <div class="card-header d-flex justify-content-between align-items-center">
         <h3 class="card-title mb-0">New Project Details</h3>
-        <span>Project Code : <strong>{{ $nextCode }}</strong></span>
+        <div class="d-flex gap-3">
+            <span class="text-muted">Created : <strong>{{ now()->format('d M Y H:i') }}</strong></span>
+            <span>Project Code : <strong>{{ $nextCode }}</strong></span>
+        </div>
     </div>
     <form method="POST" action="{{ route('projects.store') }}">
         @csrf

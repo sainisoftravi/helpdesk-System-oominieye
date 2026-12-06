@@ -34,6 +34,7 @@ class="nav-link active"
 
 @php
     $pct = $project->completionPercentage();
+    $pendingPct = $project->pendingPercentage();
 @endphp
 
 <div class="card card-light mb-3">
@@ -45,6 +46,8 @@ class="nav-link active"
                     &nbsp;|&nbsp;
                     <strong>Department:</strong> {{ $project->department ? $project->department->name : '-' }}
                     &nbsp;|&nbsp;
+                    <strong>Created:</strong> {{ $project->created_at ? $project->created_at->format('d M Y H:i') : '-' }}
+                    &nbsp;|&nbsp;
                     <strong>Timeline:</strong>
                     {{ $project->start_date ? $project->start_date->format('d M Y') : 'N/A' }}
                     &rarr;
@@ -53,8 +56,11 @@ class="nav-link active"
                 @if($project->description)
                 <div class="mb-2">{!! $project->description !!}</div>
                 @endif
-                <div class="progress" style="height: 18px; max-width: 420px;">
-                    <div class="progress-bar bg-success" style="width: {{ $pct }}%;">{{ $pct }}% Complete</div>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="progress flex-grow-1" style="height: 18px; max-width: 420px;">
+                        <div class="progress-bar bg-success" style="width: {{ $pct }}%;">{{ $pct }}% Complete</div>
+                    </div>
+                    <span class="badge bg-warning text-dark">{{ $pendingPct }}% Pending</span>
                 </div>
             </div>
             <div class="col-md-4 text-md-end mt-2 mt-md-0">
@@ -75,7 +81,10 @@ class="nav-link active"
 <div class="card card-light mb-3">
     <div class="card-header d-flex justify-content-between align-items-center">
         <h3 class="card-title mb-0"><i class="fa-solid fa-plus"></i> Add Task</h3>
-        <span>Task Code : <strong>{{ $nextTaskCode }}</strong></span>
+        <div class="d-flex gap-3">
+            <span class="text-muted">Created : <strong>{{ now()->format('d M Y H:i') }}</strong></span>
+            <span>Task Code : <strong>{{ $nextTaskCode }}</strong></span>
+        </div>
     </div>
     <form method="POST" action="{{ route('projects.tasks.store', $project->id) }}">
         @csrf
@@ -137,7 +146,33 @@ class="nav-link active"
                     <label class="form-label">Estimated Hours</label>
                     <input type="number" step="0.5" min="0" name="duration_hours" class="form-control" value="{{ old('duration_hours') }}" placeholder="e.g. 8">
                 </div>
+                <div class="col-md-2 mb-3">
+                    <label class="form-label">Completion (%)</label>
+                    <input type="number" min="0" max="100" name="progress" class="form-control" value="{{ old('progress', 0) }}">
+                </div>
             </div>
+            @if((int) $project->owner_id === (int) Auth::id() || Auth::user()->role === 'admin')
+            <div class="row border rounded p-2 mb-2 bg-light mx-0 align-items-center">
+                <div class="col-md-4">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="comment_reminder_enabled" value="1" id="new_task_reminder">
+                        <label class="form-check-label small fw-bold" for="new_task_reminder">
+                            Enable Status Comment Reminder (Owner/Admin only)
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <select name="comment_reminder_mode" class="form-select form-select-sm">
+                        <option value="before_shift_end" selected>Before User's Shift Ends (Once/Day)</option>
+                        <option value="interval_hours">Every X Hours During Shift</option>
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex gap-2 align-items-center">
+                    <input type="number" name="comment_reminder_minutes" class="form-control form-control-sm" value="60" min="5" max="480" title="Minutes before shift end">
+                    <small class="text-muted text-nowrap">mins before shift end</small>
+                </div>
+            </div>
+            @endif
             <div class="mb-2">
                 <label class="form-label">Task Description</label>
                 <textarea name="description" rows="2" class="form-control project-rich-editor" placeholder="Describe what needs to be done...">{{ old('description') }}</textarea>
@@ -176,12 +211,13 @@ class="nav-link active"
                 <tr>
                     <th>Code</th>
                     <th>Task</th>
+                    <th>Created</th>
                     <th>Assigned To</th>
                     <th>Start Date</th>
                     <th>End Date</th>
                     <th>Duration</th>
                     <th>Priority</th>
-                    <th>Status</th>
+                    <th>Status &amp; %</th>
                     <th>Comments</th>
                     <th>Actions</th>
                 </tr>
@@ -206,6 +242,7 @@ class="nav-link active"
                         <span class="badge bg-danger ms-1">Overdue</span>
                         @endif
                     </td>
+                    <td class="text-nowrap"><small>{{ $task->created_at ? $task->created_at->format('d M Y H:i') : '-' }}</small></td>
                     <td>
                         @php $taskAssignees = $task->allAssignees(); @endphp
                         @if($taskAssignees->isNotEmpty())
@@ -240,6 +277,10 @@ class="nav-link active"
                                 <option value="completed" {{ $task->status === 'completed' ? 'selected' : '' }}>Completed</option>
                             </select>
                         </form>
+                        <div class="mt-1">
+                            <span class="badge bg-success">{{ (int) $task->progress }}% Done</span>
+                            <span class="badge bg-warning text-dark">{{ $task->pendingPercentage() }}% Pending</span>
+                        </div>
                     </td>
                     <td>
                         <a href="{{ route('projects.tasks.show', $task->id) }}" class="btn btn-outline-primary btn-sm">
@@ -259,7 +300,7 @@ class="nav-link active"
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="9" class="text-center text-muted py-4">No tasks found in this project.</td>
+                    <td colspan="11" class="text-center text-muted py-4">No tasks found in this project.</td>
                 </tr>
                 @endforelse
             </tbody>

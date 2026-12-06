@@ -56,11 +56,12 @@ class="nav-link active"
                     <th>Project</th>
                     <th>Task</th>
                     <th>Owner</th>
+                    <th>Created</th>
                     <th>Start Date</th>
                     <th>End Date</th>
                     <th>Duration</th>
                     <th>Priority</th>
-                    <th>Status</th>
+                    <th>Status &amp; %</th>
                     <th>Action</th>
                 </tr>
             </thead>
@@ -78,16 +79,23 @@ class="nav-link active"
                         @endif
                     </td>
                     <td>{{ $task->creator ? trim($task->creator->first_name . ' ' . $task->creator->last_name) : '-' }}</td>
+                    <td class="text-nowrap"><small>{{ $task->created_at ? $task->created_at->format('d M Y H:i') : '-' }}</small></td>
                     <td>{{ $task->start_date ? $task->start_date->format('d M Y') : '-' }}</td>
                     <td>{{ $task->end_date ? $task->end_date->format('d M Y') : '-' }}</td>
                     <td>{{ $task->duration_days ? $task->duration_days . 'd' : '-' }}</td>
                     <td>{{ ucfirst($task->priority) }}</td>
-                    <td>{{ ucwords(str_replace('_', ' ', $task->status)) }}</td>
+                    <td>
+                        {{ ucwords(str_replace('_', ' ', $task->status)) }}
+                        <div>
+                            <span class="badge bg-success">{{ $task->progress }}% Done</span>
+                            <span class="badge bg-warning text-dark">{{ $task->pendingPercentage() }}% Pending</span>
+                        </div>
+                    </td>
                     <td><a href="{{ route('projects.tasks.show', $task->id) }}" class="btn btn-primary btn-sm">Open</a></td>
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="9" class="text-center text-muted py-4">No tasks assigned to you yet.</td>
+                    <td colspan="10" class="text-center text-muted py-4">No tasks assigned to you yet.</td>
                 </tr>
                 @endforelse
             </tbody>

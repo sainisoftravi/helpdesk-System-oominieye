@@ -111,18 +111,20 @@ class ProjectReportService
                     && $t->end_date->lte($soonCutoff);
             })->count();
 
-            $pct = $total > 0 ? (int) round(($closed / $total) * 100) : 0;
+            $pct = $total > 0 ? (int) round($pTasks->sum('progress') / $total) : 0;
+            $pendingPct = $total > 0 ? max(0, 100 - $pct) : 0;
             $health = $overdue > 0 ? 'Delayed' : ($dueSoon > 0 ? 'At Risk' : 'On Track');
 
             return [
-                'project' => $project,
-                'total'   => $total,
-                'open'    => $open,
-                'running' => $running,
-                'closed'  => $closed,
-                'overdue' => $overdue,
-                'pct'     => $pct,
-                'health'  => $health,
+                'project'     => $project,
+                'total'       => $total,
+                'open'        => $open,
+                'running'     => $running,
+                'closed'      => $closed,
+                'overdue'     => $overdue,
+                'pct'         => $pct,
+                'pending_pct' => $pendingPct,
+                'health'      => $health,
             ];
         })->values();
 
@@ -392,6 +394,112 @@ class ProjectReportService
         $status = "Matched {$matchingTasks->count()} task(s), sent {$notified} alert(s).";
         $trigger->update(['last_run_at' => Carbon::now(), 'last_status' => $status]);
         return $status;
+    }
+
+    public function processTaskCommentReminders(): int
+    {
+        $utcNow = Carbon::now('UTC');
+        $tasks = ProjectTask::with(['project', 'assignee.workShift', 'assignees.workShift', 'comments'])
+            ->where('comment_reminder_enabled', true)
+            ->where('status', '!=', 'completed')
+            ->get();
+
+        $sentCount = 0;
+
+        foreach ($tasks as $task) {
+            $assignees = $task->allAssignees();
+            if ($assignees->isEmpty()) {
+                continue;
+            }
+
+            $taskSent = false;
+            foreach ($assignees as $user) {
+                $shift = $user->workShift;
+                $tz = $shift ? ($shift->timezone ?: 'UTC') : 'UTC';
+                $localNow = $utcNow->copy()->setTimezone($tz);
+
+                $isWorkingDay = $shift ? $shift->isWorkingDay($localNow) : $localNow->isWeekday();
+                if (!$isWorkingDay) {
+                    continue;
+                }
+
+                if ($task->comment_reminder_mode === 'before_shift_end') {
+                    $mins = max(5, (int) ($task->comment_reminder_minutes ?: 60));
+                    $inWindow = $shift
+                        ? $shift->isInBeforeEndWindow($mins, $utcNow)
+                        : $localNow->betweenIncluded(
+                            $localNow->copy()->setTime(18, 0)->subMinutes($mins),
+                            $localNow->copy()->setTime(18, 0)
+                        );
+                    if (!$inWindow) {
+                        continue;
+                    }
+
+                    // Do not send more than once per working day
+                    if ($task->last_comment_reminder_at && $task->last_comment_reminder_at->copy()->setTimezone($tz)->isSameDay($localNow)) {
+                        continue;
+                    }
+
+                    // Skip if this user already posted a comment today
+                    $commentedToday = $task->comments->contains(function ($c) use ($user, $tz, $localNow) {
+                        return (int) $c->user_id === (int) $user->id
+                            && $c->created_at->copy()->setTimezone($tz)->isSameDay($localNow);
+                    });
+                    if ($commentedToday) {
+                        continue;
+                    }
+                } else {
+                    $inShift = $shift
+                        ? $shift->isWithinShift($utcNow)
+                        : $localNow->betweenIncluded(
+                            $localNow->copy()->setTime(9, 0),
+                            $localNow->copy()->setTime(18, 0)
+                        );
+                    if (!$inShift) {
+                        continue;
+                    }
+
+                    $hours = max(1, (int) ($task->comment_reminder_hours ?: 4));
+                    $cutoff = $utcNow->copy()->subHours($hours);
+                    if ($task->last_comment_reminder_at && $task->last_comment_reminder_at->gt($cutoff)) {
+                        continue;
+                    }
+                    $recentComment = $task->comments
+                        ->where('user_id', $user->id)
+                        ->first(fn ($c) => $c->created_at->gt($cutoff));
+                    if ($recentComment) {
+                        continue;
+                    }
+                }
+
+                $projectName = $task->project ? $task->project->name : 'Project';
+                ProjectNotification::create([
+                    'user_id' => $user->id,
+                    'task_id' => $task->id,
+                    'type'    => 'comment_reminder',
+                    'message' => "Reminder: Please post a status comment on \"{$task->title}\" ({$task->progress}% Done)",
+                ]);
+
+                if (!empty($user->email)) {
+                    $name = trim($user->first_name . ' ' . $user->last_name) ?: $user->email;
+                    $url = route('projects.tasks.show', $task->id);
+                    $body = "<p>Hello " . e($name) . ",</p>"
+                        . "<p>This is a reminder to post your latest status comment and completion percentage on task <strong>" . e($task->task_code . ' — ' . $task->title) . "</strong> (Project: " . e($projectName) . ").</p>"
+                        . "<p>Current Progress: <strong>{$task->progress}% Done</strong> (" . $task->pendingPercentage() . "% Pending)</p>"
+                        . "<p><a href=\"" . e($url) . "\">Open Task &amp; Post Status Comment</a></p>";
+                    $this->sendEmail($user->email, $name, "[{$projectName}] Status Update Reminder: {$task->title}", $body);
+                }
+
+                $sentCount++;
+                $taskSent = true;
+            }
+
+            if ($taskSent) {
+                $task->update(['last_comment_reminder_at' => $utcNow]);
+            }
+        }
+
+        return $sentCount;
     }
 
     public function sendEmail(string $toEmail, string $toName, string $subject, string $body): bool
