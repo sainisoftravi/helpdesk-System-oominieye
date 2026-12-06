@@ -72,7 +72,7 @@ class="nav-link active"
     </div>
     <div class="card-body">
         <?php
-        $user = App\User::where('role', '!=', 'user')->orderBy('id', 'ASC')->simplePaginate(10);
+        $user = App\User::with('workShift')->where('role', '!=', 'user')->orderBy('id', 'ASC')->simplePaginate(10);
         ?>
         <!-- Agent table -->
         {{-- Wrapped for small screens: 8 columns at width="100px" each add up to
@@ -84,21 +84,34 @@ class="nav-link active"
         <div class="table-responsive">
         <table class="table table-bordered dataTable overflow-hidden">
             <tr>
-                <th width="100px">{{Lang::get('lang.name')}}</th>
-                <th width="100px">{{Lang::get('lang.user_name')}}</th>
-                <th width="100px">{{Lang::get('lang.role')}}</th>
-                <th width="100px">{{Lang::get('lang.status')}}</th>
-                <th width="100px">{{Lang::get('lang.group')}}</th>
-                <th width="100px">{{Lang::get('lang.department')}}</th>
-                <th width="100px">{{Lang::get('lang.created')}}</th>
-                {{-- <th width="100px">{{Lang::get('lang.lastlogin')}}</th> --}}
-                <th width="100px">{{Lang::get('lang.action')}}</th>
+                <th>{{Lang::get('lang.name')}}</th>
+                <th>{{Lang::get('lang.user_name')}}</th>
+                <th>Email</th>
+                <th>Mobile</th>
+                <th>{{Lang::get('lang.role')}}</th>
+                <th>{{Lang::get('lang.status')}}</th>
+                <th>{{Lang::get('lang.group')}}</th>
+                <th>{{Lang::get('lang.department')}}</th>
+                <th>Assigned Team</th>
+                <th>Shift</th>
+                <th>{{Lang::get('lang.created')}}</th>
+                <th>{{Lang::get('lang.action')}}</th>
             </tr>
             @foreach($user as $use)
             @if($use->role == 'admin' || $use->role == 'agent')
             <tr>
                 <td><a href="{{route('agents.edit', $use->id)}}"> {!! $use->first_name !!} {!! " ". $use->last_name !!}</a></td>
-                <td><a href="{{route('agents.edit', $use->id)}}"> {!! $use->user_name !!}</td>
+                <td><a href="{{route('agents.edit', $use->id)}}"> {!! $use->user_name !!}</a></td>
+                <td>{{ $use->email ?: '-' }}</td>
+                <td class="text-nowrap">
+                    @if($use->mobile)
+                        {{ $use->country_code ? '+' . $use->country_code . ' ' : '' }}{{ $use->mobile }}
+                    @elseif($use->phone_number)
+                        {{ $use->phone_number }}
+                    @else
+                        -
+                    @endif
+                </td>
                 <?php
                 if ($use->role == 'admin') {
                     echo '<td><button class="btn btn-success btn-xs">' . Lang::get('lang.admin') . '</button></td>';
@@ -115,14 +128,25 @@ class="nav-link active"
                     <?php
                     $group = App\Model\helpdesk\Agent\Groups::whereId($use->assign_group)->first();
                     $department = App\Model\helpdesk\Agent\Department::whereId($use->primary_dpt)->first();
+                    $assignedTeams = \Illuminate\Support\Facades\DB::table('team_assign_agent')
+                        ->join('teams', 'teams.id', '=', 'team_assign_agent.team_id')
+                        ->where('team_assign_agent.agent_id', $use->id)
+                        ->pluck('teams.name')
+                        ->implode(', ');
                     ?>
-                {{-- Both lookups above are ->first() and return null for an agent whose
-                     group or department is unset or has since been deleted. Dereferencing
-                     that null raised 'Attempt to read property name on null' and took
-                     the whole listing to a 500, so one unassigned agent hid every other. --}}
+                </td>
                 <td>{{ $group?->name ?? '-' }}</td>
                 <td>{{ $department?->name ?? '-' }}</td>
-                <td>{{ UTC::usertimezone($use->created_at) }}</td>
+                <td>{{ $assignedTeams ?: '-' }}</td>
+                <td>
+                    @if($use->workShift)
+                        <div>{{ $use->workShift->name }}</div>
+                        <small class="text-muted">{{ $use->workShift->country }} ({{ $use->workShift->start_time }}-{{ $use->workShift->end_time }})</small>
+                    @else
+                        -
+                    @endif
+                </td>
+                <td class="text-nowrap">{{ UTC::usertimezone($use->created_at) }}</td>
                 {{-- <td>{{$use->Lastlogin_at}}</td> --}}
                 <td>
                     {!! html()->form('DELETE', route('agents.destroy', [$use->id]))->open() !!}
