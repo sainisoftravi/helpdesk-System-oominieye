@@ -34,12 +34,14 @@ class="nav-link active"
             </div>
         </div>
         <div class="d-flex flex-wrap gap-1">
+            @if(Auth::user()?->role === 'admin')
             <a href="{{ route('projects.dashboard') }}" class="btn btn-info text-white btn-sm me-1">
                 <i class="fa-solid fa-chart-pie"></i> Dashboard &amp; Reports
             </a>
             <a href="{{ route('projects.triggers.index') }}" class="btn btn-outline-dark btn-sm me-1">
                 <i class="fa-solid fa-bolt"></i> Triggers
             </a>
+            @endif
             <a href="{{ route('projects.my-tasks') }}" class="btn btn-outline-primary btn-sm me-1">
                 <i class="fa-solid fa-list-check"></i> My Tasks
             </a>

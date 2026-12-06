@@ -16,6 +16,14 @@ class ProjectDashboardController extends Controller
     public function __construct()
     {
         $this->middleware(['auth', 'role.agent']);
+        $this->middleware(function ($request, $next) {
+            if (Auth::user()?->role !== 'admin') {
+                return redirect()->route('projects.index')
+                    ->with('error', 'Only admins can access the Project Dashboard and Reports.');
+            }
+
+            return $next($request);
+        });
     }
 
     public function index(Request $request, ProjectReportService $service)

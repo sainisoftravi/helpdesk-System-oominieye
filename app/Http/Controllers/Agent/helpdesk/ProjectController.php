@@ -23,6 +23,7 @@ class ProjectController extends Controller
         $statusFilter = $request->get('status');
 
         $query = Project::with(['owner', 'owners', 'department', 'tasks'])
+            ->visibleToUser(Auth::user())
             ->orderByDesc('created_at');
 
         if ($statusFilter && in_array($statusFilter, ['active', 'on_hold', 'completed', 'archived'], true)) {
@@ -96,8 +97,22 @@ class ProjectController extends Controller
     public function show(Request $request, int $id)
     {
         $project = Project::with(['owner', 'owners', 'department'])->findOrFail($id);
+        $currentUser = Auth::user();
+        if (!$project->isVisibleToUser($currentUser)) {
+            return redirect()->route('projects.index')
+                ->with('error', 'You only have access to projects assigned to you.');
+        }
 
         $taskQuery = $project->tasks()->with(['assignee', 'assignees', 'owners', 'creator', 'comments'])->orderByDesc('created_at');
+        if ($currentUser->role !== 'admin' && !$project->isOwner((int) $currentUser->id)) {
+            $uid = (int) $currentUser->id;
+            $taskQuery->where(function ($tq) use ($uid) {
+                $tq->where('assigned_to', $uid)
+                   ->orWhere('created_by', $uid)
+                   ->orWhereHas('assignees', fn ($aq) => $aq->where('users.id', $uid))
+                   ->orWhereHas('owners', fn ($owq) => $owq->where('users.id', $uid));
+            });
+        }
         if ($request->filled('task_status')) {
             $taskQuery->where('status', $request->get('task_status'));
         }

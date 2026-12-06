@@ -70,6 +70,44 @@ class Project extends Model
         return in_array($userId, $this->getOwnerIds(), true);
     }
 
+    public function scopeVisibleToUser($query, User $user)
+    {
+        if ($user->role === 'admin') {
+            return $query;
+        }
+
+        $uid = (int) $user->id;
+
+        return $query->where(function ($q) use ($uid) {
+            $q->where('owner_id', $uid)
+              ->orWhereHas('owners', fn ($oq) => $oq->where('users.id', $uid))
+              ->orWhereHas('tasks', function ($tq) use ($uid) {
+                  $tq->where('assigned_to', $uid)
+                     ->orWhere('created_by', $uid)
+                     ->orWhereHas('assignees', fn ($aq) => $aq->where('users.id', $uid))
+                     ->orWhereHas('owners', fn ($owq) => $owq->where('users.id', $uid));
+              });
+        });
+    }
+
+    public function isVisibleToUser(User $user): bool
+    {
+        if ($user->role === 'admin' || $this->isOwner((int) $user->id)) {
+            return true;
+        }
+
+        $uid = (int) $user->id;
+
+        return $this->tasks()
+            ->where(function ($tq) use ($uid) {
+                $tq->where('assigned_to', $uid)
+                   ->orWhere('created_by', $uid)
+                   ->orWhereHas('assignees', fn ($aq) => $aq->where('users.id', $uid))
+                   ->orWhereHas('owners', fn ($owq) => $owq->where('users.id', $uid));
+            })
+            ->exists();
+    }
+
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class, 'department_id');

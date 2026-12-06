@@ -123,6 +123,18 @@ class ProjectTask extends Model
         return in_array($userId, $this->getOwnerIds(), true);
     }
 
+    public function isVisibleToUser(User $user): bool
+    {
+        if ($user->role === 'admin' || $this->isOwner((int) $user->id) || (int) $this->created_by === (int) $user->id) {
+            return true;
+        }
+        if ($this->project && $this->project->isOwner((int) $user->id)) {
+            return true;
+        }
+
+        return in_array((int) $user->id, $this->getAssigneeIds(), true);
+    }
+
     public function comments(): HasMany
     {
         return $this->hasMany(ProjectTaskComment::class, 'task_id')->orderBy('created_at', 'asc');

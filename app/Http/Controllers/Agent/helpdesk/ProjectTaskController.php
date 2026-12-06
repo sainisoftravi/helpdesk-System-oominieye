@@ -107,7 +107,11 @@ class ProjectTaskController extends Controller
 
     public function show(int $taskId)
     {
-        $task = ProjectTask::with(['project.owner', 'assignee', 'assignees', 'owners', 'creator', 'comments.user'])->findOrFail($taskId);
+        $task = ProjectTask::with(['project.owner', 'project.owners', 'assignee', 'assignees', 'owners', 'creator', 'comments.user'])->findOrFail($taskId);
+        if (!$task->isVisibleToUser(Auth::user())) {
+            return redirect()->route('projects.index')
+                ->with('error', 'You do not have access to this task.');
+        }
 
         ProjectNotification::where('user_id', Auth::id())
             ->where('task_id', $task->id)
@@ -140,7 +144,11 @@ class ProjectTaskController extends Controller
 
     public function update(Request $request, int $taskId)
     {
-        $task = ProjectTask::with(['project', 'assignees', 'owners'])->findOrFail($taskId);
+        $task = ProjectTask::with(['project.owners', 'assignees', 'owners'])->findOrFail($taskId);
+        if (!$task->isVisibleToUser(Auth::user())) {
+            return redirect()->route('projects.index')
+                ->with('error', 'You do not have access to this task.');
+        }
         $previousAssigneeIds = $task->getAssigneeIds();
         $previousStatus = $task->status;
         $previousPriority = $task->priority;
@@ -259,7 +267,14 @@ class ProjectTaskController extends Controller
 
     public function updateStatus(Request $request, int $taskId)
     {
-        $task = ProjectTask::with(['project', 'assignees', 'owners'])->findOrFail($taskId);
+        $task = ProjectTask::with(['project.owners', 'assignees', 'owners'])->findOrFail($taskId);
+        if (!$task->isVisibleToUser(Auth::user())) {
+            if ($request->expectsJson()) {
+                return response()->json(['error' => 'Forbidden'], 403);
+            }
+            return redirect()->route('projects.index')
+                ->with('error', 'You do not have access to this task.');
+        }
         $previousStatus = $task->status;
 
         $data = $request->validate([
@@ -287,7 +302,11 @@ class ProjectTaskController extends Controller
 
     public function storeComment(Request $request, int $taskId)
     {
-        $task = ProjectTask::with(['project', 'assignee', 'creator'])->findOrFail($taskId);
+        $task = ProjectTask::with(['project.owners', 'assignee', 'assignees', 'owners', 'creator'])->findOrFail($taskId);
+        if (!$task->isVisibleToUser(Auth::user())) {
+            return redirect()->route('projects.index')
+                ->with('error', 'You do not have access to this task.');
+        }
 
         $data = $request->validate([
             'comment' => 'required|string|max:5000',
