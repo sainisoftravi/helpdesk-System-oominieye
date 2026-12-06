@@ -80,12 +80,16 @@ class ProjectController extends Controller
     {
         $project = Project::with(['owner', 'department'])->findOrFail($id);
 
-        $taskQuery = $project->tasks()->with(['assignee', 'creator', 'comments'])->orderByDesc('created_at');
+        $taskQuery = $project->tasks()->with(['assignee', 'assignees', 'creator', 'comments'])->orderByDesc('created_at');
         if ($request->filled('task_status')) {
             $taskQuery->where('status', $request->get('task_status'));
         }
         if ($request->filled('assigned_to')) {
-            $taskQuery->where('assigned_to', $request->get('assigned_to'));
+            $filterUserId = (int) $request->get('assigned_to');
+            $taskQuery->where(function ($q) use ($filterUserId) {
+                $q->where('assigned_to', $filterUserId)
+                  ->orWhereHas('assignees', fn ($aq) => $aq->where('users.id', $filterUserId));
+            });
         }
         $tasks = $taskQuery->get();
 
@@ -136,6 +140,10 @@ class ProjectController extends Controller
     public function destroy(int $id)
     {
         $project = Project::findOrFail($id);
+        if ((int) $project->owner_id !== (int) Auth::id()) {
+            return redirect()->back()->with('error', 'Only the project owner can delete this project.');
+        }
+
         $project->delete();
 
         return redirect()->route('projects.index')

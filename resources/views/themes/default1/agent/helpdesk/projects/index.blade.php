@@ -15,6 +15,12 @@ class="nav-link active"
     {{ Session::get('success') }}
 </div>
 @endif
+@if(Session::has('error'))
+<div class="alert alert-danger alert-dismissible">
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-hidden="true"></button>
+    {{ Session::get('error') }}
+</div>
+@endif
 
 <div class="card card-light">
     <div class="card-header d-flex justify-content-between align-items-center">
@@ -88,6 +94,13 @@ class="nav-link active"
                     <td>
                         <a href="{{ route('projects.show', $project->id) }}" class="btn btn-primary btn-sm">Open</a>
                         <a href="{{ route('projects.edit', $project->id) }}" class="btn btn-outline-secondary btn-sm">Edit</a>
+                        @if((int) $project->owner_id === (int) Auth::id())
+                        <form method="POST" action="{{ route('projects.destroy', $project->id) }}" class="d-inline" onsubmit="return confirm('Delete this project and all its tasks?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                        </form>
+                        @endif
                     </td>
                 </tr>
                 @empty

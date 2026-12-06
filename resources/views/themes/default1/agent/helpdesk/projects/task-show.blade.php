@@ -15,6 +15,12 @@ class="nav-link active"
     {{ Session::get('success') }}
 </div>
 @endif
+@if(Session::has('error'))
+<div class="alert alert-danger alert-dismissible">
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-hidden="true"></button>
+    {{ Session::get('error') }}
+</div>
+@endif
 @if($errors->any())
 <div class="alert alert-danger alert-dismissible">
     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-hidden="true"></button>
@@ -52,14 +58,32 @@ class="nav-link active"
                     <div class="row">
                         <div class="col-md-4 mb-3">
                             <label class="form-label">Assigned To</label>
-                            <select name="assigned_to" class="form-control">
-                                <option value="">-- Unassigned --</option>
+                            @php
+                                $selectedIds = old('assigned_to', $task->getAssigneeIds());
+                                $selectedIds = collect($selectedIds)->map(fn ($v) => (int) $v)->all();
+                                $currentAssignees = $task->allAssignees();
+                            @endphp
+                            @if($canManageAssignees)
+                            <div class="border rounded p-2 bg-white" style="max-height: 120px; overflow-y: auto;">
                                 @foreach($agents as $agent)
-                                <option value="{{ $agent->id }}" {{ (string) old('assigned_to', $task->assigned_to) === (string) $agent->id ? 'selected' : '' }}>
-                                    {{ trim($agent->first_name . ' ' . $agent->last_name) }}
-                                </option>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="assigned_to[]" value="{{ $agent->id }}" id="edit_assign_{{ $agent->id }}" {{ in_array((int) $agent->id, $selectedIds, true) ? 'checked' : '' }}>
+                                    <label class="form-check-label small" for="edit_assign_{{ $agent->id }}">
+                                        {{ trim($agent->first_name . ' ' . $agent->last_name) }}
+                                    </label>
+                                </div>
                                 @endforeach
-                            </select>
+                            </div>
+                            @else
+                            <div class="border rounded p-2 bg-light">
+                                @forelse($currentAssignees as $person)
+                                <span class="badge bg-secondary me-1 mb-1">{{ trim($person->first_name . ' ' . $person->last_name) }}</span>
+                                @empty
+                                <span class="text-muted small">Unassigned</span>
+                                @endforelse
+                                <div class="text-muted" style="font-size: 11px;">Only task owner or admin can change assignees.</div>
+                            </div>
+                            @endif
                         </div>
                         <div class="col-md-4 mb-3">
                             <label class="form-label">Status</label>
@@ -111,8 +135,17 @@ class="nav-link active"
                 </div>
                 <div class="card-footer d-flex justify-content-between">
                     <button type="submit" class="btn btn-primary">Save Task</button>
+                    @if((int) $task->created_by === (int) Auth::id())
+                    <button type="submit" form="delete-task-form" class="btn btn-outline-danger">Delete Task</button>
+                    @endif
                 </div>
             </form>
+            @if((int) $task->created_by === (int) Auth::id())
+            <form id="delete-task-form" method="POST" action="{{ route('projects.tasks.destroy', $task->id) }}" onsubmit="return confirm('Delete this task?');">
+                @csrf
+                @method('DELETE')
+            </form>
+            @endif
         </div>
     </div>
 

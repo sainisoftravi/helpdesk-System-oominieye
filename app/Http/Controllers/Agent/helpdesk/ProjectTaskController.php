@@ -27,7 +27,8 @@ class ProjectTaskController extends Controller
         $data = $request->validate([
             'title'          => 'required|string|max:255',
             'description'    => 'nullable|string',
-            'assigned_to'    => 'nullable|exists:users,id',
+            'assigned_to'    => 'nullable|array',
+            'assigned_to.*'  => 'exists:users,id',
             'start_date'     => 'nullable|date',
             'end_date'       => 'nullable|date|after_or_equal:start_date',
             'duration_days'  => 'nullable|integer|min:1|max:3650',
@@ -36,6 +37,14 @@ class ProjectTaskController extends Controller
             'priority'       => 'required|in:low,medium,high,urgent',
         ]);
 
+        $assigneeIds = collect($request->input('assigned_to', []))
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        $data['assigned_to'] = $assigneeIds[0] ?? null;
         $data['project_id'] = $project->id;
         $data['created_by'] = Auth::id();
         $data['task_code'] = self::generateUniqueTaskCode($project);
@@ -49,9 +58,10 @@ class ProjectTaskController extends Controller
         }
 
         $task = ProjectTask::create($data);
+        $task->assignees()->sync($assigneeIds);
 
-        if (!empty($task->assigned_to)) {
-            $this->notifyAssignment($task);
+        if (!empty($assigneeIds)) {
+            $this->notifyAssignment($task, $assigneeIds);
         }
 
         return redirect()->route('projects.show', $project->id)
@@ -72,7 +82,7 @@ class ProjectTaskController extends Controller
 
     public function show(int $taskId)
     {
-        $task = ProjectTask::with(['project', 'assignee', 'creator', 'comments.user'])->findOrFail($taskId);
+        $task = ProjectTask::with(['project', 'assignee', 'assignees', 'creator', 'comments.user'])->findOrFail($taskId);
 
         ProjectNotification::where('user_id', Auth::id())
             ->where('task_id', $task->id)
@@ -84,28 +94,31 @@ class ProjectTaskController extends Controller
             ->orderBy('first_name');
         if ($task->project && !empty($task->project->department_id)) {
             $deptId = $task->project->department_id;
-            $assignedId = $task->assigned_to;
-            $agentsQuery->where(function ($q) use ($deptId, $assignedId) {
+            $assignedIds = $task->getAssigneeIds();
+            $agentsQuery->where(function ($q) use ($deptId, $assignedIds) {
                 $q->where('primary_dpt', $deptId);
-                if ($assignedId) {
-                    $q->orWhere('id', $assignedId);
+                if (!empty($assignedIds)) {
+                    $q->orWhereIn('id', $assignedIds);
                 }
             });
         }
         $agents = $agentsQuery->get();
+        $canManageAssignees = $this->canManageAssignees($task);
 
-        return view('themes.default1.agent.helpdesk.projects.task-show', compact('task', 'agents'));
+        return view('themes.default1.agent.helpdesk.projects.task-show', compact('task', 'agents', 'canManageAssignees'));
     }
 
     public function update(Request $request, int $taskId)
     {
-        $task = ProjectTask::findOrFail($taskId);
-        $previousAssignee = $task->assigned_to;
+        $task = ProjectTask::with('assignees')->findOrFail($taskId);
+        $previousAssigneeIds = $task->getAssigneeIds();
+        $canManageAssignees = $this->canManageAssignees($task);
 
         $data = $request->validate([
             'title'          => 'required|string|max:255',
             'description'    => 'nullable|string',
-            'assigned_to'    => 'nullable|exists:users,id',
+            'assigned_to'    => 'nullable|array',
+            'assigned_to.*'  => 'exists:users,id',
             'start_date'     => 'nullable|date',
             'end_date'       => 'nullable|date|after_or_equal:start_date',
             'duration_days'  => 'nullable|integer|min:1|max:3650',
@@ -114,6 +127,15 @@ class ProjectTaskController extends Controller
             'priority'       => 'required|in:low,medium,high,urgent',
             'progress'       => 'nullable|integer|min:0|max:100',
         ]);
+
+        if (!$canManageAssignees && $request->has('assigned_to')) {
+            $submittedIds = collect($request->input('assigned_to', []))
+                ->filter()->map(fn ($id) => (int) $id)->unique()->sort()->values()->all();
+            $existingSorted = collect($previousAssigneeIds)->sort()->values()->all();
+            if ($submittedIds !== $existingSorted) {
+                return redirect()->back()->with('error', 'Only the task owner or an admin can change assigned users.');
+            }
+        }
 
         if (empty($data['duration_days'])) {
             $data['duration_days'] = ProjectTask::calculateDurationDays(
@@ -125,13 +147,40 @@ class ProjectTaskController extends Controller
             $data['progress'] = 100;
         }
 
+        if ($canManageAssignees) {
+            $newAssigneeIds = collect($request->input('assigned_to', []))
+                ->filter()
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+            $data['assigned_to'] = $newAssigneeIds[0] ?? null;
+        } else {
+            unset($data['assigned_to']);
+            $newAssigneeIds = $previousAssigneeIds;
+        }
+
         $task->update($data);
 
-        if (!empty($task->assigned_to) && (int) $task->assigned_to !== (int) $previousAssignee) {
-            $this->notifyAssignment($task);
+        if ($canManageAssignees) {
+            $task->assignees()->sync($newAssigneeIds);
+            $addedAssigneeIds = array_values(array_diff($newAssigneeIds, $previousAssigneeIds));
+            if (!empty($addedAssigneeIds)) {
+                $this->notifyAssignment($task, $addedAssigneeIds);
+            }
         }
 
         return redirect()->back()->with('success', 'Task updated successfully.');
+    }
+
+    private function canManageAssignees(ProjectTask $task): bool
+    {
+        $user = Auth::user();
+        if (!$user) {
+            return false;
+        }
+
+        return $user->role === 'admin' || (int) $task->created_by === (int) $user->id;
     }
 
     public function updateStatus(Request $request, int $taskId)
@@ -182,6 +231,10 @@ class ProjectTaskController extends Controller
     public function destroy(int $taskId)
     {
         $task = ProjectTask::findOrFail($taskId);
+        if ((int) $task->created_by !== (int) Auth::id()) {
+            return redirect()->back()->with('error', 'Only the task owner can delete this task.');
+        }
+
         $projectId = $task->project_id;
         $task->delete();
 
@@ -191,8 +244,12 @@ class ProjectTaskController extends Controller
 
     public function myTasks()
     {
-        $tasks = ProjectTask::with(['project', 'creator'])
-            ->where('assigned_to', Auth::id())
+        $userId = Auth::id();
+        $tasks = ProjectTask::with(['project', 'creator', 'assignees'])
+            ->where(function ($q) use ($userId) {
+                $q->where('assigned_to', $userId)
+                  ->orWhereHas('assignees', fn ($aq) => $aq->where('users.id', $userId));
+            })
             ->orderByRaw("FIELD(status, 'in_progress', 'todo', 'review', 'completed')")
             ->orderBy('end_date')
             ->get();
@@ -215,10 +272,10 @@ class ProjectTaskController extends Controller
         return redirect()->back()->with('success', 'All task notifications marked as read.');
     }
 
-    private function notifyAssignment(ProjectTask $task): void
+    private function notifyAssignment(ProjectTask $task, ?array $assigneeIds = null): void
     {
-        $assignee = User::find($task->assigned_to);
-        if (!$assignee) {
+        $targetIds = $assigneeIds ?? $task->getAssigneeIds();
+        if (empty($targetIds)) {
             return;
         }
 
@@ -226,40 +283,46 @@ class ProjectTaskController extends Controller
         $assignerName = $assigner ? trim($assigner->first_name . ' ' . $assigner->last_name) : 'System';
         $projectName = $task->project ? $task->project->name : 'Project';
         $taskUrl = route('projects.tasks.show', $task->id);
-
-        $message = "{$assignerName} assigned you task \"{$task->title}\" in {$projectName}";
-        ProjectNotification::create([
-            'user_id' => $assignee->id,
-            'task_id' => $task->id,
-            'type'    => 'assigned',
-            'message' => $message,
-        ]);
-
-        if ((int) $assignee->id === (int) Auth::id() || empty($assignee->email)) {
-            return;
-        }
-
         $durationText = $task->duration_days ? "{$task->duration_days} day(s)" : 'N/A';
         $startText = $task->start_date ? $task->start_date->format('Y-m-d') : 'N/A';
         $endText = $task->end_date ? $task->end_date->format('Y-m-d') : 'N/A';
 
-        $body = "<p>Hello " . e($assignee->first_name) . ",</p>"
-            . "<p><strong>" . e($assignerName) . "</strong> assigned a new task to you in project <strong>" . e($projectName) . "</strong>:</p>"
-            . "<ul>"
-            . "<li><strong>Task:</strong> " . e($task->title) . "</li>"
-            . "<li><strong>Priority:</strong> " . e(ucfirst($task->priority)) . "</li>"
-            . "<li><strong>Start Date:</strong> {$startText}</li>"
-            . "<li><strong>End Date:</strong> {$endText}</li>"
-            . "<li><strong>Duration:</strong> {$durationText}</li>"
-            . "</ul>"
-            . ($task->description ? "<p><strong>Description:</strong></p><div>" . $task->description . "</div>" : '')
-            . "<p><a href=\"" . e($taskUrl) . "\">Open Task &amp; Comments</a></p>";
+        foreach ($targetIds as $assigneeId) {
+            $assignee = User::find($assigneeId);
+            if (!$assignee) {
+                continue;
+            }
 
-        $this->sendProjectEmail(
-            $assignee,
-            "[{$projectName}] Task Assigned: {$task->title}",
-            $body
-        );
+            $message = "{$assignerName} assigned you task \"{$task->title}\" in {$projectName}";
+            ProjectNotification::create([
+                'user_id' => $assignee->id,
+                'task_id' => $task->id,
+                'type'    => 'assigned',
+                'message' => $message,
+            ]);
+
+            if ((int) $assignee->id === (int) Auth::id() || empty($assignee->email)) {
+                continue;
+            }
+
+            $body = "<p>Hello " . e($assignee->first_name) . ",</p>"
+                . "<p><strong>" . e($assignerName) . "</strong> assigned a new task to you in project <strong>" . e($projectName) . "</strong>:</p>"
+                . "<ul>"
+                . "<li><strong>Task:</strong> " . e($task->title) . "</li>"
+                . "<li><strong>Priority:</strong> " . e(ucfirst($task->priority)) . "</li>"
+                . "<li><strong>Start Date:</strong> {$startText}</li>"
+                . "<li><strong>End Date:</strong> {$endText}</li>"
+                . "<li><strong>Duration:</strong> {$durationText}</li>"
+                . "</ul>"
+                . ($task->description ? "<p><strong>Description:</strong></p><div>" . $task->description . "</div>" : '')
+                . "<p><a href=\"" . e($taskUrl) . "\">Open Task &amp; Comments</a></p>";
+
+            $this->sendProjectEmail(
+                $assignee,
+                "[{$projectName}] Task Assigned: {$task->title}",
+                $body
+            );
+        }
     }
 
     private function notifyComment(ProjectTask $task, ProjectTaskComment $comment): void
@@ -270,6 +333,7 @@ class ProjectTaskController extends Controller
         $taskUrl = route('projects.tasks.show', $task->id);
 
         $recipientIds = collect([$task->created_by, $task->assigned_to])
+            ->merge($task->assignees()->pluck('users.id'))
             ->filter()
             ->unique()
             ->reject(fn ($uid) => (int) $uid === (int) Auth::id());

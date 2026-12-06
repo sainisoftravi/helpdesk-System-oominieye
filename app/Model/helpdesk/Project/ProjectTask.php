@@ -6,7 +6,9 @@ use App\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class ProjectTask extends Model
 {
@@ -44,6 +46,31 @@ class ProjectTask extends Model
     public function assignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    public function assignees(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'project_task_assignees', 'task_id', 'user_id')
+            ->withTimestamps();
+    }
+
+    public function getAssigneeIds(): array
+    {
+        $ids = $this->assignees->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if (empty($ids) && !empty($this->assigned_to)) {
+            $ids = [(int) $this->assigned_to];
+        }
+
+        return $ids;
+    }
+
+    public function allAssignees(): Collection
+    {
+        if ($this->assignees->isNotEmpty()) {
+            return $this->assignees;
+        }
+
+        return $this->assignee ? collect([$this->assignee]) : collect();
     }
 
     public function creator(): BelongsTo

@@ -15,6 +15,12 @@ class="nav-link active"
     {{ Session::get('success') }}
 </div>
 @endif
+@if(Session::has('error'))
+<div class="alert alert-danger alert-dismissible">
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-hidden="true"></button>
+    {{ Session::get('error') }}
+</div>
+@endif
 @if($errors->any())
 <div class="alert alert-danger alert-dismissible">
     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-hidden="true"></button>
@@ -53,6 +59,13 @@ class="nav-link active"
             </div>
             <div class="col-md-4 text-md-end mt-2 mt-md-0">
                 <a href="{{ route('projects.edit', $project->id) }}" class="btn btn-outline-secondary btn-sm">Edit Project</a>
+                @if((int) $project->owner_id === (int) Auth::id())
+                <form method="POST" action="{{ route('projects.destroy', $project->id) }}" class="d-inline" onsubmit="return confirm('Delete this project and all its tasks?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Delete Project</button>
+                </form>
+                @endif
                 <a href="{{ route('projects.index') }}" class="btn btn-outline-primary btn-sm">All Projects</a>
             </div>
         </div>
@@ -74,14 +87,19 @@ class="nav-link active"
                 </div>
                 <div class="col-md-3 mb-3">
                     <label class="form-label">Assign To @if($project->department) <small class="text-muted">({{ $project->department->name }})</small> @endif</label>
-                    <select name="assigned_to" class="form-control">
-                        <option value="">-- Unassigned --</option>
-                        @foreach($agents as $agent)
-                        <option value="{{ $agent->id }}" {{ (string) old('assigned_to') === (string) $agent->id ? 'selected' : '' }}>
-                            {{ trim($agent->first_name . ' ' . $agent->last_name) }}
-                        </option>
-                        @endforeach
-                    </select>
+                    <div class="border rounded p-2 bg-white" style="max-height: 115px; overflow-y: auto;">
+                        @php $oldAssignees = collect(old('assigned_to', []))->map(fn ($v) => (int) $v)->all(); @endphp
+                        @forelse($agents as $agent)
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="assigned_to[]" value="{{ $agent->id }}" id="new_assign_{{ $agent->id }}" {{ in_array((int) $agent->id, $oldAssignees, true) ? 'checked' : '' }}>
+                            <label class="form-check-label small" for="new_assign_{{ $agent->id }}">
+                                {{ trim($agent->first_name . ' ' . $agent->last_name) }}
+                            </label>
+                        </div>
+                        @empty
+                        <span class="text-muted small">No active users in this department.</span>
+                        @endforelse
+                    </div>
                 </div>
                 <div class="col-md-2 mb-3">
                     <label class="form-label">Priority</label>
@@ -188,7 +206,16 @@ class="nav-link active"
                         <span class="badge bg-danger ms-1">Overdue</span>
                         @endif
                     </td>
-                    <td>{{ $task->assignee ? trim($task->assignee->first_name . ' ' . $task->assignee->last_name) : 'Unassigned' }}</td>
+                    <td>
+                        @php $taskAssignees = $task->allAssignees(); @endphp
+                        @if($taskAssignees->isNotEmpty())
+                            @foreach($taskAssignees as $person)
+                                <span class="badge bg-light text-dark border mb-1">{{ trim($person->first_name . ' ' . $person->last_name) }}</span>
+                            @endforeach
+                        @else
+                            <span class="text-muted">Unassigned</span>
+                        @endif
+                    </td>
                     <td>{{ $task->start_date ? $task->start_date->format('d M Y') : '-' }}</td>
                     <td>{{ $task->end_date ? $task->end_date->format('d M Y') : '-' }}</td>
                     <td>
@@ -221,6 +248,13 @@ class="nav-link active"
                     </td>
                     <td>
                         <a href="{{ route('projects.tasks.show', $task->id) }}" class="btn btn-primary btn-sm">View</a>
+                        @if((int) $task->created_by === (int) Auth::id())
+                        <form method="POST" action="{{ route('projects.tasks.destroy', $task->id) }}" class="d-inline" onsubmit="return confirm('Delete this task?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                        </form>
+                        @endif
                     </td>
                 </tr>
                 @empty
