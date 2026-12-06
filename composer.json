@@ -9,34 +9,17 @@
     "type": "project",
     "repositories": [
         {
-            "type": "vcs",
-            "url": "https://github.com/ladybirdweb/Zipper.git"
-        },
-        {
-            "type": "vcs",
-            "url": "https://github.com/ladybirdweb/Laravel-FCM.git"
-        },
-        {
-            "type": "vcs",
-            "url": "https://github.com/ladybirdweb/laravel-ckeditor.git"
-        },
-        {
-            "type": "vcs",
-            "url": "https://github.com/ladybirdweb/laravel-gravatar.git"
-        },
-        {
-            "type": "vcs",
-            "url": "https://github.com/ladybirdweb/pdf-laravel5.git"
-        },
-        {
-            "type": "vcs",
-            "url": "https://github.com/ladybirdweb/clockwork.git"
+            "type": "path",
+            "url": "packages/*",
+            "options": {
+                "symlink": false
+            }
         }
     ],
     "require": {
         "php": "^8.4",
         "laravel/framework": "^12.0",
-        "vsmoraes/laravel-pdf": "dev-dev-laravel6",
+        "vsmoraes/laravel-pdf": "*",
         "propaganistas/laravel-phone": "^6.0",
         "neitanod/forceutf8": "dev-master",
         "nicolaslopezj/searchable": "^1.13",
@@ -55,13 +38,13 @@
         "laravel/ui": "^4.2",
         "guzzlehttp/guzzle": "^7.2",
         "league/flysystem-aws-s3-v3": "^3.0",
-        "chumper/zipper": "dev-master",
-        "brozot/laravel-fcm": "dev-master",
-        "unisharp/laravel-ckeditor": "dev-master",
-        "thomaswelton/laravel-gravatar": "dev-master",
+        "chumper/zipper": "*",
+        "brozot/laravel-fcm": "*",
+        "unisharp/laravel-ckeditor": "*",
+        "thomaswelton/laravel-gravatar": "*",
         "symfony/mailgun-mailer": "^8.0",
         "symfony/http-client": "^8.0",
-        "itsgoingd/clockwork": "dev-master",
+        "itsgoingd/clockwork": "*",
         "diglactic/laravel-breadcrumbs": "^10.0",
         "spatie/laravel-html": "^3.12",
         "sentry/sentry-laravel": "^4.24",

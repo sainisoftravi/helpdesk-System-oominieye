@@ -35,9 +35,11 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
-# Copy composer files first for dependency layer caching
+# Copy composer files and local packages first for dependency layer caching
 COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader
+COPY packages ./packages
+RUN composer update brozot/laravel-fcm chumper/zipper itsgoingd/clockwork thomaswelton/laravel-gravatar unisharp/laravel-ckeditor vsmoraes/laravel-pdf --no-dev --no-interaction --no-scripts --no-autoloader \
+    && composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader
 
 # Copy application source with www-data ownership directly (avoids slow chown -R)
 COPY --chown=www-data:www-data . .
