@@ -229,7 +229,7 @@ class ProjectTaskController extends Controller
             . "<li><strong>End Date:</strong> {$endText}</li>"
             . "<li><strong>Duration:</strong> {$durationText}</li>"
             . "</ul>"
-            . ($task->description ? "<p><strong>Description:</strong><br>" . nl2br(e($task->description)) . "</p>" : '')
+            . ($task->description ? "<p><strong>Description:</strong></p><div>" . $task->description . "</div>" : '')
             . "<p><a href=\"" . e($taskUrl) . "\">Open Task &amp; Comments</a></p>";
 
         $this->sendProjectEmail(

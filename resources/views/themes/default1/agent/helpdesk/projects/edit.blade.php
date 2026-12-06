@@ -80,7 +80,7 @@ class="nav-link active"
             </div>
             <div class="mb-3">
                 <label class="form-label">Description</label>
-                <textarea name="description" rows="4" class="form-control">{{ old('description', $project->description) }}</textarea>
+                <textarea name="description" rows="4" class="form-control project-rich-editor">{{ old('description', $project->description) }}</textarea>
             </div>
         </div>
         <div class="card-footer d-flex justify-content-between">
@@ -89,4 +89,5 @@ class="nav-link active"
         </div>
     </form>
 </div>
+@include('themes.default1.agent.helpdesk.projects._rich_editor')
 @stop

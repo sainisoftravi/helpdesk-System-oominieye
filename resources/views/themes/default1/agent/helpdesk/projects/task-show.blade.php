@@ -97,7 +97,7 @@ class="nav-link active"
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Description</label>
-                        <textarea name="description" rows="4" class="form-control">{{ old('description', $task->description) }}</textarea>
+                        <textarea name="description" rows="4" class="form-control project-rich-editor">{{ old('description', $task->description) }}</textarea>
                     </div>
                     <p class="text-muted small mb-0">
                         <strong>Task Owner / Created By:</strong>
@@ -167,4 +167,5 @@ class="nav-link active"
     endEl.addEventListener('change', calcDays);
 })();
 </script>
+@include('themes.default1.agent.helpdesk.projects._rich_editor')
 @stop

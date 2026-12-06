@@ -45,7 +45,7 @@ class="nav-link active"
                     {{ $project->end_date ? $project->end_date->format('d M Y') : 'N/A' }}
                 </p>
                 @if($project->description)
-                <p class="mb-2">{{ $project->description }}</p>
+                <div class="mb-2">{!! $project->description !!}</div>
                 @endif
                 <div class="progress" style="height: 18px; max-width: 420px;">
                     <div class="progress-bar bg-success" style="width: {{ $pct }}%;">{{ $pct }}% Complete</div>
@@ -121,7 +121,7 @@ class="nav-link active"
             </div>
             <div class="mb-2">
                 <label class="form-label">Task Description</label>
-                <textarea name="description" rows="2" class="form-control" placeholder="Describe what needs to be done...">{{ old('description') }}</textarea>
+                <textarea name="description" rows="2" class="form-control project-rich-editor" placeholder="Describe what needs to be done...">{{ old('description') }}</textarea>
             </div>
         </div>
         <div class="card-footer text-end">
@@ -251,4 +251,5 @@ class="nav-link active"
     endEl.addEventListener('change', calcDays);
 })();
 </script>
+@include('themes.default1.agent.helpdesk.projects._rich_editor')
 @stop
