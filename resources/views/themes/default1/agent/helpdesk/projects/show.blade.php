@@ -67,12 +67,16 @@ class="nav-link active"
         @csrf
         <div class="card-body">
             <div class="row">
-                <div class="col-md-4 mb-3">
+                <div class="col-md-2 mb-3">
+                    <label class="form-label">Task Code</label>
+                    <input type="text" name="task_code" class="form-control" value="{{ old('task_code') }}" placeholder="Auto ({{ $project->code }}-T01)">
+                </div>
+                <div class="col-md-3 mb-3">
                     <label class="form-label">Task Title <span class="text-danger">*</span></label>
                     <input type="text" name="title" class="form-control" value="{{ old('title') }}" required placeholder="e.g. Setup firewall rules">
                 </div>
                 <div class="col-md-3 mb-3">
-                    <label class="form-label">Assign To</label>
+                    <label class="form-label">Assign To @if($project->department) <small class="text-muted">({{ $project->department->name }})</small> @endif</label>
                     <select name="assigned_to" class="form-control">
                         <option value="">-- Unassigned --</option>
                         @foreach($agents as $agent)
@@ -91,7 +95,7 @@ class="nav-link active"
                         <option value="urgent">Urgent</option>
                     </select>
                 </div>
-                <div class="col-md-3 mb-3">
+                <div class="col-md-2 mb-3">
                     <label class="form-label">Status</label>
                     <select name="status" class="form-control">
                         <option value="todo" selected>To Do</option>
@@ -155,6 +159,7 @@ class="nav-link active"
         <table class="table table-bordered table-hover align-middle">
             <thead>
                 <tr>
+                    <th>Code</th>
                     <th>Task</th>
                     <th>Assigned To</th>
                     <th>Start Date</th>
@@ -177,6 +182,7 @@ class="nav-link active"
                     };
                 @endphp
                 <tr>
+                    <td><span class="badge bg-light text-dark border">{{ $task->task_code ?: ('T-' . $task->id) }}</span></td>
                     <td>
                         <a href="{{ route('projects.tasks.show', $task->id) }}" class="fw-bold text-decoration-none">
                             {{ $task->title }}

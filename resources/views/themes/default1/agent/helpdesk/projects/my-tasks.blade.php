@@ -52,6 +52,7 @@ class="nav-link active"
         <table class="table table-bordered table-hover align-middle">
             <thead>
                 <tr>
+                    <th>Code</th>
                     <th>Project</th>
                     <th>Task</th>
                     <th>Owner</th>
@@ -66,6 +67,7 @@ class="nav-link active"
             <tbody>
                 @forelse($tasks as $task)
                 <tr>
+                    <td><span class="badge bg-light text-dark border">{{ $task->task_code ?: ('T-' . $task->id) }}</span></td>
                     <td>
                         <a href="{{ route('projects.show', $task->project_id) }}">{{ $task->project ? $task->project->name : '-' }}</a>
                     </td>

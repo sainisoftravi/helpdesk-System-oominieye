@@ -14,6 +14,7 @@ class ProjectTask extends Model
 
     protected $fillable = [
         'project_id',
+        'task_code',
         'title',
         'description',
         'assigned_to',

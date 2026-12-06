@@ -81,10 +81,13 @@ class ProjectController extends Controller
         }
         $tasks = $taskQuery->get();
 
-        $agents = User::whereIn('role', ['admin', 'agent'])
+        $agentsQuery = User::whereIn('role', ['admin', 'agent'])
             ->where('active', 1)
-            ->orderBy('first_name')
-            ->get();
+            ->orderBy('first_name');
+        if (!empty($project->department_id)) {
+            $agentsQuery->where('primary_dpt', $project->department_id);
+        }
+        $agents = $agentsQuery->get();
 
         return view('themes.default1.agent.helpdesk.projects.show', compact('project', 'tasks', 'agents'));
     }

@@ -42,9 +42,15 @@ class="nav-link active"
                 @csrf
                 @method('PATCH')
                 <div class="card-body">
-                    <div class="mb-3">
-                        <label class="form-label">Title <span class="text-danger">*</span></label>
-                        <input type="text" name="title" class="form-control" value="{{ old('title', $task->title) }}" required>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Task Code</label>
+                            <input type="text" name="task_code" class="form-control" value="{{ old('task_code', $task->task_code) }}">
+                        </div>
+                        <div class="col-md-8 mb-3">
+                            <label class="form-label">Title <span class="text-danger">*</span></label>
+                            <input type="text" name="title" class="form-control" value="{{ old('title', $task->title) }}" required>
+                        </div>
                     </div>
                     <div class="row">
                         <div class="col-md-4 mb-3">
