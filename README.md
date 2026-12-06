@@ -20,10 +20,12 @@ Repository: `https://github.com/sainisoftravi/helpdesk-System-oominieye.git`
   - **Create New Status** & **Delete** UI under **Admin Panel → Tickets → Status**.
   - Custom active statuses appear in the ticket **Change status** menu, **Dashboard** summary cards (green icon), and **Agent Sidebar** with live counts and clickable filters.
 - **Agent Gender Field**: Added **Gender** (`Male`/`Female`) to Agent Create/Edit forms synced with Agent Profile Edit.
-- **Zoho-Style Project & Task Management** (`/projects`, `/my-tasks`):
-  - Create **Projects** (Name, auto-generated Code `PRJ-001`, Owner, Department, Timeline, Status, Rich-Text Description).
-  - Create **Tasks** inside a project with auto-generated **Task Code** (`PRJ-001-T01`), **Start/End Date**, **auto-calculated Duration (Days)**, estimated hours, Priority, Status, Rich-Text Description (bold, bullets, lists), and **Assign To** filtered by the project's Department.
-  - **Task Comments & Alerts**: Both the assigned user and task owner can comment on tasks; task assignments and comments automatically send **email notifications** and **in-app alerts**.
+- **Zoho-Style Project & Task Management** (`/projects`, `/my-tasks`, `/projects/dashboard`, `/projects/triggers`, `/projects/shifts`):
+  - Create **Projects** (Name, auto-generated read-only Code `PRJ-001`, Owner, Department, Creation Date/Time, Timeline, Status, Rich-Text Description).
+  - Create **Tasks** inside a project with auto-generated read-only **Task Code** (`PRJ-001-T01`), **Multi-User Assignment** (filtered by Project Department; only Task Owner/Admin can change assignees), **Start/End Date**, **auto-calculated Duration (Days)**, user-driven **Completion %** & **Pending %** tags, Rich-Text Description, and **Owner-Only Deletion**.
+  - **Project Dashboard & Reports**: Filterable KPI cards (Open/Running/Closed/Overdue), Project-Wise Health & Progress, User Workload table, **CSV Export**, **Print/PDF**, and **One-Click Email Report**.
+  - **Automated Triggers & Country-Wise Shifts**: Zoho-style scheduled status digests/alerts (`projects:run-triggers`), country-wise **Work Shifts & Business Hours** assigned per user, and **Owner/Admin-only Before-Shift-End Comment Reminders**.
+  - Full architecture, formulas, and Phase 2 backlog documented in [`docs/PROJECT_MANAGEMENT_FEATURES_AND_PLAN.md`](docs/PROJECT_MANAGEMENT_FEATURES_AND_PLAN.md).
 - **Zero-Touch Automated Migrations**: `docker/entrypoint.sh` and `.github/workflows/ci-cd.yml` automatically run `php artisan migrate --force` on startup/deploy.
 
 ---
