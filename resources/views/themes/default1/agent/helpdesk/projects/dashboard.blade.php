@@ -9,48 +9,6 @@ class="nav-link active"
 @stop
 
 @section('content')
-<style>
-@media print {
-    @page {
-        size: landscape;
-        margin: 10mm;
-    }
-    .app-sidebar,
-    .app-header,
-    .app-footer,
-    .main-sidebar,
-    .main-header,
-    .main-footer,
-    .breadcrumb,
-    .d-print-none {
-        display: none !important;
-    }
-    .app-wrapper,
-    .app-main,
-    .app-content,
-    .app-content-header,
-    .content-wrapper,
-    .container-fluid {
-        margin: 0 !important;
-        padding: 0 !important;
-        width: 100% !important;
-        max-width: 100% !important;
-    }
-    a[href]::after {
-        content: none !important;
-    }
-    .table-responsive {
-        overflow: visible !important;
-    }
-    .card {
-        box-shadow: none !important;
-        break-inside: avoid;
-    }
-    body {
-        background: #fff !important;
-    }
-}
-</style>
 @if(Session::has('success'))
 <div class="alert alert-success alert-dismissible">
     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-hidden="true"></button>
@@ -82,7 +40,7 @@ class="nav-link active"
             <a href="{{ route('projects.dashboard.export', request()->query()) }}" class="btn btn-success btn-sm">
                 <i class="fa-solid fa-file-csv"></i> Download CSV Report
             </a>
-            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="printDashboardReport()">
                 <i class="fa-solid fa-print"></i> Print / PDF
             </button>
             <form method="POST" action="{{ route('projects.dashboard.send-report', request()->query()) }}" class="d-flex flex-wrap align-items-center gap-1">
@@ -196,6 +154,7 @@ class="nav-link active"
     </form>
 </div>
 
+<div id="printable-report-area">
 {{-- KPI Cards: Projects --}}
 <div class="row g-3 mb-3">
     <div class="col-md-3 col-sm-6">
@@ -432,4 +391,69 @@ class="nav-link active"
         </table>
     </div>
 </div>
+</div>
+
+<script>
+function printDashboardReport() {
+    var area = document.getElementById('printable-report-area');
+    if (!area) return;
+
+    var iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    var doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write('<!DOCTYPE html><html><head><title>Project & Task Status Report</title><style>' +
+        '@page { size: landscape; margin: 10mm; }' +
+        'body { font-family: Arial, sans-serif; color: #222; font-size: 12px; margin: 0; padding: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
+        'h2 { margin: 0 0 4px 0; color: #0d6efd; font-size: 18px; }' +
+        '.meta { color: #666; font-size: 11px; margin-bottom: 12px; }' +
+        '.row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }' +
+        '.row > div { flex: 1 1 18%; min-width: 140px; }' +
+        '.card { border: 1px solid #dee2e6; border-radius: 4px; margin-bottom: 12px; background: #fff; break-inside: avoid; }' +
+        '.card-header { background: #f8f9fa; padding: 6px 10px; border-bottom: 1px solid #dee2e6; font-weight: bold; }' +
+        '.card-title { margin: 0; font-size: 14px; }' +
+        '.card-body { padding: 8px 10px; }' +
+        '.card-body.p-0 { padding: 0; }' +
+        '.fs-3 { font-size: 20px; font-weight: bold; }' +
+        '.small { font-size: 11px; }' +
+        '.text-muted { color: #6c757d; }' +
+        '.text-success { color: #198754; }' +
+        '.text-danger { color: #dc3545; }' +
+        '.text-info { color: #0dcaf0; }' +
+        'table { width: 100%; border-collapse: collapse; font-size: 11px; }' +
+        'th, td { border: 1px solid #dee2e6; padding: 5px 6px; text-align: left; vertical-align: middle; }' +
+        'th { background: #f8f9fa; font-weight: bold; }' +
+        '.text-center { text-align: center; }' +
+        '.badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; border: 1px solid #ccc; background: #f8f9fa; color: #222; }' +
+        '.bg-success { background: #198754 !important; color: #fff !important; border-color: #198754; }' +
+        '.bg-danger { background: #dc3545 !important; color: #fff !important; border-color: #dc3545; }' +
+        '.bg-warning { background: #ffc107 !important; color: #000 !important; border-color: #ffc107; }' +
+        '.bg-info { background: #0dcaf0 !important; color: #000 !important; border-color: #0dcaf0; }' +
+        '.bg-secondary { background: #6c757d !important; color: #fff !important; border-color: #6c757d; }' +
+        '.progress { height: 14px; background: #e9ecef; border-radius: 3px; overflow: hidden; display: flex; }' +
+        '.progress-bar { font-size: 10px; line-height: 14px; text-align: center; color: #fff; }' +
+        'a { color: #0d6efd; text-decoration: none; }' +
+        '</style></head><body>' +
+        '<h2>OomniEye Helpdesk — Project &amp; Task Status Report</h2>' +
+        '<div class="meta">Printed on ' + new Date().toLocaleString() + '</div>' +
+        area.innerHTML +
+        '</body></html>');
+    doc.close();
+
+    iframe.contentWindow.focus();
+    setTimeout(function () {
+        iframe.contentWindow.print();
+        setTimeout(function () {
+            document.body.removeChild(iframe);
+        }, 1000);
+    }, 250);
+}
+</script>
 @stop
