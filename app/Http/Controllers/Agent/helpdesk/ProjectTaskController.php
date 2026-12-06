@@ -26,7 +26,7 @@ class ProjectTaskController extends Controller
         $project = Project::findOrFail($projectId);
 
         $data = $request->validate([
-            'title'                    => ($canManageAssignees ? 'required' : 'nullable') . '|string|max:255',
+            'title'                    => 'required|string|max:255',
             'description'              => 'nullable|string',
             'assigned_to'              => 'nullable|array',
             'assigned_to.*'            => 'exists:users,id',
@@ -38,7 +38,7 @@ class ProjectTaskController extends Controller
             'duration_days'            => 'nullable|integer|min:1|max:3650',
             'duration_hours'           => 'nullable|numeric|min:0|max:10000',
             'status'                   => 'required|in:todo,in_progress,review,completed',
-            'priority'                 => ($canManageAssignees ? 'required' : 'nullable') . '|in:low,medium,high,urgent',
+            'priority'                 => 'required|in:low,medium,high,urgent',
             'progress'                 => 'nullable|integer|min:0|max:100',
             'comment_reminder_enabled' => 'nullable|boolean',
             'comment_reminder_mode'    => 'nullable|in:before_shift_end,interval_hours',
@@ -180,7 +180,7 @@ class ProjectTaskController extends Controller
             'owner_ids'                => 'nullable|array',
             'owner_ids.*'              => 'exists:users,id',
             'start_date'               => 'nullable|date',
-            'end_date'                 => 'nullable|date|after_or_equal:start_date',
+            'end_date'                 => $canManageAssignees ? 'nullable|date|after_or_equal:start_date' : 'nullable|date',
             'duration_input'           => 'nullable|string|max:50',
             'duration_days'            => 'nullable|integer|min:1|max:3650',
             'duration_hours'           => 'nullable|numeric|min:0|max:10000',

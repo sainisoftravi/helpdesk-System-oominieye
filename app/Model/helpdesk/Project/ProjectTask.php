@@ -188,7 +188,7 @@ class ProjectTask extends Model
             return null;
         }
 
-        return $start->diffInDays($end) + 1;
+        return max(1, $start->diffInDays($end));
     }
 
     public static function parseDurationString(?string $input): array
@@ -236,18 +236,18 @@ class ProjectTask extends Model
             return null;
         }
 
-        $effectiveDays = null;
+        $addDays = null;
         if ($days !== null && $days >= 1) {
-            $effectiveDays = $days;
+            $addDays = $days;
         } elseif ($hours !== null && $hours > 0) {
-            $effectiveDays = (int) max(1, ceil($hours / 8));
+            $addDays = $hours <= 8 ? 0 : (int) ceil($hours / 8);
         }
 
-        if ($effectiveDays === null) {
+        if ($addDays === null) {
             return null;
         }
 
-        return Carbon::parse($startDate)->startOfDay()->addDays($effectiveDays - 1)->format('Y-m-d');
+        return Carbon::parse($startDate)->startOfDay()->addDays($addDays)->format('Y-m-d');
     }
 
     public function pendingPercentage(): int

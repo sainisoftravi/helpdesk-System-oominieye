@@ -278,34 +278,45 @@ class="nav-link active"
     var durEl = document.getElementById('edit_task_duration');
     var startTodayBtn = document.getElementById('btn_start_today');
 
-    function parseDurationDays(str) {
+    function formatLocalYmd(dt) {
+        var y = dt.getFullYear();
+        var m = String(dt.getMonth() + 1).padStart(2, '0');
+        var d = String(dt.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+    }
+
+    function parseAddDays(str) {
         if (!str) return null;
         var s = str.toLowerCase().trim();
         var dMatch = s.match(/(\d+(?:\.\d+)?)\s*d\b/);
-        var hMatch = s.match(/(\d+(?:\.\d+)?)\s*d\b/) ? null : s.match(/(\d+(?:\.\d+)?)\s*h\b/);
+        var hMatch = dMatch ? null : s.match(/(\d+(?:\.\d+)?)\s*h\b/);
         if (dMatch) return Math.max(1, Math.round(parseFloat(dMatch[1])));
-        if (hMatch) return Math.max(1, Math.ceil(parseFloat(hMatch[1]) / 8));
+        if (hMatch) {
+            var hrs = parseFloat(hMatch[1]);
+            return hrs <= 8 ? 0 : Math.ceil(hrs / 8);
+        }
         if (!isNaN(parseFloat(s)) && isFinite(s)) return Math.max(1, Math.round(parseFloat(s)));
         return null;
     }
 
     function calcEndFromDuration() {
         if (!startEl.value) return;
-        var days = parseDurationDays(durEl.value);
-        if (days !== null) {
-            var dt = new Date(startEl.value + 'T00:00:00');
-            dt.setDate(dt.getDate() + (days - 1));
-            endEl.value = dt.toISOString().slice(0, 10);
+        var addDays = parseAddDays(durEl.value);
+        if (addDays !== null) {
+            var parts = startEl.value.split('-');
+            var dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+            dt.setDate(dt.getDate() + addDays);
+            endEl.value = formatLocalYmd(dt);
         }
     }
 
     function calcDurationFromDates() {
         if (startEl.value && endEl.value && !durEl.readOnly) {
-            var s = new Date(startEl.value);
-            var e = new Date(endEl.value);
-            var diff = Math.round((e - s) / 86400000) + 1;
-            if (diff >= 1) {
-                durEl.value = diff + 'd';
+            var s = new Date(startEl.value + 'T00:00:00');
+            var e = new Date(endEl.value + 'T00:00:00');
+            var diff = Math.round((e - s) / 86400000);
+            if (diff >= 0) {
+                durEl.value = Math.max(1, diff) + 'd';
             }
         }
     }
@@ -322,9 +333,7 @@ class="nav-link active"
 
     if (startTodayBtn) {
         startTodayBtn.addEventListener('click', function () {
-            var now = new Date();
-            var local = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-            startEl.value = local;
+            startEl.value = formatLocalYmd(new Date());
             calcEndFromDuration();
         });
     }
