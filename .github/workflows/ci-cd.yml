@@ -166,6 +166,8 @@ jobs:
             $KUBECTL rollout status deployment/helpdesk-backend -n "${NAMESPACE}" --timeout=180s
             $KUBECTL rollout status deployment/helpdesk-worker -n "${NAMESPACE}" --timeout=180s
             $KUBECTL rollout status deployment/helpdesk-scheduler -n "${NAMESPACE}" --timeout=180s
+            $KUBECTL exec -n "${NAMESPACE}" deployment/helpdesk-backend -- php artisan migrate --force --no-interaction
+            $KUBECTL exec -n "${NAMESPACE}" deployment/helpdesk-backend -- php artisan optimize:clear
           fi
 
           if [ "${{ needs.detect-changes.outputs.frontend }}" = "true" ]; then

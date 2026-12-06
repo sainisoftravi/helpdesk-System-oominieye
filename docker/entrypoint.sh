@@ -54,4 +54,16 @@ if [ ! -L public/storage ]; then
     php artisan storage:link --no-interaction || true
 fi
 
+# Auto-run pending additive migrations when starting the main web/php-fpm process
+if [ "${DB_INSTALL:-}" = "1" ] && { [ "${1:-}" = "php-fpm" ] || [ "${1:-}" = "/usr/bin/supervisord" ]; }; then
+    (
+        for i in $(seq 1 15); do
+            if php artisan migrate --force --no-interaction >/dev/null 2>&1; then
+                break
+            fi
+            sleep 2
+        done
+    ) || true
+fi
+
 exec "$@"
