@@ -70,7 +70,7 @@ class="nav-link active"
             <div class="row g-2">
                 <div class="col-md-2">
                     <label class="form-label small mb-1">Department</label>
-                    <select name="department_id" class="form-select form-select-sm">
+                    <select name="department_id" id="filter_department_id" class="form-select form-select-sm">
                         <option value="">All Departments</option>
                         @foreach($departments as $dept)
                         <option value="{{ $dept->id }}" {{ (string) ($filters['department_id'] ?? '') === (string) $dept->id ? 'selected' : '' }}>
@@ -81,10 +81,10 @@ class="nav-link active"
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small mb-1">Project</label>
-                    <select name="project_id" class="form-select form-select-sm">
+                    <select name="project_id" id="filter_project_id" class="form-select form-select-sm">
                         <option value="">All Projects</option>
                         @foreach($allProjects as $p)
-                        <option value="{{ $p->id }}" {{ (string) ($filters['project_id'] ?? '') === (string) $p->id ? 'selected' : '' }}>
+                        <option value="{{ $p->id }}" data-department-id="{{ $p->department_id }}" {{ (string) ($filters['project_id'] ?? '') === (string) $p->id ? 'selected' : '' }}>
                             {{ $p->code }} - {{ $p->name }}
                         </option>
                         @endforeach
@@ -112,10 +112,10 @@ class="nav-link active"
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small mb-1">Assigned User</label>
-                    <select name="assigned_to" class="form-select form-select-sm">
+                    <select name="assigned_to" id="filter_assigned_to" class="form-select form-select-sm">
                         <option value="">All Users</option>
                         @foreach($agents as $agent)
-                        <option value="{{ $agent->id }}" {{ (string) ($filters['assigned_to'] ?? '') === (string) $agent->id ? 'selected' : '' }}>
+                        <option value="{{ $agent->id }}" data-department-id="{{ $agent->primary_dpt }}" {{ (string) ($filters['assigned_to'] ?? '') === (string) $agent->id ? 'selected' : '' }}>
                             {{ trim($agent->first_name . ' ' . $agent->last_name) }}
                         </option>
                         @endforeach
@@ -473,5 +473,41 @@ function printDashboardReport() {
         setTimeout(doPrint, 250);
     }
 }
+
+(function () {
+    var deptEl = document.getElementById('filter_department_id');
+    var projEl = document.getElementById('filter_project_id');
+    var userEl = document.getElementById('filter_assigned_to');
+
+    function filterByDepartment(selectEl, deptId) {
+        if (!selectEl) return;
+        var selectedOpt = selectEl.options[selectEl.selectedIndex];
+        for (var i = 0; i < selectEl.options.length; i++) {
+            var opt = selectEl.options[i];
+            if (!opt.value) {
+                opt.hidden = false;
+                continue;
+            }
+            var optDept = opt.getAttribute('data-department-id') || '';
+            var match = !deptId || optDept === deptId;
+            opt.hidden = !match;
+            opt.disabled = !match;
+        }
+        if (selectedOpt && selectedOpt.value && selectedOpt.hidden) {
+            selectEl.value = '';
+        }
+    }
+
+    function applyDeptFilter() {
+        var deptId = deptEl ? deptEl.value : '';
+        filterByDepartment(projEl, deptId);
+        filterByDepartment(userEl, deptId);
+    }
+
+    if (deptEl) {
+        deptEl.addEventListener('change', applyDeptFilter);
+        applyDeptFilter();
+    }
+})();
 </script>
 @stop
