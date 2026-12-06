@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Http\Controllers\Agent\helpdesk;
+
+use App\Http\Controllers\Controller;
+use App\Model\helpdesk\Agent\Department;
+use App\Model\helpdesk\Project\Project;
+use App\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class ProjectController extends Controller
+{
+    public function __construct()
+    {
+        $this->middleware(['auth', 'role.agent']);
+    }
+
+    public function index(Request $request)
+    {
+        $statusFilter = $request->get('status');
+
+        $query = Project::with(['owner', 'department', 'tasks'])
+            ->orderByDesc('created_at');
+
+        if ($statusFilter && in_array($statusFilter, ['active', 'on_hold', 'completed', 'archived'], true)) {
+            $query->where('status', $statusFilter);
+        }
+
+        $projects = $query->get();
+
+        return view('themes.default1.agent.helpdesk.projects.index', compact('projects', 'statusFilter'));
+    }
+
+    public function create()
+    {
+        $agents = User::whereIn('role', ['admin', 'agent'])
+            ->where('active', 1)
+            ->orderBy('first_name')
+            ->get();
+        $departments = Department::orderBy('name')->get();
+
+        return view('themes.default1.agent.helpdesk.projects.create', compact('agents', 'departments'));
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'name'          => 'required|string|max:255',
+            'code'          => 'nullable|string|max:30',
+            'description'   => 'nullable|string',
+            'status'        => 'required|in:active,on_hold,completed,archived',
+            'owner_id'      => 'nullable|exists:users,id',
+            'department_id' => 'nullable|exists:department,id',
+            'start_date'    => 'nullable|date',
+            'end_date'      => 'nullable|date|after_or_equal:start_date',
+        ]);
+
+        $data['owner_id'] = $data['owner_id'] ?? Auth::id();
+        if (empty($data['code'])) {
+            $nextNumber = (Project::max('id') ?? 0) + 1;
+            $data['code'] = 'PRJ-' . str_pad((string) $nextNumber, 3, '0', STR_PAD_LEFT);
+        }
+
+        $project = Project::create($data);
+
+        return redirect()->route('projects.show', $project->id)
+            ->with('success', 'Project created successfully.');
+    }
+
+    public function show(Request $request, int $id)
+    {
+        $project = Project::with(['owner', 'department'])->findOrFail($id);
+
+        $taskQuery = $project->tasks()->with(['assignee', 'creator', 'comments'])->orderByDesc('created_at');
+        if ($request->filled('task_status')) {
+            $taskQuery->where('status', $request->get('task_status'));
+        }
+        if ($request->filled('assigned_to')) {
+            $taskQuery->where('assigned_to', $request->get('assigned_to'));
+        }
+        $tasks = $taskQuery->get();
+
+        $agents = User::whereIn('role', ['admin', 'agent'])
+            ->where('active', 1)
+            ->orderBy('first_name')
+            ->get();
+
+        return view('themes.default1.agent.helpdesk.projects.show', compact('project', 'tasks', 'agents'));
+    }
+
+    public function edit(int $id)
+    {
+        $project = Project::findOrFail($id);
+        $agents = User::whereIn('role', ['admin', 'agent'])
+            ->where('active', 1)
+            ->orderBy('first_name')
+            ->get();
+        $departments = Department::orderBy('name')->get();
+
+        return view('themes.default1.agent.helpdesk.projects.edit', compact('project', 'agents', 'departments'));
+    }
+
+    public function update(Request $request, int $id)
+    {
+        $project = Project::findOrFail($id);
+
+        $data = $request->validate([
+            'name'          => 'required|string|max:255',
+            'code'          => 'nullable|string|max:30',
+            'description'   => 'nullable|string',
+            'status'        => 'required|in:active,on_hold,completed,archived',
+            'owner_id'      => 'required|exists:users,id',
+            'department_id' => 'nullable|exists:department,id',
+            'start_date'    => 'nullable|date',
+            'end_date'      => 'nullable|date|after_or_equal:start_date',
+        ]);
+
+        $project->update($data);
+
+        return redirect()->route('projects.show', $project->id)
+            ->with('success', 'Project updated successfully.');
+    }
+
+    public function destroy(int $id)
+    {
+        $project = Project::findOrFail($id);
+        $project->delete();
+
+        return redirect()->route('projects.index')
+            ->with('success', 'Project deleted successfully.');
+    }
+}

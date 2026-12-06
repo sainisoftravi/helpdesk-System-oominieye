@@ -221,6 +221,23 @@
                     </li>
                     @endif
 
+                    <li class="nav-item d-none d-sm-inline-block">
+                        <a href="{{ route('projects.index') }}" @yield('Projects') class="nav-link">Projects</a>
+                    </li>
+                    <li class="nav-item d-none d-sm-inline-block">
+                        <?php
+                            $unreadTaskAlerts = \Illuminate\Support\Facades\Schema::hasTable('project_notifications')
+                                ? \App\Model\helpdesk\Project\ProjectNotification::where('user_id', Auth::id())->where('is_read', false)->count()
+                                : 0;
+                        ?>
+                        <a href="{{ route('projects.my-tasks') }}" class="nav-link">
+                            My Tasks
+                            @if($unreadTaskAlerts > 0)
+                            <span class="badge bg-danger ms-1">{{ $unreadTaskAlerts }}</span>
+                            @endif
+                        </a>
+                    </li>
+
                     <?php \Illuminate\Support\Facades\Event::dispatch('calendar.topbar', []); ?>
                 </ul>
                 @else

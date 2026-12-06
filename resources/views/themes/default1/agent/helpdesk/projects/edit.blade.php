@@ -1,0 +1,92 @@
+@extends('themes.default1.agent.layout.agent')
+
+@section('Projects')
+class="nav-link active"
+@stop
+
+@section('PageHeader')
+<h3>Edit Project</h3>
+@stop
+
+@section('content')
+@if($errors->any())
+<div class="alert alert-danger alert-dismissible">
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-hidden="true"></button>
+    <ul class="mb-0">
+        @foreach($errors->all() as $error)
+        <li>{{ $error }}</li>
+        @endforeach
+    </ul>
+</div>
+@endif
+
+<div class="card card-light">
+    <div class="card-header">
+        <h3 class="card-title">Edit: {{ $project->name }}</h3>
+    </div>
+    <form method="POST" action="{{ route('projects.update', $project->id) }}">
+        @csrf
+        @method('PATCH')
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-5 mb-3">
+                    <label class="form-label">Project Name <span class="text-danger">*</span></label>
+                    <input type="text" name="name" class="form-control" value="{{ old('name', $project->name) }}" required>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Project Code</label>
+                    <input type="text" name="code" class="form-control" value="{{ old('code', $project->code) }}">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-control">
+                        <option value="active" {{ old('status', $project->status) === 'active' ? 'selected' : '' }}>Active</option>
+                        <option value="on_hold" {{ old('status', $project->status) === 'on_hold' ? 'selected' : '' }}>On Hold</option>
+                        <option value="completed" {{ old('status', $project->status) === 'completed' ? 'selected' : '' }}>Completed</option>
+                        <option value="archived" {{ old('status', $project->status) === 'archived' ? 'selected' : '' }}>Archived</option>
+                    </select>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Project Owner</label>
+                    <select name="owner_id" class="form-control">
+                        @foreach($agents as $agent)
+                        <option value="{{ $agent->id }}" {{ (int) old('owner_id', $project->owner_id) === (int) $agent->id ? 'selected' : '' }}>
+                            {{ trim($agent->first_name . ' ' . $agent->last_name) }}
+                        </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Department</label>
+                    <select name="department_id" class="form-control">
+                        <option value="">-- Optional --</option>
+                        @foreach($departments as $dept)
+                        <option value="{{ $dept->id }}" {{ (string) old('department_id', $project->department_id) === (string) $dept->id ? 'selected' : '' }}>
+                            {{ $dept->name }}
+                        </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Start Date</label>
+                    <input type="date" name="start_date" class="form-control" value="{{ old('start_date', $project->start_date ? $project->start_date->format('Y-m-d') : '') }}">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">End Date</label>
+                    <input type="date" name="end_date" class="form-control" value="{{ old('end_date', $project->end_date ? $project->end_date->format('Y-m-d') : '') }}">
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Description</label>
+                <textarea name="description" rows="4" class="form-control">{{ old('description', $project->description) }}</textarea>
+            </div>
+        </div>
+        <div class="card-footer d-flex justify-content-between">
+            <a href="{{ route('projects.show', $project->id) }}" class="btn btn-secondary">Back</a>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+    </form>
+</div>
+@stop

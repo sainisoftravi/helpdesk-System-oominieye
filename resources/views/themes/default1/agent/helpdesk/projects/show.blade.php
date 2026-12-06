@@ -1,0 +1,254 @@
+@extends('themes.default1.agent.layout.agent')
+
+@section('Projects')
+class="nav-link active"
+@stop
+
+@section('PageHeader')
+<h3>{{ $project->code }} &mdash; {{ $project->name }}</h3>
+@stop
+
+@section('content')
+@if(Session::has('success'))
+<div class="alert alert-success alert-dismissible">
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-hidden="true"></button>
+    {{ Session::get('success') }}
+</div>
+@endif
+@if($errors->any())
+<div class="alert alert-danger alert-dismissible">
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-hidden="true"></button>
+    <ul class="mb-0">
+        @foreach($errors->all() as $error)
+        <li>{{ $error }}</li>
+        @endforeach
+    </ul>
+</div>
+@endif
+
+@php
+    $pct = $project->completionPercentage();
+@endphp
+
+<div class="card card-light mb-3">
+    <div class="card-body">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <p class="mb-1 text-muted">
+                    <strong>Owner:</strong> {{ $project->owner ? trim($project->owner->first_name . ' ' . $project->owner->last_name) : '-' }}
+                    &nbsp;|&nbsp;
+                    <strong>Department:</strong> {{ $project->department ? $project->department->name : '-' }}
+                    &nbsp;|&nbsp;
+                    <strong>Timeline:</strong>
+                    {{ $project->start_date ? $project->start_date->format('d M Y') : 'N/A' }}
+                    &rarr;
+                    {{ $project->end_date ? $project->end_date->format('d M Y') : 'N/A' }}
+                </p>
+                @if($project->description)
+                <p class="mb-2">{{ $project->description }}</p>
+                @endif
+                <div class="progress" style="height: 18px; max-width: 420px;">
+                    <div class="progress-bar bg-success" style="width: {{ $pct }}%;">{{ $pct }}% Complete</div>
+                </div>
+            </div>
+            <div class="col-md-4 text-md-end mt-2 mt-md-0">
+                <a href="{{ route('projects.edit', $project->id) }}" class="btn btn-outline-secondary btn-sm">Edit Project</a>
+                <a href="{{ route('projects.index') }}" class="btn btn-outline-primary btn-sm">All Projects</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card card-light mb-3">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fa-solid fa-plus"></i> Add Task</h3>
+    </div>
+    <form method="POST" action="{{ route('projects.tasks.store', $project->id) }}">
+        @csrf
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Task Title <span class="text-danger">*</span></label>
+                    <input type="text" name="title" class="form-control" value="{{ old('title') }}" required placeholder="e.g. Setup firewall rules">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Assign To</label>
+                    <select name="assigned_to" class="form-control">
+                        <option value="">-- Unassigned --</option>
+                        @foreach($agents as $agent)
+                        <option value="{{ $agent->id }}" {{ (string) old('assigned_to') === (string) $agent->id ? 'selected' : '' }}>
+                            {{ trim($agent->first_name . ' ' . $agent->last_name) }}
+                        </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-2 mb-3">
+                    <label class="form-label">Priority</label>
+                    <select name="priority" class="form-control">
+                        <option value="low">Low</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="high">High</option>
+                        <option value="urgent">Urgent</option>
+                    </select>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-control">
+                        <option value="todo" selected>To Do</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="review">In Review</option>
+                        <option value="completed">Completed</option>
+                    </select>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Start Date</label>
+                    <input type="date" name="start_date" id="new_task_start" class="form-control" value="{{ old('start_date') }}">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">End Date</label>
+                    <input type="date" name="end_date" id="new_task_end" class="form-control" value="{{ old('end_date') }}">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Duration (Days)</label>
+                    <input type="number" name="duration_days" id="new_task_days" min="1" class="form-control" value="{{ old('duration_days') }}" placeholder="Auto-calculated">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Estimated Hours</label>
+                    <input type="number" step="0.5" min="0" name="duration_hours" class="form-control" value="{{ old('duration_hours') }}" placeholder="e.g. 8">
+                </div>
+            </div>
+            <div class="mb-2">
+                <label class="form-label">Task Description</label>
+                <textarea name="description" rows="2" class="form-control" placeholder="Describe what needs to be done...">{{ old('description') }}</textarea>
+            </div>
+        </div>
+        <div class="card-footer text-end">
+            <button type="submit" class="btn btn-success"><i class="fa-solid fa-plus"></i> Create Task</button>
+        </div>
+    </form>
+</div>
+
+<div class="card card-light">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title mb-0">Project Tasks ({{ $tasks->count() }})</h3>
+        <form method="GET" action="{{ route('projects.show', $project->id) }}" class="d-flex gap-2">
+            <select name="task_status" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">All Statuses</option>
+                <option value="todo" {{ request('task_status') === 'todo' ? 'selected' : '' }}>To Do</option>
+                <option value="in_progress" {{ request('task_status') === 'in_progress' ? 'selected' : '' }}>In Progress</option>
+                <option value="review" {{ request('task_status') === 'review' ? 'selected' : '' }}>In Review</option>
+                <option value="completed" {{ request('task_status') === 'completed' ? 'selected' : '' }}>Completed</option>
+            </select>
+            <select name="assigned_to" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">All Assignees</option>
+                @foreach($agents as $agent)
+                <option value="{{ $agent->id }}" {{ (string) request('assigned_to') === (string) $agent->id ? 'selected' : '' }}>
+                    {{ trim($agent->first_name . ' ' . $agent->last_name) }}
+                </option>
+                @endforeach
+            </select>
+        </form>
+    </div>
+    <div class="card-body table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Task</th>
+                    <th>Assigned To</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Duration</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Comments</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($tasks as $task)
+                @php
+                    $priorityBadge = match($task->priority) {
+                        'urgent' => 'bg-danger',
+                        'high'   => 'bg-warning text-dark',
+                        'medium' => 'bg-info text-dark',
+                        default  => 'bg-secondary',
+                    };
+                @endphp
+                <tr>
+                    <td>
+                        <a href="{{ route('projects.tasks.show', $task->id) }}" class="fw-bold text-decoration-none">
+                            {{ $task->title }}
+                        </a>
+                        @if($task->isOverdue())
+                        <span class="badge bg-danger ms-1">Overdue</span>
+                        @endif
+                    </td>
+                    <td>{{ $task->assignee ? trim($task->assignee->first_name . ' ' . $task->assignee->last_name) : 'Unassigned' }}</td>
+                    <td>{{ $task->start_date ? $task->start_date->format('d M Y') : '-' }}</td>
+                    <td>{{ $task->end_date ? $task->end_date->format('d M Y') : '-' }}</td>
+                    <td>
+                        @if($task->duration_days)
+                            {{ $task->duration_days }}d
+                        @endif
+                        @if($task->duration_hours)
+                            ({{ $task->duration_hours }}h)
+                        @endif
+                        @if(!$task->duration_days && !$task->duration_hours)
+                            -
+                        @endif
+                    </td>
+                    <td><span class="badge {{ $priorityBadge }}">{{ ucfirst($task->priority) }}</span></td>
+                    <td>
+                        <form method="POST" action="{{ route('projects.tasks.status', $task->id) }}">
+                            @csrf
+                            <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                                <option value="todo" {{ $task->status === 'todo' ? 'selected' : '' }}>To Do</option>
+                                <option value="in_progress" {{ $task->status === 'in_progress' ? 'selected' : '' }}>In Progress</option>
+                                <option value="review" {{ $task->status === 'review' ? 'selected' : '' }}>In Review</option>
+                                <option value="completed" {{ $task->status === 'completed' ? 'selected' : '' }}>Completed</option>
+                            </select>
+                        </form>
+                    </td>
+                    <td>
+                        <a href="{{ route('projects.tasks.show', $task->id) }}" class="btn btn-outline-primary btn-sm">
+                            <i class="fa-regular fa-comments"></i> {{ $task->comments->count() }}
+                        </a>
+                    </td>
+                    <td>
+                        <a href="{{ route('projects.tasks.show', $task->id) }}" class="btn btn-primary btn-sm">View</a>
+                    </td>
+                </tr>
+                @empty
+                <tr>
+                    <td colspan="9" class="text-center text-muted py-4">No tasks found in this project.</td>
+                </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+(function () {
+    var startEl = document.getElementById('new_task_start');
+    var endEl = document.getElementById('new_task_end');
+    var daysEl = document.getElementById('new_task_days');
+
+    function calcDays() {
+        if (startEl.value && endEl.value) {
+            var s = new Date(startEl.value);
+            var e = new Date(endEl.value);
+            var diff = Math.round((e - s) / 86400000) + 1;
+            if (diff >= 1) {
+                daysEl.value = diff;
+            }
+        }
+    }
+
+    startEl.addEventListener('change', calcDays);
+    endEl.addEventListener('change', calcDays);
+})();
+</script>
+@stop

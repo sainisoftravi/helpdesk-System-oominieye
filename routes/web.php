@@ -444,6 +444,25 @@ Route::middleware('web')->group(function () {
         Route::get('get-filtered-tickets', [Agent\helpdesk\Filter\FilterController::class, 'getFilter'])->name('get-filtered-tickets');
 
         /*
+         * Project & Task Management
+         */
+        Route::get('projects', [Agent\helpdesk\ProjectController::class, 'index'])->name('projects.index');
+        Route::get('projects/create', [Agent\helpdesk\ProjectController::class, 'create'])->name('projects.create');
+        Route::post('projects', [Agent\helpdesk\ProjectController::class, 'store'])->name('projects.store');
+        Route::get('projects/tasks/{taskId}', [Agent\helpdesk\ProjectTaskController::class, 'show'])->whereNumber('taskId')->name('projects.tasks.show');
+        Route::patch('projects/tasks/{taskId}', [Agent\helpdesk\ProjectTaskController::class, 'update'])->whereNumber('taskId')->name('projects.tasks.update');
+        Route::post('projects/tasks/{taskId}/status', [Agent\helpdesk\ProjectTaskController::class, 'updateStatus'])->whereNumber('taskId')->name('projects.tasks.status');
+        Route::post('projects/tasks/{taskId}/comments', [Agent\helpdesk\ProjectTaskController::class, 'storeComment'])->whereNumber('taskId')->name('projects.tasks.comments.store');
+        Route::delete('projects/tasks/{taskId}', [Agent\helpdesk\ProjectTaskController::class, 'destroy'])->whereNumber('taskId')->name('projects.tasks.destroy');
+        Route::post('projects/notifications/read', [Agent\helpdesk\ProjectTaskController::class, 'markNotificationsRead'])->name('projects.notifications.read');
+        Route::get('my-tasks', [Agent\helpdesk\ProjectTaskController::class, 'myTasks'])->name('projects.my-tasks');
+        Route::post('projects/{projectId}/tasks', [Agent\helpdesk\ProjectTaskController::class, 'store'])->whereNumber('projectId')->name('projects.tasks.store');
+        Route::get('projects/{id}', [Agent\helpdesk\ProjectController::class, 'show'])->whereNumber('id')->name('projects.show');
+        Route::get('projects/{id}/edit', [Agent\helpdesk\ProjectController::class, 'edit'])->whereNumber('id')->name('projects.edit');
+        Route::patch('projects/{id}', [Agent\helpdesk\ProjectController::class, 'update'])->whereNumber('id')->name('projects.update');
+        Route::delete('projects/{id}', [Agent\helpdesk\ProjectController::class, 'destroy'])->whereNumber('id')->name('projects.destroy');
+
+        /*
          *=======================================================================
          *                 DEPRECATED ROUTE BLOCKS START
          *=======================================================================
