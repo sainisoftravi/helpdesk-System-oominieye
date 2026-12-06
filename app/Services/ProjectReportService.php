@@ -16,7 +16,7 @@ class ProjectReportService
 {
     public function buildDashboardData(array $filters = []): array
     {
-        $projectQuery = Project::with(['owner', 'department'])->orderBy('name');
+        $projectQuery = Project::with(['owner', 'department'])->orderBy('code')->orderBy('id');
 
         if (!empty($filters['department_id'])) {
             $projectQuery->where('department_id', (int) $filters['department_id']);
@@ -41,7 +41,7 @@ class ProjectReportService
 
         $taskQuery = ProjectTask::with(['project.department', 'project.owner', 'assignee', 'assignees', 'creator'])
             ->whereIn('project_id', !empty($projectIds) ? $projectIds : [-1])
-            ->orderByDesc('created_at');
+            ->orderBy('id');
 
         if (!empty($filters['task_status'])) {
             $taskQuery->where('status', $filters['task_status']);

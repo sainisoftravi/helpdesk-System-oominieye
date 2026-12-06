@@ -24,7 +24,8 @@ class ProjectController extends Controller
 
         $query = Project::with(['owner', 'owners', 'department', 'tasks'])
             ->visibleToUser(Auth::user())
-            ->orderByDesc('created_at');
+            ->orderBy('code')
+            ->orderBy('id');
 
         if ($statusFilter && in_array($statusFilter, ['active', 'on_hold', 'completed', 'archived'], true)) {
             $query->where('status', $statusFilter);
@@ -118,7 +119,7 @@ class ProjectController extends Controller
                 ->with('error', 'You only have access to projects assigned to you.');
         }
 
-        $taskQuery = $project->tasks()->with(['assignee', 'assignees', 'owners', 'creator', 'comments'])->orderByDesc('created_at');
+        $taskQuery = $project->tasks()->with(['assignee', 'assignees', 'owners', 'creator', 'comments'])->orderBy('id');
         if (!$currentUser->isProjectAdmin() && !$project->isOwner((int) $currentUser->id)) {
             $uid = (int) $currentUser->id;
             $taskQuery->where(function ($tq) use ($uid) {
