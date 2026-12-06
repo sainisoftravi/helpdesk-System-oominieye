@@ -184,7 +184,7 @@ class ProjectReportService
         $html = "<div style=\"font-family: Arial, sans-serif; color: #222; max-width: 960px; margin: 0 auto;\">"
             . "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-bottom: 2px solid #0d6efd; padding-bottom: 10px; margin-bottom: 14px;\">"
             . "<tr>"
-            . "<td align=\"left\" valign=\"middle\"><img src=\"" . e($logoUrl) . "\" alt=\"OomniEye Helpdesk\" style=\"max-height: 42px; width: auto;\"></td>"
+            . "<td align=\"left\" valign=\"middle\" width=\"160\"><img src=\"" . e($logoUrl) . "\" alt=\"OomniEye Helpdesk\" height=\"42\" style=\"height: 42px; max-height: 42px; width: auto; display: block;\"></td>"
             . "<td align=\"right\" valign=\"middle\">"
             . "<div style=\"font-size: 18px; font-weight: bold; color: #0d6efd;\">OomniEye Helpdesk &mdash; " . e($title) . "</div>"
             . "<div style=\"font-size: 11px; color: #666;\">Generated on {$generatedAt}</div>"
