@@ -44,7 +44,7 @@ class="nav-link active"
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h3 class="card-title mb-0">Task Details</h3>
                 <div class="d-flex flex-wrap gap-3 align-items-center">
-                    <span class="text-muted">Created : <strong>{{ $task->created_at ? $task->created_at->format('d M Y H:i') : '-' }}</strong></span>
+                    <span class="text-muted">Created : <strong>{{ $task->created_at ? $task->created_at->copy()->timezone('Asia/Kolkata')->format('d M Y H:i') : '-' }}</strong></span>
                     <span>Task Code : <strong>{{ $task->task_code ?: ('T-' . $task->id) }}</strong></span>
                 </div>
             </div>
@@ -253,7 +253,7 @@ class="nav-link active"
                         <strong>Created By:</strong>
                         {{ $task->creator ? trim($task->creator->first_name . ' ' . $task->creator->last_name) : '-' }}
                         &nbsp;|&nbsp;
-                        <strong>Created:</strong> {{ $task->created_at->format('d M Y H:i') }}
+                        <strong>Created:</strong> {{ $task->created_at->copy()->timezone('Asia/Kolkata')->format('d M Y H:i') }}
                     </p>
                 </div>
                 <div class="card-footer d-flex flex-wrap justify-content-between gap-2">
@@ -290,7 +290,7 @@ class="nav-link active"
                 <div class="border rounded p-2 mb-2 bg-light">
                     <div class="d-flex justify-content-between small text-muted mb-1">
                         <strong>{{ $comment->user ? trim($comment->user->first_name . ' ' . $comment->user->last_name) : 'User' }}</strong>
-                        <span>{{ $comment->created_at->format('d M Y H:i') }}</span>
+                        <span>{{ $comment->created_at->copy()->timezone('Asia/Kolkata')->format('d M Y H:i') }}</span>
                     </div>
                     <div>{!! nl2br(e($comment->comment)) !!}</div>
                     @if($comment->attachments->isNotEmpty())

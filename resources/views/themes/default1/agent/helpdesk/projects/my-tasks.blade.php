@@ -79,7 +79,7 @@ class="nav-link active"
                         @endif
                     </td>
                     <td>{{ $task->creator ? trim($task->creator->first_name . ' ' . $task->creator->last_name) : '-' }}</td>
-                    <td class="text-nowrap"><small>{{ $task->created_at ? $task->created_at->format('d M Y H:i') : '-' }}</small></td>
+                    <td class="text-nowrap"><small>{{ $task->created_at ? $task->created_at->copy()->timezone('Asia/Kolkata')->format('d M Y H:i') : '-' }}</small></td>
                     <td>{{ $task->start_date ? $task->start_date->format('d M Y') : '-' }}</td>
                     <td>{{ $task->end_date ? $task->end_date->format('d M Y') : '-' }}</td>
                     <td>{{ $task->duration_days ? $task->duration_days . 'd' : '-' }}</td>

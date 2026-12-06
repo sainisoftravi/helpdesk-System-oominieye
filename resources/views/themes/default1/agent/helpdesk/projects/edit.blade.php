@@ -24,7 +24,7 @@ class="nav-link active"
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h3 class="card-title mb-0">Edit: {{ $project->name }}</h3>
         <div class="d-flex flex-wrap gap-3">
-            <span class="text-muted">Created : <strong>{{ $project->created_at ? $project->created_at->format('d M Y H:i') : '-' }}</strong></span>
+            <span class="text-muted">Created : <strong>{{ $project->created_at ? $project->created_at->copy()->timezone('Asia/Kolkata')->format('d M Y H:i') : '-' }}</strong></span>
             <span>Project Code : <strong>{{ $project->code }}</strong></span>
         </div>
     </div>

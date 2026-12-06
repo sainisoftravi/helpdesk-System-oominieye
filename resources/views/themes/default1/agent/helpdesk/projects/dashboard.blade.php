@@ -381,7 +381,7 @@ class="nav-link active"
                             <span class="badge bg-warning text-dark">{{ $task->pendingPercentage() }}% Pending</span>
                         </div>
                     </td>
-                    <td class="text-nowrap"><small>{{ $task->created_at ? $task->created_at->format('d M Y H:i') : '-' }}</small></td>
+                    <td class="text-nowrap"><small>{{ $task->created_at ? $task->created_at->copy()->timezone('Asia/Kolkata')->format('d M Y H:i') : '-' }}</small></td>
                     <td>{{ $task->end_date ? $task->end_date->format('d M Y') : '-' }}</td>
                 </tr>
                 @empty

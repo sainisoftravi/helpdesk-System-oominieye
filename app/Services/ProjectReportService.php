@@ -177,7 +177,7 @@ class ProjectReportService
     {
         $ps = $data['projectStats'];
         $ts = $data['taskStats'];
-        $generatedAt = Carbon::now()->format('d M Y H:i');
+        $generatedAt = Carbon::now('Asia/Kolkata')->format('d M Y H:i');
         $logoUrl = asset('lb-faveo/media/images/logo.png?v=2');
         $overallPct = $ts['total'] > 0 ? round(($ts['closed'] / $ts['total']) * 100) : 0;
 
@@ -310,7 +310,7 @@ class ProjectReportService
             $statusLabel = ucwords(str_replace('_', ' ', $task->status));
             $donePct = (int) $task->progress;
             $pendPct = $task->pendingPercentage();
-            $createdStr = $task->created_at ? $task->created_at->format('d M Y H:i') : '-';
+            $createdStr = $task->created_at ? $task->created_at->copy()->timezone('Asia/Kolkata')->format('d M Y H:i') : '-';
             $dueStr = $task->end_date ? $task->end_date->format('d M Y') : '-';
 
             $html .= "<tr>"

@@ -46,7 +46,7 @@ class="nav-link active"
                     &nbsp;|&nbsp;
                     <strong>Department:</strong> {{ $project->department ? $project->department->name : '-' }}
                     &nbsp;|&nbsp;
-                    <strong>Created:</strong> {{ $project->created_at ? $project->created_at->format('d M Y H:i') : '-' }}
+                    <strong>Created:</strong> {{ $project->created_at ? $project->created_at->copy()->timezone('Asia/Kolkata')->format('d M Y H:i') : '-' }}
                     &nbsp;|&nbsp;
                     <strong>Timeline:</strong>
                     {{ $project->start_date ? $project->start_date->format('d M Y') : 'N/A' }}
@@ -87,7 +87,7 @@ class="nav-link active"
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h3 class="card-title mb-0"><i class="fa-solid fa-plus"></i> Create Task</h3>
         <div class="d-flex flex-wrap gap-2 align-items-center">
-            <span class="text-muted">Created : <strong>{{ now()->format('d M Y H:i') }}</strong></span>
+            <span class="text-muted">Created : <strong>{{ now('Asia/Kolkata')->format('d M Y H:i') }}</strong></span>
             <span>Task Code : <strong>{{ $nextTaskCode }}</strong></span>
             <button type="button" class="btn btn-outline-secondary btn-sm" id="close-create-task">Cancel</button>
         </div>
@@ -350,7 +350,7 @@ class="nav-link active"
                         <span class="badge bg-danger ms-1">Overdue</span>
                         @endif
                     </td>
-                    <td class="text-nowrap"><small>{{ $task->created_at ? $task->created_at->format('d M Y H:i') : '-' }}</small></td>
+                    <td class="text-nowrap"><small>{{ $task->created_at ? $task->created_at->copy()->timezone('Asia/Kolkata')->format('d M Y H:i') : '-' }}</small></td>
                     <td>
                         @php $taskAssignees = $task->allAssignees(); @endphp
                         @if($taskAssignees->isNotEmpty())

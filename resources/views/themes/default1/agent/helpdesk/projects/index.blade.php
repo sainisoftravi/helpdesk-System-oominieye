@@ -100,7 +100,7 @@ class="nav-link active"
                         @endif
                     </td>
                     <td>{{ $project->department ? $project->department->name : '-' }}</td>
-                    <td class="text-nowrap"><small>{{ $project->created_at ? $project->created_at->format('d M Y H:i') : '-' }}</small></td>
+                    <td class="text-nowrap"><small>{{ $project->created_at ? $project->created_at->copy()->timezone('Asia/Kolkata')->format('d M Y H:i') : '-' }}</small></td>
                     <td>
                         {{ $project->start_date ? $project->start_date->format('d M Y') : '-' }}
                         &rarr;
