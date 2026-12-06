@@ -21,20 +21,17 @@ class="nav-link active"
 @endif
 
 <div class="card card-light">
-    <div class="card-header">
-        <h3 class="card-title">New Project Details</h3>
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title mb-0">New Project Details</h3>
+        <span>Project Code : <strong>{{ $nextCode }}</strong></span>
     </div>
     <form method="POST" action="{{ route('projects.store') }}">
         @csrf
         <div class="card-body">
             <div class="row">
-                <div class="col-md-5 mb-3">
+                <div class="col-md-8 mb-3">
                     <label class="form-label">Project Name <span class="text-danger">*</span></label>
                     <input type="text" name="name" class="form-control" value="{{ old('name') }}" required>
-                </div>
-                <div class="col-md-3 mb-3">
-                    <label class="form-label">Project Code (Auto)</label>
-                    <input type="text" class="form-control bg-light" value="{{ $nextCode }}" readonly>
                 </div>
                 <div class="col-md-4 mb-3">
                     <label class="form-label">Status</label>

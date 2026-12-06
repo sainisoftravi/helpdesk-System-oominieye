@@ -35,19 +35,16 @@ class="nav-link active"
 <div class="row">
     <div class="col-md-7">
         <div class="card card-light mb-3">
-            <div class="card-header">
-                <h3 class="card-title">Task Details</h3>
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="card-title mb-0">Task Details</h3>
+                <span>Task Code : <strong>{{ $task->task_code ?: ('T-' . $task->id) }}</strong></span>
             </div>
             <form method="POST" action="{{ route('projects.tasks.update', $task->id) }}">
                 @csrf
                 @method('PATCH')
                 <div class="card-body">
                     <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">Task Code</label>
-                            <input type="text" class="form-control bg-light" value="{{ $task->task_code ?: ('T-' . $task->id) }}" readonly>
-                        </div>
-                        <div class="col-md-8 mb-3">
+                        <div class="col-md-12 mb-3">
                             <label class="form-label">Title <span class="text-danger">*</span></label>
                             <input type="text" name="title" class="form-control" value="{{ old('title', $task->title) }}" required>
                         </div>

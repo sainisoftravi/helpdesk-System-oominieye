@@ -60,18 +60,15 @@ class="nav-link active"
 </div>
 
 <div class="card card-light mb-3">
-    <div class="card-header">
-        <h3 class="card-title"><i class="fa-solid fa-plus"></i> Add Task</h3>
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title mb-0"><i class="fa-solid fa-plus"></i> Add Task</h3>
+        <span>Task Code : <strong>{{ $nextTaskCode }}</strong></span>
     </div>
     <form method="POST" action="{{ route('projects.tasks.store', $project->id) }}">
         @csrf
         <div class="card-body">
             <div class="row">
-                <div class="col-md-2 mb-3">
-                    <label class="form-label">Task Code (Auto)</label>
-                    <input type="text" class="form-control bg-light" value="{{ $nextTaskCode }}" readonly>
-                </div>
-                <div class="col-md-3 mb-3">
+                <div class="col-md-5 mb-3">
                     <label class="form-label">Task Title <span class="text-danger">*</span></label>
                     <input type="text" name="title" class="form-control" value="{{ old('title') }}" required placeholder="e.g. Setup firewall rules">
                 </div>
