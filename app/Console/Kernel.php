@@ -27,6 +27,7 @@ class Kernel extends ConsoleKernel
         \App\Console\Commands\SecureFaveoAPPKey::class,
         SyncFaveoToLatestVersion::class,
         \App\Console\Commands\FinalizeStaleUpdate::class,
+        \App\Console\Commands\RunProjectTriggers::class,
     ];
 
     /**
@@ -42,6 +43,7 @@ class Kernel extends ConsoleKernel
             // Finishes a core update whose browser tab was closed mid-way. Must run
             // during maintenance mode, which is exactly when it is needed.
             $schedule->command('update:finalize')->everyFiveMinutes()->evenInMaintenanceMode()->withoutOverlapping();
+            $schedule->command('projects:run-triggers')->everyFifteenMinutes()->withoutOverlapping();
 
             $this->execute($schedule, 'fetching');
             $this->execute($schedule, 'notification');

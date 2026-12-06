@@ -447,6 +447,14 @@ Route::middleware('web')->group(function () {
          * Project & Task Management
          */
         Route::get('projects', [Agent\helpdesk\ProjectController::class, 'index'])->name('projects.index');
+        Route::get('projects/dashboard', [Agent\helpdesk\ProjectDashboardController::class, 'index'])->name('projects.dashboard');
+        Route::get('projects/dashboard/export', [Agent\helpdesk\ProjectDashboardController::class, 'exportCsv'])->name('projects.dashboard.export');
+        Route::post('projects/dashboard/send-report', [Agent\helpdesk\ProjectDashboardController::class, 'sendReport'])->name('projects.dashboard.send-report');
+        Route::get('projects/triggers', [Agent\helpdesk\ProjectTriggerController::class, 'index'])->name('projects.triggers.index');
+        Route::post('projects/triggers', [Agent\helpdesk\ProjectTriggerController::class, 'store'])->name('projects.triggers.store');
+        Route::post('projects/triggers/{id}/toggle', [Agent\helpdesk\ProjectTriggerController::class, 'toggle'])->whereNumber('id')->name('projects.triggers.toggle');
+        Route::post('projects/triggers/{id}/run', [Agent\helpdesk\ProjectTriggerController::class, 'runNow'])->whereNumber('id')->name('projects.triggers.run');
+        Route::delete('projects/triggers/{id}', [Agent\helpdesk\ProjectTriggerController::class, 'destroy'])->whereNumber('id')->name('projects.triggers.destroy');
         Route::get('projects/create', [Agent\helpdesk\ProjectController::class, 'create'])->name('projects.create');
         Route::post('projects', [Agent\helpdesk\ProjectController::class, 'store'])->name('projects.store');
         Route::get('projects/tasks/{taskId}', [Agent\helpdesk\ProjectTaskController::class, 'show'])->whereNumber('taskId')->name('projects.tasks.show');
