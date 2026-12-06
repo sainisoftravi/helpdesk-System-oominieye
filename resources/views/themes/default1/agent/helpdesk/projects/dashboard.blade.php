@@ -9,6 +9,48 @@ class="nav-link active"
 @stop
 
 @section('content')
+<style>
+@media print {
+    @page {
+        size: landscape;
+        margin: 10mm;
+    }
+    .app-sidebar,
+    .app-header,
+    .app-footer,
+    .main-sidebar,
+    .main-header,
+    .main-footer,
+    .breadcrumb,
+    .d-print-none {
+        display: none !important;
+    }
+    .app-wrapper,
+    .app-main,
+    .app-content,
+    .app-content-header,
+    .content-wrapper,
+    .container-fluid {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+    a[href]::after {
+        content: none !important;
+    }
+    .table-responsive {
+        overflow: visible !important;
+    }
+    .card {
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+    body {
+        background: #fff !important;
+    }
+}
+</style>
 @if(Session::has('success'))
 <div class="alert alert-success alert-dismissible">
     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-hidden="true"></button>
@@ -131,21 +173,21 @@ class="nav-link active"
                         <option value="urgent" {{ ($filters['priority'] ?? '') === 'urgent' ? 'selected' : '' }}>Urgent</option>
                     </select>
                 </div>
-                <div class="col-md-2">
+                <div class="col-6 col-md-3 col-lg-2">
                     <label class="form-label small mb-1">From Date</label>
                     <input type="date" name="date_from" class="form-control form-control-sm" value="{{ $filters['date_from'] ?? '' }}">
                 </div>
-                <div class="col-md-2">
+                <div class="col-6 col-md-3 col-lg-2">
                     <label class="form-label small mb-1">To Date</label>
                     <input type="date" name="date_to" class="form-control form-control-sm" value="{{ $filters['date_to'] ?? '' }}">
                 </div>
-                <div class="col-md-2 d-flex align-items-end">
+                <div class="col-6 col-md-3 col-lg-2 d-flex align-items-end">
                     <div class="form-check mb-1">
                         <input class="form-check-input" type="checkbox" name="overdue_only" value="1" id="overdue_only" {{ !empty($filters['overdue_only']) ? 'checked' : '' }}>
                         <label class="form-check-label small" for="overdue_only">Overdue Only</label>
                     </div>
                 </div>
-                <div class="col-md-6 d-flex align-items-end justify-content-end gap-2">
+                <div class="col-6 col-md-3 col-lg-6 d-flex flex-wrap align-items-end justify-content-end gap-2">
                     <a href="{{ route('projects.dashboard') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
                     <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-magnifying-glass"></i> Apply Filters</button>
                 </div>
