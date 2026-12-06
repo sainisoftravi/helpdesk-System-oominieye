@@ -64,7 +64,7 @@ class="nav-link active"
                 </div>
             </div>
             <div class="col-md-4 text-md-end mt-2 mt-md-0">
-                <a href="{{ route('projects.edit', $project->id) }}" class="btn btn-outline-secondary btn-sm">Edit Project</a>
+                <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('projects.index') }}" class="btn btn-outline-secondary btn-sm">&larr; Back</a>
                 @if($project->isOwner((int) Auth::id()))
                 <form method="POST" action="{{ route('projects.destroy', $project->id) }}" class="d-inline" onsubmit="return confirm('Delete this project and all its tasks?');">
                     @csrf
@@ -72,18 +72,19 @@ class="nav-link active"
                     <button type="submit" class="btn btn-outline-danger btn-sm">Delete Project</button>
                 </form>
                 @endif
-                <a href="{{ route('projects.index') }}" class="btn btn-outline-primary btn-sm">All Projects</a>
             </div>
         </div>
     </div>
 </div>
 
+<div id="create-task-panel" class="{{ $errors->any() ? '' : 'd-none' }}">
 <div class="card card-light mb-3">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <h3 class="card-title mb-0"><i class="fa-solid fa-plus"></i> Add Task</h3>
-        <div class="d-flex gap-3">
+        <h3 class="card-title mb-0"><i class="fa-solid fa-plus"></i> Create Task</h3>
+        <div class="d-flex gap-3 align-items-center">
             <span class="text-muted">Created : <strong>{{ now()->format('d M Y H:i') }}</strong></span>
             <span>Task Code : <strong>{{ $nextTaskCode }}</strong></span>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="close-create-task">Cancel</button>
         </div>
     </div>
     <form method="POST" action="{{ route('projects.tasks.store', $project->id) }}">
@@ -189,10 +190,16 @@ class="nav-link active"
         </div>
     </form>
 </div>
+</div>
 
 <div class="card card-light">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h3 class="card-title mb-0">Project Tasks ({{ $tasks->count() }})</h3>
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <h3 class="card-title mb-0">Project Tasks ({{ $tasks->count() }})</h3>
+            <button type="button" class="btn btn-success btn-sm" id="open-create-task">
+                <i class="fa-solid fa-plus"></i> Create Task
+            </button>
+        </div>
         <form method="GET" action="{{ route('projects.show', $project->id) }}" class="d-flex gap-2">
             <select name="task_status" class="form-select form-select-sm" onchange="this.form.submit()">
                 <option value="">All Statuses</option>
@@ -336,12 +343,32 @@ class="nav-link active"
 })();
 
 window.addEventListener('load', function () {
-    if (window.jQuery && jQuery.fn.select2) {
-        jQuery('.project-multi-select').select2({
-            width: '100%',
-            placeholder: 'Search & select user(s)...',
-            allowClear: true,
-            closeOnSelect: false
+    function initProjectSelect2() {
+        if (window.jQuery && jQuery.fn.select2) {
+            jQuery('.project-multi-select').select2({
+                width: '100%',
+                placeholder: 'Search & select user(s)...',
+                allowClear: true,
+                closeOnSelect: false
+            });
+        }
+    }
+    initProjectSelect2();
+
+    var panel = document.getElementById('create-task-panel');
+    var openBtn = document.getElementById('open-create-task');
+    var closeBtn = document.getElementById('close-create-task');
+
+    if (openBtn && panel) {
+        openBtn.addEventListener('click', function () {
+            panel.classList.remove('d-none');
+            initProjectSelect2();
+            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    }
+    if (closeBtn && panel) {
+        closeBtn.addEventListener('click', function () {
+            panel.classList.add('d-none');
         });
     }
 });
