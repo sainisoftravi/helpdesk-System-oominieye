@@ -178,72 +178,159 @@ class ProjectReportService
         $ps = $data['projectStats'];
         $ts = $data['taskStats'];
         $generatedAt = Carbon::now()->format('d M Y H:i');
+        $logoUrl = asset('lb-faveo/media/images/logo.png?v=2');
+        $overallPct = $ts['total'] > 0 ? round(($ts['closed'] / $ts['total']) * 100) : 0;
 
-        $html = "<div style=\"font-family: Arial, sans-serif; color: #222; max-width: 900px;\">"
-            . "<h2 style=\"margin-bottom: 4px; color: #0d6efd;\">" . e($title) . "</h2>"
-            . "<p style=\"color: #666; font-size: 12px; margin-top: 0;\">Generated on {$generatedAt}</p>"
-            . "<table cellpadding=\"8\" cellspacing=\"0\" border=\"1\" style=\"border-collapse: collapse; width: 100%; margin-bottom: 16px; border-color: #dee2e6;\">"
-            . "<tr style=\"background: #f8f9fa;\">"
-            . "<th>Total Projects</th><th>Active</th><th>On Hold</th><th>Completed</th>"
-            . "<th>Total Tasks</th><th>Open (To Do)</th><th>Running</th><th>Closed</th><th>Overdue</th>"
-            . "</tr>"
-            . "<tr style=\"text-align: center; font-weight: bold;\">"
-            . "<td>{$ps['total']}</td><td>{$ps['active']}</td><td>{$ps['on_hold']}</td><td>{$ps['completed']}</td>"
-            . "<td>{$ts['total']}</td><td>{$ts['open']}</td><td>{$ts['running']}</td><td>{$ts['closed']}</td>"
-            . "<td style=\"color: #dc3545;\">{$ts['overdue']}</td>"
+        $html = "<div style=\"font-family: Arial, sans-serif; color: #222; max-width: 960px; margin: 0 auto;\">"
+            . "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-bottom: 2px solid #0d6efd; padding-bottom: 10px; margin-bottom: 14px;\">"
+            . "<tr>"
+            . "<td align=\"left\" valign=\"middle\"><img src=\"" . e($logoUrl) . "\" alt=\"OomniEye Helpdesk\" style=\"max-height: 42px; width: auto;\"></td>"
+            . "<td align=\"right\" valign=\"middle\">"
+            . "<div style=\"font-size: 18px; font-weight: bold; color: #0d6efd;\">OomniEye Helpdesk &mdash; " . e($title) . "</div>"
+            . "<div style=\"font-size: 11px; color: #666;\">Generated on {$generatedAt}</div>"
+            . "</td>"
             . "</tr></table>";
 
-        $html .= "<h3 style=\"margin-bottom: 6px;\">Project-Wise Task Status</h3>"
-            . "<table cellpadding=\"6\" cellspacing=\"0\" border=\"1\" style=\"border-collapse: collapse; width: 100%; margin-bottom: 16px; border-color: #dee2e6; font-size: 13px;\">"
+        // 5 KPI Cards row
+        $html .= "<table width=\"100%\" cellpadding=\"6\" cellspacing=\"6\" style=\"margin-bottom: 14px; border-collapse: separate;\"><tr>"
+            . "<td width=\"20%\" valign=\"top\" style=\"border: 1px solid #dee2e6; border-left: 4px solid #0d6efd; border-radius: 4px; background: #fff;\">"
+            . "<div style=\"font-size: 11px; color: #6c757d;\">Total Projects</div>"
+            . "<div style=\"font-size: 20px; font-weight: bold;\">{$ps['total']}</div>"
+            . "<div style=\"font-size: 11px; color: #6c757d;\">Active: <strong>{$ps['active']}</strong> | Hold: <strong>{$ps['on_hold']}</strong> | Done: <strong>{$ps['completed']}</strong></div>"
+            . "</td>"
+            . "<td width=\"20%\" valign=\"top\" style=\"border: 1px solid #dee2e6; border-left: 4px solid #6c757d; border-radius: 4px; background: #fff;\">"
+            . "<div style=\"font-size: 11px; color: #6c757d;\">Open Tasks (To Do)</div>"
+            . "<div style=\"font-size: 20px; font-weight: bold;\">{$ts['open']}</div>"
+            . "<div style=\"font-size: 11px; color: #6c757d;\">of {$ts['total']} total</div>"
+            . "</td>"
+            . "<td width=\"20%\" valign=\"top\" style=\"border: 1px solid #dee2e6; border-left: 4px solid #0dcaf0; border-radius: 4px; background: #fff;\">"
+            . "<div style=\"font-size: 11px; color: #6c757d;\">Running Tasks</div>"
+            . "<div style=\"font-size: 20px; font-weight: bold; color: #0dcaf0;\">{$ts['running']}</div>"
+            . "<div style=\"font-size: 11px; color: #6c757d;\">In Progress: {$ts['in_progress']} | Review: {$ts['review']}</div>"
+            . "</td>"
+            . "<td width=\"20%\" valign=\"top\" style=\"border: 1px solid #dee2e6; border-left: 4px solid #198754; border-radius: 4px; background: #fff;\">"
+            . "<div style=\"font-size: 11px; color: #6c757d;\">Closed Tasks</div>"
+            . "<div style=\"font-size: 20px; font-weight: bold; color: #198754;\">{$ts['closed']}</div>"
+            . "<div style=\"font-size: 11px; color: #6c757d;\">{$overallPct}% completed</div>"
+            . "</td>"
+            . "<td width=\"20%\" valign=\"top\" style=\"border: 1px solid #dee2e6; border-left: 4px solid #dc3545; border-radius: 4px; background: #fff;\">"
+            . "<div style=\"font-size: 11px; color: #6c757d;\">Overdue Tasks</div>"
+            . "<div style=\"font-size: 20px; font-weight: bold; color: #dc3545;\">{$ts['overdue']}</div>"
+            . "<div style=\"font-size: 11px; color: #6c757d;\">Past end date &amp; not closed</div>"
+            . "</td>"
+            . "</tr></table>";
+
+        if ($ts['total'] > 0) {
+            $openPct = round(($ts['open'] / $ts['total']) * 100, 1);
+            $runPct = round(($ts['running'] / $ts['total']) * 100, 1);
+            $closedPct = round(($ts['closed'] / $ts['total']) * 100, 1);
+            $html .= "<div style=\"border: 1px solid #dee2e6; border-radius: 4px; padding: 8px 10px; margin-bottom: 14px;\">"
+                . "<div style=\"font-size: 12px; margin-bottom: 6px;\"><strong>Task Distribution</strong> ({$ts['total']} tasks) &mdash; "
+                . "<span style=\"background:#6c757d;color:#fff;padding:2px 6px;border-radius:3px;font-size:10px;\">Open {$openPct}%</span> "
+                . "<span style=\"background:#0dcaf0;color:#000;padding:2px 6px;border-radius:3px;font-size:10px;\">Running {$runPct}%</span> "
+                . "<span style=\"background:#198754;color:#fff;padding:2px 6px;border-radius:3px;font-size:10px;\">Closed {$closedPct}%</span>"
+                . "</div>"
+                . "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"height: 16px; border-radius: 3px; overflow: hidden;\"><tr>"
+                . ($openPct > 0 ? "<td width=\"{$openPct}%\" style=\"background:#6c757d;color:#fff;font-size:10px;text-align:center;\">{$ts['open']} Open</td>" : '')
+                . ($runPct > 0 ? "<td width=\"{$runPct}%\" style=\"background:#0dcaf0;color:#000;font-size:10px;text-align:center;\">{$ts['running']} Running</td>" : '')
+                . ($closedPct > 0 ? "<td width=\"{$closedPct}%\" style=\"background:#198754;color:#fff;font-size:10px;text-align:center;\">{$ts['closed']} Closed</td>" : '')
+                . "</tr></table></div>";
+        }
+
+        // Project-Wise Task Status
+        $html .= "<h3 style=\"margin: 0 0 6px 0; font-size: 14px;\">Project-Wise Task Status</h3>"
+            . "<table cellpadding=\"6\" cellspacing=\"0\" border=\"1\" style=\"border-collapse: collapse; width: 100%; margin-bottom: 14px; border-color: #dee2e6; font-size: 12px;\">"
             . "<tr style=\"background: #f8f9fa;\">"
-            . "<th align=\"left\">Code</th><th align=\"left\">Project</th><th align=\"left\">Department</th>"
-            . "<th>Health</th><th>Total</th><th>Open</th><th>Running</th><th>Closed</th><th>Overdue</th><th>Done %</th>"
+            . "<th align=\"left\">Code</th><th align=\"left\">Project</th>"
+            . "<th>Health</th><th>Total</th><th>Open</th><th>Running</th><th>Closed</th><th>Overdue</th><th>Done / Pending</th>"
             . "</tr>";
 
         foreach ($data['projectBreakdown'] as $row) {
             /** @var Project $p */
             $p = $row['project'];
             $deptName = $p->department ? $p->department->name : '-';
+            $healthStyle = match ($row['health']) {
+                'Delayed' => 'background:#dc3545;color:#fff;',
+                'At Risk' => 'background:#ffc107;color:#000;',
+                default   => 'background:#198754;color:#fff;',
+            };
+            $pendingPct = $row['pending_pct'] ?? max(0, 100 - $row['pct']);
             $html .= "<tr>"
-                . "<td>" . e($p->code) . "</td>"
-                . "<td>" . e($p->name) . "</td>"
-                . "<td>" . e($deptName) . "</td>"
-                . "<td align=\"center\">" . e($row['health']) . "</td>"
+                . "<td><span style=\"background:#f8f9fa;border:1px solid #ccc;padding:2px 5px;border-radius:3px;\">" . e($p->code) . "</span></td>"
+                . "<td><strong>" . e($p->name) . "</strong><div style=\"font-size:11px;color:#6c757d;\">" . e($deptName) . "</div></td>"
+                . "<td align=\"center\"><span style=\"{$healthStyle}padding:2px 6px;border-radius:3px;font-size:10px;\">" . e($row['health']) . "</span></td>"
                 . "<td align=\"center\">{$row['total']}</td>"
                 . "<td align=\"center\">{$row['open']}</td>"
-                . "<td align=\"center\">{$row['running']}</td>"
-                . "<td align=\"center\">{$row['closed']}</td>"
-                . "<td align=\"center\" style=\"color:#dc3545;\">{$row['overdue']}</td>"
-                . "<td align=\"center\">{$row['pct']}%</td>"
+                . "<td align=\"center\" style=\"color:#0dcaf0;font-weight:bold;\">{$row['running']}</td>"
+                . "<td align=\"center\" style=\"color:#198754;font-weight:bold;\">{$row['closed']}</td>"
+                . "<td align=\"center\" style=\"color:#dc3545;font-weight:bold;\">{$row['overdue']}</td>"
+                . "<td align=\"center\"><strong>{$row['pct']}%</strong> Done<div style=\"font-size:10px;color:#6c757d;\">{$pendingPct}% Pending</div></td>"
                 . "</tr>";
         }
         if ($data['projectBreakdown']->isEmpty()) {
-            $html .= "<tr><td colspan=\"10\" align=\"center\">No matching projects found.</td></tr>";
+            $html .= "<tr><td colspan=\"9\" align=\"center\">No matching projects found.</td></tr>";
         }
         $html .= "</table>";
 
+        // Tasks Assigned to Users
         if ($data['userWorkload']->isNotEmpty()) {
-            $html .= "<h3 style=\"margin-bottom: 6px;\">User Workload Summary</h3>"
-                . "<table cellpadding=\"6\" cellspacing=\"0\" border=\"1\" style=\"border-collapse: collapse; width: 100%; border-color: #dee2e6; font-size: 13px;\">"
+            $html .= "<h3 style=\"margin: 0 0 6px 0; font-size: 14px;\">Tasks Assigned to Users</h3>"
+                . "<table cellpadding=\"6\" cellspacing=\"0\" border=\"1\" style=\"border-collapse: collapse; width: 100%; margin-bottom: 14px; border-color: #dee2e6; font-size: 12px;\">"
                 . "<tr style=\"background: #f8f9fa;\">"
-                . "<th align=\"left\">User</th><th>Assigned</th><th>Open</th><th>Running</th><th>Closed</th><th>Overdue</th>"
+                . "<th align=\"left\">User</th><th>Total</th><th>Open</th><th>Running</th><th>Closed</th><th>Overdue</th>"
                 . "</tr>";
 
             foreach ($data['userWorkload'] as $uRow) {
                 $uName = trim($uRow['user']->first_name . ' ' . $uRow['user']->last_name) ?: $uRow['user']->user_name;
                 $html .= "<tr>"
                     . "<td>" . e($uName) . "</td>"
-                    . "<td align=\"center\">{$uRow['total']}</td>"
+                    . "<td align=\"center\"><strong>{$uRow['total']}</strong></td>"
                     . "<td align=\"center\">{$uRow['open']}</td>"
-                    . "<td align=\"center\">{$uRow['running']}</td>"
-                    . "<td align=\"center\">{$uRow['closed']}</td>"
-                    . "<td align=\"center\" style=\"color:#dc3545;\">{$uRow['overdue']}</td>"
+                    . "<td align=\"center\" style=\"color:#0dcaf0;font-weight:bold;\">{$uRow['running']}</td>"
+                    . "<td align=\"center\" style=\"color:#198754;font-weight:bold;\">{$uRow['closed']}</td>"
+                    . "<td align=\"center\" style=\"color:#dc3545;font-weight:bold;\">{$uRow['overdue']}</td>"
                     . "</tr>";
             }
             $html .= "</table>";
         }
 
-        $html .= "</div>";
+        // Filtered Tasks
+        $html .= "<h3 style=\"margin: 0 0 6px 0; font-size: 14px;\">Tasks (" . $data['tasks']->count() . ")</h3>"
+            . "<table cellpadding=\"6\" cellspacing=\"0\" border=\"1\" style=\"border-collapse: collapse; width: 100%; border-color: #dee2e6; font-size: 12px;\">"
+            . "<tr style=\"background: #f8f9fa;\">"
+            . "<th align=\"left\">Task Code</th><th align=\"left\">Project</th><th align=\"left\">Title</th>"
+            . "<th align=\"left\">Assigned To</th><th>Priority</th><th>Status &amp; %</th><th>Created</th><th>Due Date</th>"
+            . "</tr>";
+
+        foreach ($data['tasks'] as $task) {
+            $tCode = $task->task_code ?: ('T-' . $task->id);
+            $pName = $task->project ? $task->project->name : '-';
+            $assigneeNames = $task->allAssignees()->map(fn ($u) => trim($u->first_name . ' ' . $u->last_name))->implode(', ') ?: 'Unassigned';
+            $overdueTag = $task->isOverdue() ? " <span style=\"background:#dc3545;color:#fff;padding:1px 5px;border-radius:3px;font-size:10px;\">Overdue</span>" : '';
+            $statusLabel = ucwords(str_replace('_', ' ', $task->status));
+            $donePct = (int) $task->progress;
+            $pendPct = $task->pendingPercentage();
+            $createdStr = $task->created_at ? $task->created_at->format('d M Y H:i') : '-';
+            $dueStr = $task->end_date ? $task->end_date->format('d M Y') : '-';
+
+            $html .= "<tr>"
+                . "<td>" . e($tCode) . "</td>"
+                . "<td>" . e($pName) . "</td>"
+                . "<td><strong>" . e($task->title) . "</strong>{$overdueTag}</td>"
+                . "<td>" . e($assigneeNames) . "</td>"
+                . "<td align=\"center\">" . e(ucfirst($task->priority)) . "</td>"
+                . "<td align=\"center\">{$statusLabel}<div>"
+                . "<span style=\"background:#198754;color:#fff;padding:1px 5px;border-radius:3px;font-size:10px;\">{$donePct}% Done</span> "
+                . "<span style=\"background:#ffc107;color:#000;padding:1px 5px;border-radius:3px;font-size:10px;\">{$pendPct}% Pending</span>"
+                . "</div></td>"
+                . "<td align=\"center\">" . e($createdStr) . "</td>"
+                . "<td align=\"center\">" . e($dueStr) . "</td>"
+                . "</tr>";
+        }
+        if ($data['tasks']->isEmpty()) {
+            $html .= "<tr><td colspan=\"8\" align=\"center\">No tasks match the selected filters.</td></tr>";
+        }
+        $html .= "</table></div>";
 
         return $html;
     }
