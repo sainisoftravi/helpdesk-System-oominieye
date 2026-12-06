@@ -28,42 +28,58 @@ class="nav-link active"
 
 <div class="mb-3 d-flex justify-content-between">
     <div>
-        <a href="{{ route('projects.dashboard') }}" class="btn btn-outline-primary btn-sm">&larr; Project Dashboard</a>
+        <a href="{{ url('admin') }}" class="btn btn-outline-secondary btn-sm">&larr; Admin Panel</a>
+        <a href="{{ route('projects.dashboard') }}" class="btn btn-outline-primary btn-sm">Project Dashboard</a>
         <a href="{{ route('projects.index') }}" class="btn btn-outline-secondary btn-sm">All Projects</a>
     </div>
 </div>
 
+@php
+    $isEdit = !empty($editingShift);
+    $selectedDays = $isEdit ? $editingShift->getWorkingDaysArray() : [1, 2, 3, 4, 5];
+    $selectedTz = old('timezone', $isEdit ? $editingShift->timezone : 'Asia/Kolkata');
+@endphp
+
 <div class="card card-light mb-3">
-    <div class="card-header">
-        <h3 class="card-title mb-0"><i class="fa-solid fa-clock"></i> Create Country-Wise Shift &amp; Working Days</h3>
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title mb-0">
+            <i class="fa-solid fa-clock"></i>
+            {{ $isEdit ? 'Edit Work Shift: ' . $editingShift->name : 'Create Country-Wise Shift & Working Days' }}
+        </h3>
+        @if($isEdit)
+        <a href="{{ route('projects.shifts.index') }}" class="btn btn-outline-secondary btn-sm">Cancel Edit</a>
+        @endif
     </div>
-    <form method="POST" action="{{ route('projects.shifts.store') }}">
+    <form method="POST" action="{{ $isEdit ? route('projects.shifts.update', $editingShift->id) : route('projects.shifts.store') }}">
         @csrf
+        @if($isEdit)
+            @method('PATCH')
+        @endif
         <div class="card-body">
             <div class="row g-3">
                 <div class="col-md-3">
                     <label class="form-label">Shift Name <span class="text-danger">*</span></label>
-                    <input type="text" name="name" class="form-control" required placeholder="e.g. India IST Day Shift">
+                    <input type="text" name="name" class="form-control" required value="{{ old('name', $isEdit ? $editingShift->name : '') }}" placeholder="e.g. India IST Day Shift">
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Country <span class="text-danger">*</span></label>
-                    <input type="text" name="country" class="form-control" required placeholder="e.g. India">
+                    <input type="text" name="country" class="form-control" required value="{{ old('country', $isEdit ? $editingShift->country : '') }}" placeholder="e.g. India">
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Timezone <span class="text-danger">*</span></label>
                     <select name="timezone" class="form-select" required>
                         @foreach($timezones as $tz)
-                        <option value="{{ $tz }}" {{ $tz === 'Asia/Kolkata' ? 'selected' : '' }}>{{ $tz }}</option>
+                        <option value="{{ $tz }}" {{ $selectedTz === $tz ? 'selected' : '' }}>{{ $tz }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Shift Start <span class="text-danger">*</span></label>
-                    <input type="time" name="start_time" class="form-control" value="09:30" required>
+                    <input type="time" name="start_time" class="form-control" value="{{ old('start_time', $isEdit ? $editingShift->start_time : '09:30') }}" required>
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Shift End <span class="text-danger">*</span></label>
-                    <input type="time" name="end_time" class="form-control" value="18:30" required>
+                    <input type="time" name="end_time" class="form-control" value="{{ old('end_time', $isEdit ? $editingShift->end_time : '18:30') }}" required>
                 </div>
             </div>
             <div class="mt-3">
@@ -73,14 +89,19 @@ class="nav-link active"
                 @endphp
                 @foreach($days as $num => $label)
                 <div class="form-check form-check-inline">
-                    <input class="form-check-input" type="checkbox" name="working_days[]" value="{{ $num }}" id="day_{{ $num }}" {{ $num <= 5 ? 'checked' : '' }}>
+                    <input class="form-check-input" type="checkbox" name="working_days[]" value="{{ $num }}" id="day_{{ $num }}" {{ in_array($num, $selectedDays, true) ? 'checked' : '' }}>
                     <label class="form-check-label" for="day_{{ $num }}">{{ $label }}</label>
                 </div>
                 @endforeach
             </div>
         </div>
         <div class="card-footer text-end">
+            @if($isEdit)
+            <a href="{{ route('projects.shifts.index') }}" class="btn btn-secondary me-1">Cancel</a>
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Update Work Shift</button>
+            @else
             <button type="submit" class="btn btn-success"><i class="fa-solid fa-plus"></i> Save Work Shift</button>
+            @endif
         </div>
     </form>
 </div>
@@ -114,8 +135,9 @@ class="nav-link active"
                             <td class="text-nowrap">{{ $shift->start_time }} &ndash; {{ $shift->end_time }}</td>
                             <td><small>{{ $shift->workingDaysLabel() }}</small></td>
                             <td class="text-center">{{ $shift->users_count }}</td>
-                            <td>
-                                <form method="POST" action="{{ route('projects.shifts.destroy', $shift->id) }}" onsubmit="return confirm('Delete this shift?');">
+                            <td class="text-nowrap">
+                                <a href="{{ route('projects.shifts.index', ['edit' => $shift->id]) }}" class="btn btn-outline-primary btn-sm">Edit</a>
+                                <form method="POST" action="{{ route('projects.shifts.destroy', $shift->id) }}" class="d-inline" onsubmit="return confirm('Delete this shift?');">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>

@@ -457,6 +457,7 @@ Route::middleware('web')->group(function () {
         Route::delete('projects/triggers/{id}', [Agent\helpdesk\ProjectTriggerController::class, 'destroy'])->whereNumber('id')->name('projects.triggers.destroy');
         Route::get('projects/shifts', [Agent\helpdesk\WorkShiftController::class, 'index'])->name('projects.shifts.index');
         Route::post('projects/shifts', [Agent\helpdesk\WorkShiftController::class, 'store'])->name('projects.shifts.store');
+        Route::patch('projects/shifts/{id}', [Agent\helpdesk\WorkShiftController::class, 'update'])->whereNumber('id')->name('projects.shifts.update');
         Route::post('projects/shifts/assign', [Agent\helpdesk\WorkShiftController::class, 'assignUser'])->name('projects.shifts.assign');
         Route::delete('projects/shifts/{id}', [Agent\helpdesk\WorkShiftController::class, 'destroy'])->whereNumber('id')->name('projects.shifts.destroy');
         Route::get('projects/create', [Agent\helpdesk\ProjectController::class, 'create'])->name('projects.create');

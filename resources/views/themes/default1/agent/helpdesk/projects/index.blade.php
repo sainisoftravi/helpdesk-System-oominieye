@@ -40,9 +40,6 @@ class="nav-link active"
             <a href="{{ route('projects.triggers.index') }}" class="btn btn-outline-dark btn-sm me-1">
                 <i class="fa-solid fa-bolt"></i> Triggers
             </a>
-            <a href="{{ route('projects.shifts.index') }}" class="btn btn-outline-dark btn-sm me-1">
-                <i class="fa-solid fa-clock"></i> Shifts &amp; Hours
-            </a>
             <a href="{{ route('projects.my-tasks') }}" class="btn btn-outline-primary btn-sm me-1">
                 <i class="fa-solid fa-list-check"></i> My Tasks
             </a>
