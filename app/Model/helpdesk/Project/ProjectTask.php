@@ -36,8 +36,6 @@ class ProjectTask extends Model
     ];
 
     protected $casts = [
-        'start_date'               => 'date',
-        'end_date'                 => 'date',
         'duration_days'            => 'integer',
         'duration_hours'           => 'float',
         'progress'                 => 'integer',
@@ -46,6 +44,44 @@ class ProjectTask extends Model
         'comment_reminder_hours'   => 'integer',
         'last_comment_reminder_at' => 'datetime',
     ];
+
+    public function getStartDateAttribute($value): ?Carbon
+    {
+        return $this->parseValidDate($value);
+    }
+
+    public function getEndDateAttribute($value): ?Carbon
+    {
+        return $this->parseValidDate($value);
+    }
+
+    public function setStartDateAttribute($value): void
+    {
+        $parsed = $this->parseValidDate($value);
+        $this->attributes['start_date'] = $parsed ? $parsed->format('Y-m-d') : null;
+    }
+
+    public function setEndDateAttribute($value): void
+    {
+        $parsed = $this->parseValidDate($value);
+        $this->attributes['end_date'] = $parsed ? $parsed->format('Y-m-d') : null;
+    }
+
+    private function parseValidDate($value): ?Carbon
+    {
+        if (empty($value) || $value === '0000-00-00' || str_starts_with((string) $value, '-0001')) {
+            return null;
+        }
+        try {
+            $dt = $value instanceof Carbon ? $value->copy() : Carbon::parse($value);
+            if ($dt->year < 1970) {
+                return null;
+            }
+            return $dt->startOfDay();
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
 
     public function project(): BelongsTo
     {

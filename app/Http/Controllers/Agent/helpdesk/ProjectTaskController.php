@@ -26,7 +26,7 @@ class ProjectTaskController extends Controller
         $project = Project::findOrFail($projectId);
 
         $data = $request->validate([
-            'title'                    => 'required|string|max:255',
+            'title'                    => ($canManageAssignees ? 'required' : 'nullable') . '|string|max:255',
             'description'              => 'nullable|string',
             'assigned_to'              => 'nullable|array',
             'assigned_to.*'            => 'exists:users,id',
@@ -38,7 +38,7 @@ class ProjectTaskController extends Controller
             'duration_days'            => 'nullable|integer|min:1|max:3650',
             'duration_hours'           => 'nullable|numeric|min:0|max:10000',
             'status'                   => 'required|in:todo,in_progress,review,completed',
-            'priority'                 => 'required|in:low,medium,high,urgent',
+            'priority'                 => ($canManageAssignees ? 'required' : 'nullable') . '|in:low,medium,high,urgent',
             'progress'                 => 'nullable|integer|min:0|max:100',
             'comment_reminder_enabled' => 'nullable|boolean',
             'comment_reminder_mode'    => 'nullable|in:before_shift_end,interval_hours',
@@ -62,6 +62,9 @@ class ProjectTaskController extends Controller
         $data['comment_reminder_mode'] = $data['comment_reminder_mode'] ?? 'before_shift_end';
         $data['comment_reminder_minutes'] = $data['comment_reminder_minutes'] ?? 60;
         $data['comment_reminder_hours'] = $data['comment_reminder_hours'] ?? 4;
+
+        $data['start_date'] = !empty($data['start_date']) ? $data['start_date'] : null;
+        $data['end_date'] = !empty($data['end_date']) ? $data['end_date'] : null;
 
         if ($request->filled('duration_input')) {
             $parsed = ProjectTask::parseDurationString($request->input('duration_input'));
@@ -170,7 +173,7 @@ class ProjectTaskController extends Controller
         $canManageAssignees = $this->canManageAssignees($task);
 
         $data = $request->validate([
-            'title'                    => 'required|string|max:255',
+            'title'                    => ($canManageAssignees ? 'required' : 'nullable') . '|string|max:255',
             'description'              => 'nullable|string',
             'assigned_to'              => 'nullable|array',
             'assigned_to.*'            => 'exists:users,id',
@@ -182,7 +185,7 @@ class ProjectTaskController extends Controller
             'duration_days'            => 'nullable|integer|min:1|max:3650',
             'duration_hours'           => 'nullable|numeric|min:0|max:10000',
             'status'                   => 'required|in:todo,in_progress,review,completed',
-            'priority'                 => 'required|in:low,medium,high,urgent',
+            'priority'                 => ($canManageAssignees ? 'required' : 'nullable') . '|in:low,medium,high,urgent',
             'progress'                 => 'nullable|integer|min:0|max:100',
             'comment_reminder_enabled' => 'nullable|boolean',
             'comment_reminder_mode'    => 'nullable|in:before_shift_end,interval_hours',
@@ -199,7 +202,10 @@ class ProjectTaskController extends Controller
             }
         }
 
-        if ($data['status'] === 'in_progress' && empty($data['start_date'])) {
+        $data['start_date'] = !empty($data['start_date']) ? $data['start_date'] : null;
+        $data['end_date'] = !empty($data['end_date']) ? $data['end_date'] : null;
+
+        if ($data['status'] === 'in_progress' && empty($data['start_date']) && $task->start_date === null) {
             $data['start_date'] = Carbon::today()->format('Y-m-d');
         }
 
@@ -218,16 +224,19 @@ class ProjectTaskController extends Controller
                 $data['duration_days'] = ProjectTask::calculateDurationDays($data['start_date'], $data['end_date']);
             }
         } else {
-            unset($data['duration_days'], $data['duration_hours']);
-            if (!empty($data['start_date'])) {
+            unset($data['title'], $data['priority'], $data['description'], $data['duration_days'], $data['duration_hours']);
+            if ($task->start_date !== null) {
+                // Start Date is already set and locked for non-owner Project Members.
+                unset($data['start_date'], $data['end_date']);
+            } elseif (!empty($data['start_date'])) {
                 $calcEnd = ProjectTask::calculateEndDateFromDuration(
                     $data['start_date'],
                     $task->duration_days,
                     $task->duration_hours
                 );
-                if ($calcEnd !== null) {
-                    $data['end_date'] = $calcEnd;
-                }
+                $data['end_date'] = $calcEnd;
+            } else {
+                unset($data['end_date']);
             }
         }
         if ($data['status'] === 'completed') {

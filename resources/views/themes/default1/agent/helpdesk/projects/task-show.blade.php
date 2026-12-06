@@ -52,10 +52,18 @@ class="nav-link active"
                 @csrf
                 @method('PATCH')
                 <div class="card-body">
+                    @php
+                        $isOwnerOrAdmin = !empty($canManageAssignees);
+                        $canEditStartDate = $isOwnerOrAdmin || $task->start_date === null;
+                    @endphp
                     <div class="row">
                         <div class="col-md-12 mb-3">
                             <label class="form-label">Title <span class="text-danger">*</span></label>
+                            @if($isOwnerOrAdmin)
                             <input type="text" name="title" class="form-control" value="{{ old('title', $task->title) }}" required>
+                            @else
+                            <input type="text" class="form-control bg-light" value="{{ $task->title }}" readonly>
+                            @endif
                         </div>
                     </div>
                     <div class="row">
@@ -96,21 +104,29 @@ class="nav-link active"
                         </div>
                         <div class="col-md-4 mb-3">
                             <label class="form-label">Priority</label>
+                            @if($isOwnerOrAdmin)
                             <select name="priority" class="form-control">
                                 <option value="low" {{ $task->priority === 'low' ? 'selected' : '' }}>Low</option>
                                 <option value="medium" {{ $task->priority === 'medium' ? 'selected' : '' }}>Medium</option>
                                 <option value="high" {{ $task->priority === 'high' ? 'selected' : '' }}>High</option>
                                 <option value="urgent" {{ $task->priority === 'urgent' ? 'selected' : '' }}>Urgent</option>
                             </select>
+                            @else
+                            <input type="text" class="form-control bg-light" value="{{ ucfirst($task->priority) }}" readonly>
+                            @endif
                         </div>
                     </div>
                     <div class="row g-2">
                         <div class="col-6 col-md-4 mb-2">
                             <label class="form-label d-flex justify-content-between align-items-center">
                                 <span>Start Date</span>
+                                @if($canEditStartDate)
                                 <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="btn_start_today">Start Today</button>
+                                @else
+                                <small class="text-muted">Locked</small>
+                                @endif
                             </label>
-                            <input type="date" name="start_date" id="edit_task_start" class="form-control" value="{{ old('start_date', $task->start_date ? $task->start_date->format('Y-m-d') : '') }}">
+                            <input type="date" @if($canEditStartDate) name="start_date" @endif id="edit_task_start" class="form-control {{ !$canEditStartDate ? 'bg-light' : '' }}" value="{{ old('start_date', $task->start_date ? $task->start_date->format('Y-m-d') : '') }}" {{ !$canEditStartDate ? 'readonly' : '' }}>
                         </div>
                         <div class="col-6 col-md-3 mb-2">
                             <label class="form-label">End Date</label>
@@ -193,7 +209,11 @@ class="nav-link active"
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Description</label>
+                        @if($isOwnerOrAdmin)
                         <textarea name="description" rows="4" class="form-control project-rich-editor">{{ old('description', $task->description) }}</textarea>
+                        @else
+                        <div class="border rounded p-3 bg-light">{!! $task->description ?: '<span class="text-muted">No description.</span>' !!}</div>
+                        @endif
                     </div>
                     <p class="text-muted small mb-0">
                         <strong>Created By:</strong>
