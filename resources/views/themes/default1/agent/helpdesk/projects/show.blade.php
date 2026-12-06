@@ -205,7 +205,7 @@ class="nav-link active"
 </div>
 @endif
 
-<div class="card card-light">
+<div class="card card-light {{ ($canCreateTask && $errors->any()) ? 'd-none' : '' }}" id="project-tasks-card">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div class="d-flex flex-wrap align-items-center gap-2">
             <h3 class="card-title mb-0">Project Tasks ({{ $tasks->count() }})</h3>
@@ -225,14 +225,14 @@ class="nav-link active"
         </div>
         <form method="GET" action="{{ route('projects.show', $project->id) }}" class="d-flex flex-wrap gap-2">
             <input type="hidden" name="view" value="{{ $viewMode }}">
-            <select name="task_status" class="form-select form-select-sm" onchange="this.form.submit()">
+            <select name="task_status" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
                 <option value="">All Statuses</option>
                 <option value="todo" {{ request('task_status') === 'todo' ? 'selected' : '' }}>To Do</option>
                 <option value="in_progress" {{ request('task_status') === 'in_progress' ? 'selected' : '' }}>In Progress</option>
                 <option value="review" {{ request('task_status') === 'review' ? 'selected' : '' }}>In Review</option>
                 <option value="completed" {{ request('task_status') === 'completed' ? 'selected' : '' }}>Completed</option>
             </select>
-            <select name="assigned_to" class="form-select form-select-sm" onchange="this.form.submit()">
+            <select name="assigned_to" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
                 <option value="">All Assignees</option>
                 @foreach($agents as $agent)
                 <option value="{{ $agent->id }}" {{ (string) request('assigned_to') === (string) $agent->id ? 'selected' : '' }}>
@@ -484,12 +484,14 @@ window.addEventListener('load', function () {
     initProjectSelect2();
 
     var panel = document.getElementById('create-task-panel');
+    var tasksCard = document.getElementById('project-tasks-card');
     var openBtn = document.getElementById('open-create-task');
     var closeBtn = document.getElementById('close-create-task');
 
     if (openBtn && panel) {
         openBtn.addEventListener('click', function () {
             panel.classList.remove('d-none');
+            if (tasksCard) tasksCard.classList.add('d-none');
             initProjectSelect2();
             panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
@@ -497,6 +499,7 @@ window.addEventListener('load', function () {
     if (closeBtn && panel) {
         closeBtn.addEventListener('click', function () {
             panel.classList.add('d-none');
+            if (tasksCard) tasksCard.classList.remove('d-none');
         });
     }
 
