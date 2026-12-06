@@ -32,8 +32,8 @@ class="nav-link active"
 </div>
 @endif
 
-<div class="mb-3 d-flex justify-content-between">
-    <div>
+<div class="mb-3 d-flex flex-wrap justify-content-between gap-2">
+    <div class="d-flex flex-wrap gap-2">
         <a href="{{ route('projects.dashboard') }}" class="btn btn-outline-primary btn-sm">&larr; Project Dashboard</a>
         <a href="{{ route('projects.index') }}" class="btn btn-outline-secondary btn-sm">All Projects</a>
     </div>

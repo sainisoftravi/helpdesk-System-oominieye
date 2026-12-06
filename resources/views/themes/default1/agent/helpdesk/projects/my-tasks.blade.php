@@ -17,7 +17,7 @@ class="nav-link active"
 @endif
 
 <div class="card card-light mb-3">
-    <div class="card-header d-flex justify-content-between align-items-center">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h3 class="card-title mb-0"><i class="fa-solid fa-bell"></i> Recent Task Alerts</h3>
         <form method="POST" action="{{ route('projects.notifications.read') }}">
             @csrf
@@ -44,7 +44,7 @@ class="nav-link active"
 </div>
 
 <div class="card card-light">
-    <div class="card-header d-flex justify-content-between align-items-center">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h3 class="card-title mb-0">Tasks Assigned to Me ({{ $tasks->count() }})</h3>
         <a href="{{ route('projects.index') }}" class="btn btn-primary btn-sm">All Projects</a>
     </div>

@@ -79,9 +79,9 @@ class="nav-link active"
 
 <div id="create-task-panel" class="{{ $errors->any() ? '' : 'd-none' }}">
 <div class="card card-light mb-3">
-    <div class="card-header d-flex justify-content-between align-items-center">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h3 class="card-title mb-0"><i class="fa-solid fa-plus"></i> Create Task</h3>
-        <div class="d-flex gap-3 align-items-center">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
             <span class="text-muted">Created : <strong>{{ now()->format('d M Y H:i') }}</strong></span>
             <span>Task Code : <strong>{{ $nextTaskCode }}</strong></span>
             <button type="button" class="btn btn-outline-secondary btn-sm" id="close-create-task">Cancel</button>
@@ -90,12 +90,12 @@ class="nav-link active"
     <form method="POST" action="{{ route('projects.tasks.store', $project->id) }}">
         @csrf
         <div class="card-body">
-            <div class="row">
-                <div class="col-md-4 mb-3">
+            <div class="row g-2">
+                <div class="col-12 col-lg-4 mb-2">
                     <label class="form-label">Task Title <span class="text-danger">*</span></label>
                     <input type="text" name="title" class="form-control" value="{{ old('title') }}" required placeholder="e.g. Setup firewall rules">
                 </div>
-                <div class="col-md-3 mb-3">
+                <div class="col-12 col-md-6 col-lg-4 mb-2">
                     <label class="form-label">Assign To @if($project->department) <small class="text-muted">({{ $project->department->name }})</small> @endif</label>
                     @php $oldAssignees = collect(old('assigned_to', []))->map(fn ($v) => (int) $v)->all(); @endphp
                     <select name="assigned_to[]" class="form-control project-multi-select" multiple>
@@ -106,7 +106,7 @@ class="nav-link active"
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-3 mb-3">
+                <div class="col-12 col-md-6 col-lg-4 mb-2">
                     <label class="form-label">Task Owner(s)</label>
                     @php $oldOwners = collect(old('owner_ids', $project->getOwnerIds()))->map(fn ($v) => (int) $v)->all(); @endphp
                     <select name="owner_ids[]" class="form-control project-multi-select" multiple>
@@ -117,7 +117,9 @@ class="nav-link active"
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-1 mb-3">
+            </div>
+            <div class="row g-2">
+                <div class="col-6 col-md-4 col-lg-2 mb-2">
                     <label class="form-label">Priority</label>
                     <select name="priority" class="form-control">
                         <option value="low">Low</option>
@@ -126,7 +128,7 @@ class="nav-link active"
                         <option value="urgent">Urgent</option>
                     </select>
                 </div>
-                <div class="col-md-1 mb-3">
+                <div class="col-6 col-md-4 col-lg-2 mb-2">
                     <label class="form-label">Status</label>
                     <select name="status" class="form-control">
                         <option value="todo" selected>To Do</option>
@@ -135,25 +137,23 @@ class="nav-link active"
                         <option value="completed">Completed</option>
                     </select>
                 </div>
-            </div>
-            <div class="row">
-                <div class="col-md-3 mb-3">
+                <div class="col-6 col-md-4 col-lg-2 mb-2">
                     <label class="form-label">Start Date</label>
                     <input type="date" name="start_date" id="new_task_start" class="form-control" value="{{ old('start_date') }}">
                 </div>
-                <div class="col-md-3 mb-3">
+                <div class="col-6 col-md-4 col-lg-2 mb-2">
                     <label class="form-label">End Date</label>
                     <input type="date" name="end_date" id="new_task_end" class="form-control" value="{{ old('end_date') }}">
                 </div>
-                <div class="col-md-3 mb-3">
-                    <label class="form-label">Duration (Days)</label>
-                    <input type="number" name="duration_days" id="new_task_days" min="1" class="form-control" value="{{ old('duration_days') }}" placeholder="Auto-calculated">
+                <div class="col-4 col-md-4 col-lg-1 mb-2">
+                    <label class="form-label">Days</label>
+                    <input type="number" name="duration_days" id="new_task_days" min="1" class="form-control" value="{{ old('duration_days') }}" placeholder="Auto">
                 </div>
-                <div class="col-md-3 mb-3">
-                    <label class="form-label">Estimated Hours</label>
+                <div class="col-4 col-md-4 col-lg-1 mb-2">
+                    <label class="form-label">Hours</label>
                     <input type="number" step="0.5" min="0" name="duration_hours" class="form-control" value="{{ old('duration_hours') }}" placeholder="e.g. 8">
                 </div>
-                <div class="col-md-2 mb-3">
+                <div class="col-4 col-md-4 col-lg-2 mb-2">
                     <label class="form-label">Completion (%)</label>
                     <input type="number" min="0" max="100" name="progress" class="form-control" value="{{ old('progress', 0) }}">
                 </div>
@@ -200,7 +200,7 @@ class="nav-link active"
                 <i class="fa-solid fa-plus"></i> Create Task
             </button>
         </div>
-        <form method="GET" action="{{ route('projects.show', $project->id) }}" class="d-flex gap-2">
+        <form method="GET" action="{{ route('projects.show', $project->id) }}" class="d-flex flex-wrap gap-2">
             <select name="task_status" class="form-select form-select-sm" onchange="this.form.submit()">
                 <option value="">All Statuses</option>
                 <option value="todo" {{ request('task_status') === 'todo' ? 'selected' : '' }}>To Do</option>

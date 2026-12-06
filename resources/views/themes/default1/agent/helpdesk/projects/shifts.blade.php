@@ -26,8 +26,8 @@ class="nav-link active"
 </div>
 @endif
 
-<div class="mb-3 d-flex justify-content-between">
-    <div>
+<div class="mb-3 d-flex flex-wrap justify-content-between gap-2">
+    <div class="d-flex flex-wrap gap-2">
         <a href="{{ url('admin') }}" class="btn btn-outline-secondary btn-sm">&larr; Admin Panel</a>
         <a href="{{ route('projects.dashboard') }}" class="btn btn-outline-primary btn-sm">Project Dashboard</a>
         <a href="{{ route('projects.index') }}" class="btn btn-outline-secondary btn-sm">All Projects</a>
@@ -41,7 +41,7 @@ class="nav-link active"
 @endphp
 
 <div class="card card-light mb-3">
-    <div class="card-header d-flex justify-content-between align-items-center">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h3 class="card-title mb-0">
             <i class="fa-solid fa-clock"></i>
             {{ $isEdit ? 'Edit Work Shift: ' . $editingShift->name : 'Create Country-Wise Shift & Working Days' }}

@@ -23,17 +23,17 @@ class="nav-link active"
 @endif
 
 <div class="card card-light">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <div class="d-flex align-items-center gap-2">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
             <h3 class="card-title mb-0">All Projects</h3>
-            <div class="btn-group btn-group-sm ms-3">
+            <div class="btn-group btn-group-sm ms-md-3">
                 <a href="{{ route('projects.index') }}" class="btn {{ !$statusFilter ? 'btn-primary' : 'btn-outline-secondary' }}">All</a>
                 <a href="{{ route('projects.index', ['status' => 'active']) }}" class="btn {{ $statusFilter === 'active' ? 'btn-primary' : 'btn-outline-secondary' }}">Active</a>
                 <a href="{{ route('projects.index', ['status' => 'on_hold']) }}" class="btn {{ $statusFilter === 'on_hold' ? 'btn-primary' : 'btn-outline-secondary' }}">On Hold</a>
                 <a href="{{ route('projects.index', ['status' => 'completed']) }}" class="btn {{ $statusFilter === 'completed' ? 'btn-primary' : 'btn-outline-secondary' }}">Completed</a>
             </div>
         </div>
-        <div>
+        <div class="d-flex flex-wrap gap-1">
             <a href="{{ route('projects.dashboard') }}" class="btn btn-info text-white btn-sm me-1">
                 <i class="fa-solid fa-chart-pie"></i> Dashboard &amp; Reports
             </a>

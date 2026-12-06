@@ -51,7 +51,7 @@ class="nav-link active"
                     <option value="owners_and_assignees">Owners &amp; Assignees</option>
                     <option value="admins">All Admins</option>
                 </select>
-                <input type="text" name="custom_emails" class="form-control form-control-sm" style="width: 190px;" placeholder="Extra emails (comma sep.)">
+                <input type="text" name="custom_emails" class="form-control form-control-sm" style="min-width: 150px; max-width: 220px;" placeholder="Extra emails (comma sep.)">
                 <button type="submit" class="btn btn-primary btn-sm">
                     <i class="fa-solid fa-paper-plane"></i> Send Report Now
                 </button>

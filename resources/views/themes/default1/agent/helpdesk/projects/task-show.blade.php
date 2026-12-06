@@ -38,12 +38,12 @@ class="nav-link active"
     </a>
 </div>
 
-<div class="row">
-    <div class="col-md-7">
+<div class="row g-3">
+    <div class="col-12 col-lg-7">
         <div class="card card-light mb-3">
-            <div class="card-header d-flex justify-content-between align-items-center">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h3 class="card-title mb-0">Task Details</h3>
-                <div class="d-flex gap-3 align-items-center">
+                <div class="d-flex flex-wrap gap-3 align-items-center">
                     <span class="text-muted">Created : <strong>{{ $task->created_at ? $task->created_at->format('d M Y H:i') : '-' }}</strong></span>
                     <span>Task Code : <strong>{{ $task->task_code ?: ('T-' . $task->id) }}</strong></span>
                 </div>
@@ -104,24 +104,24 @@ class="nav-link active"
                             </select>
                         </div>
                     </div>
-                    <div class="row">
-                        <div class="col-md-3 mb-3">
+                    <div class="row g-2">
+                        <div class="col-6 col-md-3 mb-2">
                             <label class="form-label">Start Date</label>
                             <input type="date" name="start_date" id="edit_task_start" class="form-control" value="{{ old('start_date', $task->start_date ? $task->start_date->format('Y-m-d') : '') }}">
                         </div>
-                        <div class="col-md-3 mb-3">
+                        <div class="col-6 col-md-3 mb-2">
                             <label class="form-label">End Date</label>
                             <input type="date" name="end_date" id="edit_task_end" class="form-control" value="{{ old('end_date', $task->end_date ? $task->end_date->format('Y-m-d') : '') }}">
                         </div>
-                        <div class="col-md-2 mb-3">
+                        <div class="col-4 col-md-2 mb-2">
                             <label class="form-label">Days</label>
                             <input type="number" name="duration_days" id="edit_task_days" min="1" class="form-control" value="{{ old('duration_days', $task->duration_days) }}">
                         </div>
-                        <div class="col-md-2 mb-3">
+                        <div class="col-4 col-md-2 mb-2">
                             <label class="form-label">Hours</label>
                             <input type="number" step="0.5" min="0" name="duration_hours" class="form-control" value="{{ old('duration_hours', $task->duration_hours) }}">
                         </div>
-                        <div class="col-md-2 mb-3">
+                        <div class="col-4 col-md-2 mb-2">
                             <label class="form-label">Completion (%)</label>
                             <input type="number" name="progress" min="0" max="100" class="form-control" value="{{ old('progress', (int) $task->progress) }}">
                         </div>
@@ -203,7 +203,7 @@ class="nav-link active"
                         <strong>Created:</strong> {{ $task->created_at->format('d M Y H:i') }}
                     </p>
                 </div>
-                <div class="card-footer d-flex justify-content-between">
+                <div class="card-footer d-flex flex-wrap justify-content-between gap-2">
                     <button type="submit" class="btn btn-primary">Save Task</button>
                     @if($task->isOwner((int) Auth::id()))
                     <button type="submit" form="delete-task-form" class="btn btn-outline-danger">Delete Task</button>
@@ -219,7 +219,7 @@ class="nav-link active"
         </div>
     </div>
 
-    <div class="col-md-5">
+    <div class="col-12 col-lg-5">
         <div class="card card-light">
             <div class="card-header">
                 <h3 class="card-title"><i class="fa-regular fa-comments"></i> Task Comments ({{ $task->comments->count() }})</h3>

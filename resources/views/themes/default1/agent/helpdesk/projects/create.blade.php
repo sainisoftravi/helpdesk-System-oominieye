@@ -21,9 +21,9 @@ class="nav-link active"
 @endif
 
 <div class="card card-light">
-    <div class="card-header d-flex justify-content-between align-items-center">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h3 class="card-title mb-0">New Project Details</h3>
-        <div class="d-flex gap-3">
+        <div class="d-flex flex-wrap gap-3">
             <span class="text-muted">Created : <strong>{{ now()->format('d M Y H:i') }}</strong></span>
             <span>Project Code : <strong>{{ $nextCode }}</strong></span>
         </div>
