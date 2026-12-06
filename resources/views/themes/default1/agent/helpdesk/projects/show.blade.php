@@ -77,6 +77,11 @@ class="nav-link active"
     </div>
 </div>
 
+@php
+    $canCreateTask = $project->canUserCreateTask(Auth::user());
+    $canAssignOthers = Auth::user()?->isProjectAdmin() || $project->isOwner((int) Auth::id());
+@endphp
+@if($canCreateTask)
 <div id="create-task-panel" class="{{ $errors->any() ? '' : 'd-none' }}">
 <div class="card card-light mb-3">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -95,6 +100,7 @@ class="nav-link active"
                     <label class="form-label">Task Title <span class="text-danger">*</span></label>
                     <input type="text" name="title" class="form-control" value="{{ old('title') }}" required placeholder="e.g. Setup firewall rules">
                 </div>
+                @if($canAssignOthers)
                 <div class="col-12 col-md-6 col-lg-4 mb-2">
                     <label class="form-label">Assign To @if($project->department) <small class="text-muted">({{ $project->department->name }})</small> @endif</label>
                     @php $oldAssignees = collect(old('assigned_to', []))->map(fn ($v) => (int) $v)->all(); @endphp
@@ -117,6 +123,12 @@ class="nav-link active"
                         @endforeach
                     </select>
                 </div>
+                @else
+                <div class="col-12 col-md-6 col-lg-4 mb-2">
+                    <label class="form-label">Assign To</label>
+                    <input type="text" class="form-control bg-light" value="{{ trim(Auth::user()->first_name . ' ' . Auth::user()->last_name) }}" readonly>
+                </div>
+                @endif
             </div>
             <div class="row g-2">
                 <div class="col-6 col-md-4 col-lg-2 mb-2">
@@ -187,14 +199,17 @@ class="nav-link active"
     </form>
 </div>
 </div>
+@endif
 
 <div class="card card-light">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div class="d-flex align-items-center gap-2">
             <h3 class="card-title mb-0">Project Tasks ({{ $tasks->count() }})</h3>
+            @if($canCreateTask)
             <button type="button" class="btn btn-success btn-sm" id="open-create-task">
                 <i class="fa-solid fa-plus"></i> Create Task
             </button>
+            @endif
         </div>
         <form method="GET" action="{{ route('projects.show', $project->id) }}" class="d-flex flex-wrap gap-2">
             <select name="task_status" class="form-select form-select-sm" onchange="this.form.submit()">

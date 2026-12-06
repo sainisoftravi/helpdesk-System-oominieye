@@ -80,6 +80,17 @@ class="nav-link active"
                 </div>
             </div>
             <div class="mb-3">
+                <label class="form-label">Users Allowed to Create Tasks <small class="text-muted">(Project Admins &amp; Owners can always create)</small></label>
+                @php $selectedCreators = collect(old('task_creator_ids', $project->getTaskCreatorIds()))->map(fn ($v) => (int) $v)->all(); @endphp
+                <select name="task_creator_ids[]" class="form-control project-multi-select" multiple>
+                    @foreach($agents as $agent)
+                    <option value="{{ $agent->id }}" {{ in_array((int) $agent->id, $selectedCreators, true) ? 'selected' : '' }}>
+                        {{ trim($agent->first_name . ' ' . $agent->last_name) }}
+                    </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="mb-3">
                 <label class="form-label">Description</label>
                 <textarea name="description" rows="4" class="form-control project-rich-editor">{{ old('description', $project->description) }}</textarea>
             </div>

@@ -238,13 +238,20 @@ class="nav-link active"
                 <div class="mb-3 {{ $errors->has('role') ? 'has-error' : '' }}">
 
                     {!! html()->label(Lang::get('lang.role'), 'role') !!}
-
+                    @php
+                        $currentRoleVal = old('role', $user->isSuperAdmin() ? 'super_admin' : $user->role);
+                    @endphp
                     <div class="row">
-                        <div class="col-sm-3">
-                            {!! html()->radio('role', true, 'admin') !!} {{Lang::get('lang.admin')}}
+                        @if(Auth::user()?->isSuperAdmin())
+                        <div class="col-sm-4">
+                            <input type="radio" name="role" value="super_admin" {{ $currentRoleVal === 'super_admin' ? 'checked' : '' }}> Super Admin
                         </div>
-                        <div class="col-sm-3">
-                            {!! html()->radio('role', null, 'agent') !!} {{Lang::get('lang.agent')}}
+                        @endif
+                        <div class="col-sm-4">
+                            <input type="radio" name="role" value="admin" {{ $currentRoleVal === 'admin' ? 'checked' : '' }}> {{Lang::get('lang.admin')}}
+                        </div>
+                        <div class="col-sm-4">
+                            <input type="radio" name="role" value="agent" {{ $currentRoleVal === 'agent' ? 'checked' : '' }}> {{Lang::get('lang.agent')}}
                         </div>
                     </div>
                 </div>
@@ -272,6 +279,20 @@ class="nav-link active"
                         </div>
                     </div>
                 </div>
+                @if(Auth::user()?->isSuperAdmin() || $user->role === 'agent' || (int) $user->id === (int) Auth::id())
+                <!-- Change Password -->
+                <div class="mb-3 border rounded p-2 bg-light">
+                    <label class="fw-bold mb-1">Change Password <small class="text-muted fw-normal">(leave blank to keep current)</small></label>
+                    <div class="row g-2">
+                        <div class="col-sm-6">
+                            <input type="password" name="new_password" class="form-control form-control-sm" placeholder="New password (min 6 chars)" autocomplete="new-password">
+                        </div>
+                        <div class="col-sm-6">
+                            <input type="password" name="new_password_confirmation" class="form-control form-control-sm" placeholder="Confirm new password" autocomplete="new-password">
+                        </div>
+                    </div>
+                </div>
+                @endif
             </div>
 
             <div class="col-sm-4">

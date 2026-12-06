@@ -46,6 +46,24 @@ class Project extends Model
             ->withTimestamps();
     }
 
+    public function taskCreators(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'project_task_creators', 'project_id', 'user_id')
+            ->withTimestamps();
+    }
+
+    public function getTaskCreatorIds(): array
+    {
+        return $this->taskCreators->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    public function canUserCreateTask(User $user): bool
+    {
+        return $user->isProjectAdmin()
+            || $this->isOwner((int) $user->id)
+            || in_array((int) $user->id, $this->getTaskCreatorIds(), true);
+    }
+
     public function getOwnerIds(): array
     {
         $ids = $this->owners->pluck('id')->map(fn ($id) => (int) $id)->all();
@@ -81,6 +99,7 @@ class Project extends Model
         return $query->where(function ($q) use ($uid) {
             $q->where('owner_id', $uid)
               ->orWhereHas('owners', fn ($oq) => $oq->where('users.id', $uid))
+              ->orWhereHas('taskCreators', fn ($tcq) => $tcq->where('users.id', $uid))
               ->orWhereHas('tasks', function ($tq) use ($uid) {
                   $tq->where('assigned_to', $uid)
                      ->orWhere('created_by', $uid)
@@ -92,7 +111,7 @@ class Project extends Model
 
     public function isVisibleToUser(User $user): bool
     {
-        if ($user->isProjectAdmin() || $this->isOwner((int) $user->id)) {
+        if ($user->isProjectAdmin() || $this->isOwner((int) $user->id) || in_array((int) $user->id, $this->getTaskCreatorIds(), true)) {
             return true;
         }
 

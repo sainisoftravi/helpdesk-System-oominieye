@@ -40,6 +40,7 @@ class AgentUpdate extends Request
             'agent_time_zone'    => 'required',
             'team'               => 'required',
             'mobile'             => 'unique:users,mobile,'.$this->segment(2),
+            'new_password'       => 'nullable|string|min:6|confirmed',
         ];
     }
 }

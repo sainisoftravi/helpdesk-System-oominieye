@@ -31,7 +31,12 @@ class User extends Model implements AuthenticatableContract, CanResetPasswordCon
     protected $fillable = ['user_name', 'email', 'password', 'active', 'first_name', 'last_name', 'ban', 'ext', 'mobile', 'profile_pic',
         'phone_number', 'company', 'agent_sign', 'account_type', 'account_status',
         'assign_group', 'primary_dpt', 'agent_tzone', 'work_shift_id', 'daylight_save', 'limit_access',
-        'directory_listing', 'vacation_mode', 'role', 'project_role', 'internal_note', 'country_code', 'not_accept_ticket', 'is_delete', 'gender', ];
+        'directory_listing', 'vacation_mode', 'role', 'is_super_admin', 'project_role', 'internal_note', 'country_code', 'not_accept_ticket', 'is_delete', 'gender', ];
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === 'admin' && (bool) $this->is_super_admin;
+    }
 
     public function isProjectAdmin(): bool
     {

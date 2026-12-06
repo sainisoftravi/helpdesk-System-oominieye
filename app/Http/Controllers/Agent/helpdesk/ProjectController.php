@@ -37,6 +37,11 @@ class ProjectController extends Controller
 
     public function create()
     {
+        if (!Auth::user()?->isProjectAdmin()) {
+            return redirect()->route('projects.index')
+                ->with('error', 'Only Project Admins can create new projects.');
+        }
+
         $agents = User::whereIn('role', ['admin', 'agent'])
             ->where('active', 1)
             ->orderBy('first_name')
@@ -49,16 +54,23 @@ class ProjectController extends Controller
 
     public function store(Request $request)
     {
+        if (!Auth::user()?->isProjectAdmin()) {
+            return redirect()->route('projects.index')
+                ->with('error', 'Only Project Admins can create new projects.');
+        }
+
         $data = $request->validate([
-            'name'          => 'required|string|max:255',
-            'description'   => 'nullable|string',
-            'status'        => 'required|in:active,on_hold,completed,archived',
-            'owner_id'      => 'nullable|exists:users,id',
-            'owner_ids'     => 'nullable|array',
-            'owner_ids.*'   => 'exists:users,id',
-            'department_id' => 'nullable|exists:department,id',
-            'start_date'    => 'nullable|date',
-            'end_date'      => 'nullable|date|after_or_equal:start_date',
+            'name'               => 'required|string|max:255',
+            'description'        => 'nullable|string',
+            'status'             => 'required|in:active,on_hold,completed,archived',
+            'owner_id'           => 'nullable|exists:users,id',
+            'owner_ids'          => 'nullable|array',
+            'owner_ids.*'        => 'exists:users,id',
+            'task_creator_ids'   => 'nullable|array',
+            'task_creator_ids.*' => 'exists:users,id',
+            'department_id'      => 'nullable|exists:department,id',
+            'start_date'         => 'nullable|date',
+            'end_date'           => 'nullable|date|after_or_equal:start_date',
         ]);
 
         $ownerIds = collect($request->input('owner_ids', []))
@@ -77,6 +89,9 @@ class ProjectController extends Controller
 
         $project = Project::create($data);
         $project->owners()->sync($ownerIds);
+        $taskCreatorIds = collect($request->input('task_creator_ids', []))
+            ->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
+        $project->taskCreators()->sync($taskCreatorIds);
         $this->notifyProjectCreated($project);
 
         return redirect()->route('projects.show', $project->id)
@@ -96,7 +111,7 @@ class ProjectController extends Controller
 
     public function show(Request $request, int $id)
     {
-        $project = Project::with(['owner', 'owners', 'department'])->findOrFail($id);
+        $project = Project::with(['owner', 'owners', 'taskCreators', 'department'])->findOrFail($id);
         $currentUser = Auth::user();
         if (!$project->isVisibleToUser($currentUser)) {
             return redirect()->route('projects.index')
@@ -143,7 +158,7 @@ class ProjectController extends Controller
 
     public function edit(int $id)
     {
-        $project = Project::with('owners')->findOrFail($id);
+        $project = Project::with(['owners', 'taskCreators'])->findOrFail($id);
         $agents = User::whereIn('role', ['admin', 'agent'])
             ->where('active', 1)
             ->orderBy('first_name')
@@ -159,15 +174,17 @@ class ProjectController extends Controller
         $previousStatus = $project->status;
 
         $data = $request->validate([
-            'name'          => 'required|string|max:255',
-            'description'   => 'nullable|string',
-            'status'        => 'required|in:active,on_hold,completed,archived',
-            'owner_id'      => 'nullable|exists:users,id',
-            'owner_ids'     => 'nullable|array',
-            'owner_ids.*'   => 'exists:users,id',
-            'department_id' => 'nullable|exists:department,id',
-            'start_date'    => 'nullable|date',
-            'end_date'      => 'nullable|date|after_or_equal:start_date',
+            'name'               => 'required|string|max:255',
+            'description'        => 'nullable|string',
+            'status'             => 'required|in:active,on_hold,completed,archived',
+            'owner_id'           => 'nullable|exists:users,id',
+            'owner_ids'          => 'nullable|array',
+            'owner_ids.*'        => 'exists:users,id',
+            'task_creator_ids'   => 'nullable|array',
+            'task_creator_ids.*' => 'exists:users,id',
+            'department_id'      => 'nullable|exists:department,id',
+            'start_date'         => 'nullable|date',
+            'end_date'           => 'nullable|date|after_or_equal:start_date',
         ]);
 
         $ownerIds = collect($request->input('owner_ids', []))
@@ -184,6 +201,9 @@ class ProjectController extends Controller
 
         $project->update($data);
         $project->owners()->sync($ownerIds);
+        $taskCreatorIds = collect($request->input('task_creator_ids', []))
+            ->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
+        $project->taskCreators()->sync($taskCreatorIds);
 
         if ($previousStatus !== $project->status) {
             $this->notifyProjectStatusChanged($project, $previousStatus);

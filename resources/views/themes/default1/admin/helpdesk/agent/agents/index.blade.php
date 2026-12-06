@@ -114,13 +114,15 @@ class="nav-link active"
                     @endif
                 </td>
                 <?php
-                if ($use->role == 'admin') {
-                    echo '<td><button class="btn btn-success btn-xs">' . Lang::get('lang.admin') . '</button></td>';
+                if ($use->isSuperAdmin()) {
+                    echo '<td class="text-nowrap"><span class="badge bg-danger">Super Admin</span></td>';
+                } elseif ($use->role == 'admin') {
+                    echo '<td class="text-nowrap"><button class="btn btn-success btn-xs">' . Lang::get('lang.admin') . '</button></td>';
                 } elseif ($use->role == 'agent') {
-                    echo '<td><button class="btn btn-primary btn-xs">' . Lang::get('lang.agent') . '</button></td>';
+                    echo '<td class="text-nowrap"><button class="btn btn-primary btn-xs">' . Lang::get('lang.agent') . '</button></td>';
                 }
                 ?>
-                <td>
+                <td class="text-nowrap">
                     @if(($use->project_role ?? 'project_member') === 'project_admin')
                         <span class="badge bg-info text-dark">Project Admin</span>
                     @else
@@ -156,11 +158,16 @@ class="nav-link active"
                 </td>
                 <td class="text-nowrap">{{ UTC::usertimezone($use->created_at) }}</td>
                 {{-- <td>{{$use->Lastlogin_at}}</td> --}}
-                <td>
+                <td class="text-nowrap">
+                    @php
+                        $canDeleteAgent = (int) $use->id !== (int) Auth::id()
+                            && ($use->role === 'agent' || Auth::user()?->isSuperAdmin());
+                    @endphp
                     {!! html()->form('DELETE', route('agents.destroy', [$use->id]))->open() !!}
                     <a href="{{route('agents.edit', $use->id)}}" class="btn btn-primary btn-xs"><i class="fa-solid fa-pen-to-square"> </i> {!! Lang::get('lang.edit') !!} </a>
-                    <!-- To pop up a confirm Message -->
-                    {{-- {!! html()->button(' <i class="fa-solid fa-trash"> </i> '  . Lang::get('lang.delete'))->class('btn btn-danger btn-xs')->attributes(['type' => 'submit', 'onclick' => 'return confirm("Are you sure?")']) !!} --}}
+                    @if($canDeleteAgent)
+                    {!! html()->button(' <i class="fa-solid fa-trash"> </i> ' . Lang::get('lang.delete'))->class('btn btn-danger btn-xs')->attributes(['type' => 'submit', 'onclick' => 'return confirm("Permanently delete this agent? This cannot be undone.")']) !!}
+                    @endif
                     {!! html()->closeModelForm() !!}
                 </td>
             </tr>

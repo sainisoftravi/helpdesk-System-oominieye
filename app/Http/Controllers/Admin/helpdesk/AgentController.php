@@ -17,6 +17,7 @@ use App\Model\helpdesk\Project\WorkShift;
 use App\Model\helpdesk\Utility\CountryCode;
 use App\Model\helpdesk\Utility\Timezones;
 use App\User;
+use Illuminate\Support\Facades\Auth;
 // classes
 use DB;
 use Exception;
@@ -133,6 +134,14 @@ class AgentController extends Controller
         $user->agent_tzone = $request->agent_time_zone;
         $user->work_shift_id = $request->input('work_shift_id') ?: null;
         $user->project_role = $request->input('project_role') === 'project_admin' ? 'project_admin' : 'project_member';
+        $reqRole = $request->input('role');
+        if ($reqRole === 'super_admin' && Auth::user()?->isSuperAdmin()) {
+            $user->role = 'admin';
+            $user->is_super_admin = true;
+        } else {
+            $user->role = $reqRole === 'admin' ? 'admin' : 'agent';
+            $user->is_super_admin = false;
+        }
         // generate password and has immediately to store
         $password = $this->generateRandomString();
         $user->password = Hash::make($password);
@@ -247,12 +256,41 @@ class AgentController extends Controller
                 $user->country_code = $request->input('country_code');
             }
             $user->mobile = ($request->input('mobile') == '') ? null : $request->input('mobile');
-            $user->fill($request->except('daylight_save', 'limit_access', 'directory_listing', 'vocation_mode', 'assign_team', 'mobile'));
+            $user->fill($request->except('daylight_save', 'limit_access', 'directory_listing', 'vocation_mode', 'assign_team', 'mobile', 'role', 'new_password', 'new_password_confirmation'));
             $user->assign_group = $request->group;
             $user->primary_dpt = $request->primary_department;
             $user->agent_tzone = $request->agent_time_zone;
             $user->work_shift_id = $request->input('work_shift_id') ?: null;
-        $user->project_role = $request->input('project_role') === 'project_admin' ? 'project_admin' : 'project_member';
+            $user->project_role = $request->input('project_role') === 'project_admin' ? 'project_admin' : 'project_member';
+
+            $actor = Auth::user();
+            $reqRole = $request->input('role');
+            if ($actor && $actor->isSuperAdmin()) {
+                if ($reqRole === 'super_admin') {
+                    $user->role = 'admin';
+                    $user->is_super_admin = true;
+                } elseif ($reqRole === 'admin') {
+                    $user->role = 'admin';
+                    $user->is_super_admin = false;
+                } else {
+                    $user->role = 'agent';
+                    $user->is_super_admin = false;
+                }
+            } elseif ($user->role !== 'admin') {
+                $user->role = $reqRole === 'admin' ? 'admin' : 'agent';
+                $user->is_super_admin = false;
+            }
+
+            if ($request->filled('new_password')) {
+                $canResetPassword = ($actor && $actor->isSuperAdmin())
+                    || $user->role === 'agent'
+                    || ($actor && (int) $user->id === (int) $actor->id);
+                if (!$canResetPassword) {
+                    return redirect()->back()->with('fails', 'Only Super Admin can change an Admin password.');
+                }
+                $user->password = Hash::make($request->input('new_password'));
+            }
+
             $user->save();
 
             return redirect('agents')->with('success', Lang::get('lang.agent_updated_sucessfully'));
@@ -274,22 +312,35 @@ class AgentController extends Controller
      */
     public function destroy($id, User $user, Assign_team_agent $team_assign_agent)
     {
-        /* Becouse of foreign key we delete team_assign_agent first */
-        error_reporting(E_ALL & ~E_NOTICE);
-        $team_assign_agent = $team_assign_agent->where('agent_id', $id);
-        $team_assign_agent->delete();
-        $user = $user->whereId($id)->first();
+        if ((int) $id === (int) Auth::id()) {
+            return redirect('agents')->with('fails', 'You cannot delete your own account.');
+        }
+
+        $target = $user->whereId($id)->first();
+        if (!$target) {
+            return redirect('agents')->with('fails', 'Agent not found.');
+        }
+
+        if ($target->role === 'admin' && !Auth::user()?->isSuperAdmin()) {
+            return redirect('agents')->with('fails', 'Only Super Admin can delete an Admin account.');
+        }
 
         try {
-            $error = Lang::get('lang.this_staff_is_related_to_some_tickets');
-            $user->id;
-            $user->delete();
+            $team_assign_agent->where('agent_id', $id)->delete();
+            DB::table('project_task_assignees')->where('user_id', $id)->delete();
+            DB::table('project_task_owners')->where('user_id', $id)->delete();
+            DB::table('project_owners')->where('user_id', $id)->delete();
+            DB::table('project_task_creators')->where('user_id', $id)->delete();
+            DB::table('project_notifications')->where('user_id', $id)->delete();
+            DB::table('projects')->where('owner_id', $id)->update(['owner_id' => Auth::id()]);
+            DB::table('project_tasks')->where('assigned_to', $id)->update(['assigned_to' => null]);
+            DB::table('project_tasks')->where('created_by', $id)->update(['created_by' => Auth::id()]);
 
-            throw new \Exception($error);
+            $target->delete();
 
             return redirect('agents')->with('success', Lang::get('lang.agent_deleted_sucessfully'));
         } catch (\Exception $e) {
-            return redirect('agents')->with('fails', $error);
+            return redirect('agents')->with('fails', Lang::get('lang.this_staff_is_related_to_some_tickets'));
         }
     }
 

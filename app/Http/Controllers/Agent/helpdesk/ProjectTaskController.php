@@ -23,7 +23,14 @@ class ProjectTaskController extends Controller
 
     public function store(Request $request, int $projectId)
     {
-        $project = Project::findOrFail($projectId);
+        $project = Project::with(['owners', 'taskCreators'])->findOrFail($projectId);
+        $currentUser = Auth::user();
+        if (!$project->canUserCreateTask($currentUser)) {
+            return redirect()->route('projects.show', $project->id)
+                ->with('error', 'You do not have permission to create tasks in this project.');
+        }
+
+        $isAdminOrProjectOwner = $currentUser->isProjectAdmin() || $project->isOwner((int) $currentUser->id);
 
         $data = $request->validate([
             'title'                    => 'required|string|max:255',
@@ -46,12 +53,17 @@ class ProjectTaskController extends Controller
             'comment_reminder_hours'   => 'nullable|integer|min:1|max:72',
         ]);
 
-        $assigneeIds = collect($request->input('assigned_to', []))
-            ->filter()
-            ->map(fn ($id) => (int) $id)
-            ->unique()
-            ->values()
-            ->all();
+        if ($isAdminOrProjectOwner) {
+            $assigneeIds = collect($request->input('assigned_to', []))
+                ->filter()
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+        } else {
+            // Project Member creating a task is always self-assigned.
+            $assigneeIds = [(int) $currentUser->id];
+        }
 
         $data['assigned_to'] = $assigneeIds[0] ?? null;
         $data['project_id'] = $project->id;
@@ -88,12 +100,16 @@ class ProjectTaskController extends Controller
         $task = ProjectTask::create($data);
         $task->assignees()->sync($assigneeIds);
 
-        $ownerIds = collect($request->input('owner_ids', []))
-            ->filter()
-            ->map(fn ($id) => (int) $id)
-            ->unique()
-            ->values()
-            ->all();
+        if ($isAdminOrProjectOwner) {
+            $ownerIds = collect($request->input('owner_ids', []))
+                ->filter()
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+        } else {
+            $ownerIds = [];
+        }
         if (empty($ownerIds)) {
             $ownerIds = $project->getOwnerIds();
             if (empty($ownerIds) && Auth::id()) {

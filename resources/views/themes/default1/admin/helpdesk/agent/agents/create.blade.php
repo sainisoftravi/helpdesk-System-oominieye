@@ -203,11 +203,16 @@ class="nav-link active"
                 <div class="mb-3 {{ $errors->has('role') ? 'has-error' : '' }}">
                     {!! html()->label(Lang::get('lang.role'), 'role') !!}
                     <div class="row">
-                        <div class="col-sm-3">
-                            {!! html()->radio('role', true, 'admin') !!} {{Lang::get('lang.admin')}}
+                        @if(Auth::user()?->isSuperAdmin())
+                        <div class="col-sm-4">
+                            <input type="radio" name="role" value="super_admin" {{ old('role') === 'super_admin' ? 'checked' : '' }}> Super Admin
                         </div>
-                        <div class="col-sm-3">
-                            {!! html()->radio('role', null, 'agent') !!} {{Lang::get('lang.agent')}}
+                        @endif
+                        <div class="col-sm-4">
+                            <input type="radio" name="role" value="admin" {{ old('role') === 'admin' ? 'checked' : '' }}> {{Lang::get('lang.admin')}}
+                        </div>
+                        <div class="col-sm-4">
+                            <input type="radio" name="role" value="agent" {{ old('role', 'agent') === 'agent' ? 'checked' : '' }}> {{Lang::get('lang.agent')}}
                         </div>
                     </div>
                 </div>

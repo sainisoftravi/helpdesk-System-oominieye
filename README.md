@@ -20,7 +20,7 @@ Repository: `https://github.com/<your-org>/<your-repo>.git`
   - **Create New Status** & **Delete** UI under **Admin Panel → Tickets → Status**.
   - Custom active statuses appear in the ticket **Change status** menu, **Dashboard** summary cards (green icon), and **Agent Sidebar** with live counts and clickable filters.
 - **Enhanced Agent Management (`/agents`)**:
-  - Added **Gender** (`Male`/`Female`), **Work Shift**, and dedicated **Project Management Role** (`Project Admin` / `Project Member` radio buttons, separate from Ticket Portal Admin) on Create/Edit Agent forms.
+  - Added **Super Admin** role (`Super Admin` / `Admin` / `Agent` radio buttons), **Change Password** for Admins/Agents, **Permanent Agent Deletion**, **Gender** (`Male`/`Female`), **Work Shift**, and dedicated **Project Management Role** (`Project Admin` / `Project Member` radio buttons, separate from Ticket Portal Admin) on Create/Edit Agent forms.
   - Agents list table displays **Email, Mobile, Role, Project Role, Group, Department, Assigned Team, and Shift**.
 - **Project & Task Management** (`/projects`, `/my-tasks`, `/projects/dashboard`, `/projects/triggers`, `/projects/shifts`):
   - **Projects & Tasks**: Auto-generated read-only codes (`PRJ-001`, `PRJ-001-T01`), **Multi-Owner Projects & Tasks** and **Multi-Assignee Tasks** (filtered by Department) using **Select2 searchable multi-select dropdowns**, Creation Date/Time stamps, Rich-Text Descriptions, and responsive UI (`← Back` + toggleable `+ Create Task`).
