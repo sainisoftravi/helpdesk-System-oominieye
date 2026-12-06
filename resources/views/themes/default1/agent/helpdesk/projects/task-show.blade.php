@@ -67,16 +67,13 @@ class="nav-link active"
                                 $currentAssignees = $task->allAssignees();
                             @endphp
                             @if($canManageAssignees)
-                            <div class="border rounded p-2 bg-white" style="max-height: 120px; overflow-y: auto;">
+                            <select name="assigned_to[]" class="form-control project-multi-select" multiple>
                                 @foreach($agents as $agent)
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="assigned_to[]" value="{{ $agent->id }}" id="edit_assign_{{ $agent->id }}" {{ in_array((int) $agent->id, $selectedIds, true) ? 'checked' : '' }}>
-                                    <label class="form-check-label small" for="edit_assign_{{ $agent->id }}">
-                                        {{ trim($agent->first_name . ' ' . $agent->last_name) }}
-                                    </label>
-                                </div>
+                                <option value="{{ $agent->id }}" {{ in_array((int) $agent->id, $selectedIds, true) ? 'selected' : '' }}>
+                                    {{ trim($agent->first_name . ' ' . $agent->last_name) }}
+                                </option>
                                 @endforeach
-                            </div>
+                            </select>
                             @else
                             <div class="border rounded p-2 bg-light">
                                 @forelse($currentAssignees as $person)
@@ -249,6 +246,17 @@ class="nav-link active"
     startEl.addEventListener('change', calcDays);
     endEl.addEventListener('change', calcDays);
 })();
+
+window.addEventListener('load', function () {
+    if (window.jQuery && jQuery.fn.select2) {
+        jQuery('.project-multi-select').select2({
+            width: '100%',
+            placeholder: 'Search & select user(s)...',
+            allowClear: true,
+            closeOnSelect: false
+        });
+    }
+});
 </script>
 @include('themes.default1.agent.helpdesk.projects._rich_editor')
 @stop

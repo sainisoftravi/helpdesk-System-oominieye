@@ -96,19 +96,14 @@ class="nav-link active"
                 </div>
                 <div class="col-md-3 mb-3">
                     <label class="form-label">Assign To @if($project->department) <small class="text-muted">({{ $project->department->name }})</small> @endif</label>
-                    <div class="border rounded p-2 bg-white" style="max-height: 115px; overflow-y: auto;">
-                        @php $oldAssignees = collect(old('assigned_to', []))->map(fn ($v) => (int) $v)->all(); @endphp
-                        @forelse($agents as $agent)
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" name="assigned_to[]" value="{{ $agent->id }}" id="new_assign_{{ $agent->id }}" {{ in_array((int) $agent->id, $oldAssignees, true) ? 'checked' : '' }}>
-                            <label class="form-check-label small" for="new_assign_{{ $agent->id }}">
-                                {{ trim($agent->first_name . ' ' . $agent->last_name) }}
-                            </label>
-                        </div>
-                        @empty
-                        <span class="text-muted small">No active users in this department.</span>
-                        @endforelse
-                    </div>
+                    @php $oldAssignees = collect(old('assigned_to', []))->map(fn ($v) => (int) $v)->all(); @endphp
+                    <select name="assigned_to[]" class="form-control project-multi-select" multiple>
+                        @foreach($agents as $agent)
+                        <option value="{{ $agent->id }}" {{ in_array((int) $agent->id, $oldAssignees, true) ? 'selected' : '' }}>
+                            {{ trim($agent->first_name . ' ' . $agent->last_name) }}
+                        </option>
+                        @endforeach
+                    </select>
                 </div>
                 <div class="col-md-2 mb-3">
                     <label class="form-label">Priority</label>
@@ -328,6 +323,17 @@ class="nav-link active"
     startEl.addEventListener('change', calcDays);
     endEl.addEventListener('change', calcDays);
 })();
+
+window.addEventListener('load', function () {
+    if (window.jQuery && jQuery.fn.select2) {
+        jQuery('.project-multi-select').select2({
+            width: '100%',
+            placeholder: 'Search & select user(s)...',
+            allowClear: true,
+            closeOnSelect: false
+        });
+    }
+});
 </script>
 @include('themes.default1.agent.helpdesk.projects._rich_editor')
 @stop
