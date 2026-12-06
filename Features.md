@@ -27,7 +27,7 @@ Complete catalog of all custom features added to this platform, along with how t
 
 ---
 
-## 3. Zoho-Style Project & Task Management
+## 3. Project & Task Management
 
 | Feature Name | Usage & Where to Find It |
 | --- | --- |
@@ -54,6 +54,6 @@ Complete catalog of all custom features added to this platform, along with how t
 | **Project Management Dashboard (`/projects/dashboard`)** | *(Project Admin only)* Real-time KPI cards (Total/Active/On Hold/Completed projects; Open/Running/Closed/Overdue tasks), Project-Wise Health (`On Track`, `At Risk`, `Delayed`) & Progress, User Workload breakdown, and multi-criteria filters (Department, Project, Status, Priority, Assigned User, Date Range, Overdue Only). |
 | **Download CSV & Print/PDF Reports** | On `/projects/dashboard`, click **Download CSV Report** to export filtered Project-Wise Summary + Detailed Task List (Excel UTF-8 BOM), or **Print / PDF** for a clean printable report. |
 | **One-Click Send Report** | On `/projects/dashboard`, select recipients (**Send to Me**, **Project Owners**, **Owners & Assignees**, **All Admins**, or **Custom Emails**) and click **Send Report Now** to email the full status report immediately. |
-| **Zoho-Style Automated Triggers (`/projects/triggers`)** | *(Project Admin only)* Create scheduled/event triggers (`status_digest`, `overdue_alert`, `due_soon`, `stale_task`) with Daily/Weekly/Monthly schedules, **Run Now** testing, and Pause/Enable controls. Executed automatically every 15 minutes via `php artisan projects:run-triggers`. |
+| **Automated Triggers (`/projects/triggers`)** | *(Project Admin only)* Create scheduled/event triggers (`status_digest`, `overdue_alert`, `due_soon`, `stale_task`) with Daily/Weekly/Monthly schedules, **Run Now** testing, and Pause/Enable controls. Executed automatically every 15 minutes via `php artisan projects:run-triggers`. |
 | **Country-Wise Work Shifts & Working Days (`/projects/shifts`)** | Accessible from **Admin Panel → Staff → Work Shifts**. Create, **Edit**, and Delete shifts with Country, IANA Timezone, Shift Start/End hours, and Working Weekdays (`Mon–Sun`). Assign shifts to team members from the Shifts page or **Create/Edit Agent**. |
 | **Owner/Admin-Only Before-Shift-End Comment Reminders** | On Task Details (hidden from working users), **Task Owners** or **Project Admins** can enable **Status Comment Reminder** in **Before User's Shift Ends** mode (fires once per working day `N` minutes before that user's shift ends in their local timezone if they haven't commented that day) or **Every X Hours During Shift**. |

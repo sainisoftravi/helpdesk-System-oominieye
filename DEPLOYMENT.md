@@ -1,7 +1,7 @@
 # Oominieye Helpdesk — Docker, Docker Compose & Kubernetes (k3s) Deployment Guide
 
-Repository: `https://github.com/sainisoftravi/helpdesk-System-oominieye.git`  
-Public URL (Cloudflare Tunnel): `https://oomnieye-helpdesk.labstackops.top`
+Repository: `https://github.com/<your-org>/<your-repo>.git`  
+Public URL (Cloudflare Tunnel): `https://helpdesk.xyz.com`
 
 ---
 
@@ -42,7 +42,7 @@ Access the app in your browser at `http://localhost:8080` (or `http://localhost:
 ## 2. Deploy on Kubernetes (k3s)
 
 ### Automatic Deployment via GitHub Actions
-Every push to `main` automatically triggers `.github/workflows/ci-cd.yml` on your self-hosted runner (`ironyun-System-Product-Name`), which:
+Every push to `main` automatically triggers `.github/workflows/ci-cd.yml` on your self-hosted runner (`your-self-hosted-runner`), which:
 1. Builds `oomnieye-helpdesk:<commit-sha>` with Docker.
 2. Imports the image into k3s containerd (`k3s ctr images import -`).
 3. Creates `helpdesk-secrets` automatically if it does not exist yet.
@@ -104,7 +104,7 @@ sudo k3s kubectl rollout restart deployment/helpdesk-frontend deployment/helpdes
 
 In Cloudflare Zero Trust → **Networks → Tunnels → Published application routes**:
 - **Subdomain**: `oomnieye-helpdesk`
-- **Domain**: `labstackops.top`
+- **Domain**: `xyz.com`
 - **Service URL**:
   - If `cloudflared` runs on the k3s host server: `http://localhost:30080`
   - If `cloudflared` runs inside k3s as a Pod: `http://helpdesk-frontend.helpdesk.svc.cluster.local:80`

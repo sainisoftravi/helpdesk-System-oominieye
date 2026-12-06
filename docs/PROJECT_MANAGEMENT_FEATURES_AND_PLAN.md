@@ -1,6 +1,6 @@
 # Project & Task Management — Features, Architecture & Future Plan
 
-Complete reference for the Zoho-style Project & Task Management module built into the OomniEye Helpdesk System.
+Complete reference for the Project & Task Management module built into the OomniEye Helpdesk System.
 
 ---
 

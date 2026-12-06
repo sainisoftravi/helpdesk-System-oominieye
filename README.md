@@ -2,7 +2,7 @@
 
 Customized Helpdesk, Ticketing, and Project/Task Management platform built on Laravel 12 (PHP 8.4), Nginx, MySQL 8.0, and Redis, packaged for automated deployment on **Docker Compose** and **Kubernetes (k3s)** with **Cloudflare Tunnel** and **GitHub Actions CI/CD**.
 
-Repository: `https://github.com/sainisoftravi/helpdesk-System-oominieye.git`
+Repository: `https://github.com/<your-org>/<your-repo>.git`
 
 ---
 
@@ -22,11 +22,11 @@ Repository: `https://github.com/sainisoftravi/helpdesk-System-oominieye.git`
 - **Enhanced Agent Management (`/agents`)**:
   - Added **Gender** (`Male`/`Female`), **Work Shift**, and dedicated **Project Management Role** (`Project Admin` / `Project Member` radio buttons, separate from Ticket Portal Admin) on Create/Edit Agent forms.
   - Agents list table displays **Email, Mobile, Role, Project Role, Group, Department, Assigned Team, and Shift**.
-- **Zoho-Style Project & Task Management** (`/projects`, `/my-tasks`, `/projects/dashboard`, `/projects/triggers`, `/projects/shifts`):
+- **Project & Task Management** (`/projects`, `/my-tasks`, `/projects/dashboard`, `/projects/triggers`, `/projects/shifts`):
   - **Projects & Tasks**: Auto-generated read-only codes (`PRJ-001`, `PRJ-001-T01`), **Multi-Owner Projects & Tasks** and **Multi-Assignee Tasks** (filtered by Department) using **Select2 searchable multi-select dropdowns**, Creation Date/Time stamps, Rich-Text Descriptions, and responsive UI (`← Back` + toggleable `+ Create Task`).
   - **Shorthand Duration & Auto End Date**: Create tasks with Start/End Dates OR shorthand Duration (`1h`, `2h`, `1d`, `2d`); when the assigned user starts work (**Start Today**, Start Date, or `In Progress`), **End Date** auto-calculates from the owner's Duration.
   - **User-Driven Completion % & Role Visibility**: Workers enter exact **Completion (%)** (`0–100`) with **`XX% Done` / `YY% Pending`** tags; **Project Admins** see all projects/tasks and Dashboard/Triggers, while **Project Members** see only assigned/owned projects and tasks.
-  - **Project Dashboard, Reports & Automated Triggers**: Filterable KPIs (Open/Running/Closed/Overdue), Project Health, User Workload, **CSV Export**, **Print/PDF**, **One-Click Email Report**, and scheduled **Zoho-style Triggers** (`projects:run-triggers`).
+  - **Project Dashboard, Reports & Automated Triggers**: Filterable KPIs (Open/Running/Closed/Overdue), Project Health, User Workload, **CSV Export**, **Print/PDF**, **One-Click Email Report**, and scheduled **Automated Triggers** (`projects:run-triggers`).
   - **Country-Wise Work Shifts & Comment Reminders**: Manage country/timezone shifts & working weekdays under **Admin Panel → Staff → Work Shifts** (with Edit support) and configure **Owner/Project-Admin-only Before-Shift-End Comment Reminders**.
   - Full feature & usage catalog in [`Features.md`](Features.md) and technical architecture in [`docs/PROJECT_MANAGEMENT_FEATURES_AND_PLAN.md`](docs/PROJECT_MANAGEMENT_FEATURES_AND_PLAN.md).
 - **Zero-Touch Automated Migrations**: `docker/entrypoint.sh` and `.github/workflows/ci-cd.yml` automatically run `php artisan migrate --force` on startup/deploy.
@@ -41,7 +41,7 @@ Repository: `https://github.com/sainisoftravi/helpdesk-System-oominieye.git`
 ### Steps
 ```bash
 # 1. Clone the repository
-git clone https://github.com/sainisoftravi/helpdesk-System-oominieye.git
+git clone https://github.com/<your-org>/<your-repo>.git
 cd helpdesk-System-oominieye
 
 # 2. Generate an APP_KEY and DB password
@@ -72,7 +72,7 @@ docker compose ps
 curl -fsSL https://get.docker.com | sh
 curl -sfL https://get.k3s.io | sh -
 
-# Allow your runner user (e.g. ironyun) to run docker and k3s without password prompt
+# Allow your runner user (e.g. deploy-user) to run docker and k3s without password prompt
 sudo usermod -aG docker $USER
 echo "$USER ALL=(ALL) NOPASSWD: /usr/local/bin/k3s" | sudo tee /etc/sudoers.d/github-runner-k3s
 sudo chmod 440 /etc/sudoers.d/github-runner-k3s
@@ -96,7 +96,7 @@ Push to `main` (or click **Actions → Fast Tiered Build & Deploy to k3s → Run
 
 ### 4. Expose with Cloudflare Tunnel (No Port Forwarding Needed)
 In Cloudflare Zero Trust → **Networks → Tunnels → Published application routes**:
-- **Hostname**: `oomnieye-helpdesk.labstackops.top` (or your domain; update `APP_URL` in `k8s/configmap.yaml` and `k8s/ingress.yaml`)
+- **Hostname**: `helpdesk.xyz.com` (or your domain; update `APP_URL` in `k8s/configmap.yaml` and `k8s/ingress.yaml`)
 - **Service URL**:
   - If `cloudflared` runs on the host server: `http://127.0.0.1:30080`
   - If `cloudflared` runs as a Pod inside k3s: `http://helpdesk-frontend.helpdesk.svc.cluster.local:80`
