@@ -449,6 +449,13 @@
                                             <p>{!! Lang::get('lang.groups') !!}</p>
                                         </a>
                                     </li>
+
+                                    <li class="nav-item">
+                                        <a href="{{ route('projects.shifts.index') }}" class="nav-link">
+                                            <i class="nav-icon fa-solid fa-clock"></i>
+                                            <p>Work Shifts</p>
+                                        </a>
+                                    </li>
                                 </ul>
                             </li>
 

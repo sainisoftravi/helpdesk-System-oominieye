@@ -112,6 +112,19 @@
                         <div class="text-center text-sm">{!! Lang::get('lang.groups') !!}</div>
                     </div>
                 </div>
+
+                <div class="col-md-2 col-sm-6">
+                    <div class="settingiconblue">
+                        <div class="settingdivblue">
+                            <a href="{{ route('projects.shifts.index') }}">
+                                <span class="fa-stack fa-2x">
+                                    <i class="fa-solid fa-clock fa-stack-1x"></i>
+                                </span>
+                            </a>
+                        </div>
+                        <div class="text-center text-sm">Work Shifts</div>
+                    </div>
+                </div>
         </div>
     </div>
 </div>
