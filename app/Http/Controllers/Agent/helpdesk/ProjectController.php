@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Agent\helpdesk;
 use App\Http\Controllers\Controller;
 use App\Model\helpdesk\Agent\Department;
 use App\Model\helpdesk\Project\Project;
+use App\Model\helpdesk\Project\ProjectNotification;
+use App\Services\ProjectReportService;
 use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -60,6 +62,7 @@ class ProjectController extends Controller
         $data['code'] = $this->generateUniqueProjectCode();
 
         $project = Project::create($data);
+        $this->notifyProjectCreated($project);
 
         return redirect()->route('projects.show', $project->id)
             ->with('success', "Project {$project->code} created successfully.");
@@ -80,7 +83,7 @@ class ProjectController extends Controller
     {
         $project = Project::with(['owner', 'department'])->findOrFail($id);
 
-        $taskQuery = $project->tasks()->with(['assignee', 'assignees', 'creator', 'comments'])->orderByDesc('created_at');
+        $taskQuery = $project->tasks()->with(['assignee', 'assignees', 'owners', 'creator', 'comments'])->orderByDesc('created_at');
         if ($request->filled('task_status')) {
             $taskQuery->where('status', $request->get('task_status'));
         }
@@ -100,9 +103,13 @@ class ProjectController extends Controller
             $agentsQuery->where('primary_dpt', $project->department_id);
         }
         $agents = $agentsQuery->get();
+        $allAgents = User::whereIn('role', ['admin', 'agent'])
+            ->where('active', 1)
+            ->orderBy('first_name')
+            ->get();
         $nextTaskCode = ProjectTaskController::generateUniqueTaskCode($project);
 
-        return view('themes.default1.agent.helpdesk.projects.show', compact('project', 'tasks', 'agents', 'nextTaskCode'));
+        return view('themes.default1.agent.helpdesk.projects.show', compact('project', 'tasks', 'agents', 'allAgents', 'nextTaskCode'));
     }
 
     public function edit(int $id)
@@ -120,6 +127,7 @@ class ProjectController extends Controller
     public function update(Request $request, int $id)
     {
         $project = Project::findOrFail($id);
+        $previousStatus = $project->status;
 
         $data = $request->validate([
             'name'          => 'required|string|max:255',
@@ -132,6 +140,10 @@ class ProjectController extends Controller
         ]);
 
         $project->update($data);
+
+        if ($previousStatus !== $project->status) {
+            $this->notifyProjectStatusChanged($project, $previousStatus);
+        }
 
         return redirect()->route('projects.show', $project->id)
             ->with('success', 'Project updated successfully.');
@@ -148,5 +160,102 @@ class ProjectController extends Controller
 
         return redirect()->route('projects.index')
             ->with('success', 'Project deleted successfully.');
+    }
+
+    private function notifyProjectCreated(Project $project): void
+    {
+        $project->loadMissing(['owner', 'department']);
+        $actor = Auth::user();
+        $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'System';
+
+        $adminIds = User::where('role', 'admin')->where('active', 1)->pluck('id');
+        $recipientIds = collect([$project->owner_id])
+            ->merge($adminIds)
+            ->filter()
+            ->unique()
+            ->reject(fn ($uid) => (int) $uid === (int) Auth::id());
+
+        $mailer = app(ProjectReportService::class);
+        $projectUrl = route('projects.show', $project->id);
+        $statusLabel = ucwords(str_replace('_', ' ', $project->status));
+        $deptName = $project->department ? $project->department->name : '-';
+        $ownerName = $project->owner ? trim($project->owner->first_name . ' ' . $project->owner->last_name) : '-';
+
+        foreach ($recipientIds as $uid) {
+            $user = User::find($uid);
+            if (!$user) {
+                continue;
+            }
+
+            ProjectNotification::create([
+                'user_id' => $user->id,
+                'task_id' => null,
+                'type'    => 'project_created',
+                'message' => "{$actorName} created project \"{$project->code} - {$project->name}\"",
+            ]);
+
+            if (!empty($user->email)) {
+                $name = trim($user->first_name . ' ' . $user->last_name) ?: $user->email;
+                $body = "<p>Hello " . e($name) . ",</p>"
+                    . "<p><strong>" . e($actorName) . "</strong> created a new project:</p>"
+                    . "<ul>"
+                    . "<li><strong>Project:</strong> " . e($project->code . ' — ' . $project->name) . "</li>"
+                    . "<li><strong>Owner:</strong> " . e($ownerName) . "</li>"
+                    . "<li><strong>Department:</strong> " . e($deptName) . "</li>"
+                    . "<li><strong>Status:</strong> " . e($statusLabel) . "</li>"
+                    . "</ul>"
+                    . "<p><a href=\"" . e($projectUrl) . "\">Open Project</a></p>";
+                $mailer->sendEmail($user->email, $name, "[New Project] {$project->code}: {$project->name}", $body);
+            }
+        }
+    }
+
+    private function notifyProjectStatusChanged(Project $project, string $previousStatus): void
+    {
+        $project->loadMissing(['owner', 'tasks.assignees', 'tasks.owners']);
+        $actor = Auth::user();
+        $actorName = $actor ? trim($actor->first_name . ' ' . $actor->last_name) : 'System';
+
+        $recipientIds = collect([$project->owner_id])
+            ->merge(User::where('role', 'admin')->where('active', 1)->pluck('id'));
+
+        foreach ($project->tasks as $t) {
+            $recipientIds = $recipientIds
+                ->merge($t->getAssigneeIds())
+                ->merge($t->getOwnerIds());
+        }
+
+        $recipientIds = $recipientIds
+            ->filter()
+            ->unique()
+            ->reject(fn ($uid) => (int) $uid === (int) Auth::id());
+
+        $mailer = app(ProjectReportService::class);
+        $projectUrl = route('projects.show', $project->id);
+        $oldLabel = ucwords(str_replace('_', ' ', $previousStatus));
+        $newLabel = ucwords(str_replace('_', ' ', $project->status));
+
+        foreach ($recipientIds as $uid) {
+            $user = User::find($uid);
+            if (!$user) {
+                continue;
+            }
+
+            ProjectNotification::create([
+                'user_id' => $user->id,
+                'task_id' => null,
+                'type'    => 'project_status',
+                'message' => "Project \"{$project->code} - {$project->name}\" status changed: {$oldLabel} → {$newLabel}",
+            ]);
+
+            if (!empty($user->email)) {
+                $name = trim($user->first_name . ' ' . $user->last_name) ?: $user->email;
+                $body = "<p>Hello " . e($name) . ",</p>"
+                    . "<p><strong>" . e($actorName) . "</strong> updated the status of project <strong>" . e($project->code . ' — ' . $project->name) . "</strong>:</p>"
+                    . "<p><strong>{$oldLabel}</strong> &rarr; <strong>{$newLabel}</strong></p>"
+                    . "<p><a href=\"" . e($projectUrl) . "\">Open Project</a></p>";
+                $mailer->sendEmail($user->email, $name, "[{$project->code}] Project Status Changed: {$newLabel}", $body);
+            }
+        }
     }
 }

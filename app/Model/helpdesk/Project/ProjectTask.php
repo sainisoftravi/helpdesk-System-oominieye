@@ -87,6 +87,42 @@ class ProjectTask extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function owners(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'project_task_owners', 'task_id', 'user_id')
+            ->withTimestamps();
+    }
+
+    public function getOwnerIds(): array
+    {
+        $ids = $this->owners->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if (empty($ids)) {
+            $fallback = $this->project?->owner_id ?: $this->created_by;
+            if ($fallback) {
+                $ids = [(int) $fallback];
+            }
+        }
+
+        return $ids;
+    }
+
+    public function allOwners(): Collection
+    {
+        if ($this->owners->isNotEmpty()) {
+            return $this->owners;
+        }
+        if ($this->project && $this->project->owner) {
+            return collect([$this->project->owner]);
+        }
+
+        return $this->creator ? collect([$this->creator]) : collect();
+    }
+
+    public function isOwner(int $userId): bool
+    {
+        return in_array($userId, $this->getOwnerIds(), true);
+    }
+
     public function comments(): HasMany
     {
         return $this->hasMany(ProjectTaskComment::class, 'task_id')->orderBy('created_at', 'asc');

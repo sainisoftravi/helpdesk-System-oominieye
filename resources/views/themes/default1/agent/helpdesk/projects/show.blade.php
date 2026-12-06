@@ -90,7 +90,7 @@ class="nav-link active"
         @csrf
         <div class="card-body">
             <div class="row">
-                <div class="col-md-5 mb-3">
+                <div class="col-md-4 mb-3">
                     <label class="form-label">Task Title <span class="text-danger">*</span></label>
                     <input type="text" name="title" class="form-control" value="{{ old('title') }}" required placeholder="e.g. Setup firewall rules">
                 </div>
@@ -105,7 +105,18 @@ class="nav-link active"
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-2 mb-3">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Task Owner(s)</label>
+                    @php $oldOwners = collect(old('owner_ids', $project->owner_id ? [$project->owner_id] : []))->map(fn ($v) => (int) $v)->all(); @endphp
+                    <select name="owner_ids[]" class="form-control project-multi-select" multiple>
+                        @foreach($allAgents as $staff)
+                        <option value="{{ $staff->id }}" {{ in_array((int) $staff->id, $oldOwners, true) ? 'selected' : '' }}>
+                            {{ trim($staff->first_name . ' ' . $staff->last_name) }}
+                        </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-1 mb-3">
                     <label class="form-label">Priority</label>
                     <select name="priority" class="form-control">
                         <option value="low">Low</option>
@@ -114,7 +125,7 @@ class="nav-link active"
                         <option value="urgent">Urgent</option>
                     </select>
                 </div>
-                <div class="col-md-2 mb-3">
+                <div class="col-md-1 mb-3">
                     <label class="form-label">Status</label>
                     <select name="status" class="form-control">
                         <option value="todo" selected>To Do</option>
@@ -284,7 +295,7 @@ class="nav-link active"
                     </td>
                     <td>
                         <a href="{{ route('projects.tasks.show', $task->id) }}" class="btn btn-primary btn-sm">View</a>
-                        @if((int) $task->created_by === (int) Auth::id())
+                        @if($task->isOwner((int) Auth::id()))
                         <form method="POST" action="{{ route('projects.tasks.destroy', $task->id) }}" class="d-inline" onsubmit="return confirm('Delete this task?');">
                             @csrf
                             @method('DELETE')

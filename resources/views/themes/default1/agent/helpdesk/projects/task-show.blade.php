@@ -166,12 +166,38 @@ class="nav-link active"
                         </div>
                     </div>
                     @endif
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Task Owner(s)</label>
+                            @php
+                                $selectedOwnerIds = collect(old('owner_ids', $task->getOwnerIds()))->map(fn ($v) => (int) $v)->all();
+                                $currentOwners = $task->allOwners();
+                            @endphp
+                            @if($canManageAssignees)
+                            <select name="owner_ids[]" class="form-control project-multi-select" multiple>
+                                @foreach($allAgents as $staff)
+                                <option value="{{ $staff->id }}" {{ in_array((int) $staff->id, $selectedOwnerIds, true) ? 'selected' : '' }}>
+                                    {{ trim($staff->first_name . ' ' . $staff->last_name) }}
+                                </option>
+                                @endforeach
+                            </select>
+                            @else
+                            <div class="border rounded p-2 bg-light">
+                                @forelse($currentOwners as $ownerUser)
+                                <span class="badge bg-primary me-1 mb-1">{{ trim($ownerUser->first_name . ' ' . $ownerUser->last_name) }}</span>
+                                @empty
+                                <span class="text-muted small">-</span>
+                                @endforelse
+                            </div>
+                            @endif
+                        </div>
+                    </div>
                     <div class="mb-3">
                         <label class="form-label">Description</label>
                         <textarea name="description" rows="4" class="form-control project-rich-editor">{{ old('description', $task->description) }}</textarea>
                     </div>
                     <p class="text-muted small mb-0">
-                        <strong>Task Owner / Created By:</strong>
+                        <strong>Created By:</strong>
                         {{ $task->creator ? trim($task->creator->first_name . ' ' . $task->creator->last_name) : '-' }}
                         &nbsp;|&nbsp;
                         <strong>Created:</strong> {{ $task->created_at->format('d M Y H:i') }}
@@ -179,12 +205,12 @@ class="nav-link active"
                 </div>
                 <div class="card-footer d-flex justify-content-between">
                     <button type="submit" class="btn btn-primary">Save Task</button>
-                    @if((int) $task->created_by === (int) Auth::id())
+                    @if($task->isOwner((int) Auth::id()))
                     <button type="submit" form="delete-task-form" class="btn btn-outline-danger">Delete Task</button>
                     @endif
                 </div>
             </form>
-            @if((int) $task->created_by === (int) Auth::id())
+            @if($task->isOwner((int) Auth::id()))
             <form id="delete-task-form" method="POST" action="{{ route('projects.tasks.destroy', $task->id) }}" onsubmit="return confirm('Delete this task?');">
                 @csrf
                 @method('DELETE')
