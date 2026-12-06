@@ -156,7 +156,7 @@ class="nav-link active"
 
 <div id="printable-report-area">
 {{-- KPI Cards: Projects --}}
-<div class="row g-3 mb-3">
+<div class="row g-3 mb-3 kpi-row">
     <div class="col-md-3 col-sm-6">
         <div class="card border-start border-primary border-4 h-100">
             <div class="card-body">
@@ -407,16 +407,20 @@ function printDashboardReport() {
     iframe.style.border = '0';
     document.body.appendChild(iframe);
 
+    var logoUrl = @json(asset('lb-faveo/media/images/logo.png?v=2'));
     var doc = iframe.contentWindow.document;
     doc.open();
     doc.write('<!DOCTYPE html><html><head><title>Project & Task Status Report</title><style>' +
         '@page { size: landscape; margin: 10mm; }' +
         'body { font-family: Arial, sans-serif; color: #222; font-size: 12px; margin: 0; padding: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
-        'h2 { margin: 0 0 4px 0; color: #0d6efd; font-size: 18px; }' +
-        '.meta { color: #666; font-size: 11px; margin-bottom: 12px; }' +
+        '.report-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #0d6efd; padding-bottom: 8px; margin-bottom: 12px; }' +
+        '.report-header img { max-height: 42px; width: auto; }' +
+        'h2 { margin: 0 0 2px 0; color: #0d6efd; font-size: 18px; text-align: right; }' +
+        '.meta { color: #666; font-size: 11px; text-align: right; }' +
         '.row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }' +
-        '.row > div { flex: 1 1 18%; min-width: 140px; }' +
-        '.card { border: 1px solid #dee2e6; border-radius: 4px; margin-bottom: 12px; background: #fff; break-inside: avoid; }' +
+        '.kpi-row > div { flex: 1 1 18%; min-width: 130px; }' +
+        '.col-lg-7, .col-lg-5 { flex: 0 0 100% !important; width: 100% !important; max-width: 100% !important; }' +
+        '.card { border: 1px solid #dee2e6; border-radius: 4px; margin-bottom: 12px; background: #fff; break-inside: avoid; width: 100%; }' +
         '.card-header { background: #f8f9fa; padding: 6px 10px; border-bottom: 1px solid #dee2e6; font-weight: bold; }' +
         '.card-title { margin: 0; font-size: 14px; }' +
         '.card-body { padding: 8px 10px; }' +
@@ -427,7 +431,7 @@ function printDashboardReport() {
         '.text-success { color: #198754; }' +
         '.text-danger { color: #dc3545; }' +
         '.text-info { color: #0dcaf0; }' +
-        'table { width: 100%; border-collapse: collapse; font-size: 11px; }' +
+        'table { width: 100%; border-collapse: collapse; font-size: 11px; table-layout: auto; }' +
         'th, td { border: 1px solid #dee2e6; padding: 5px 6px; text-align: left; vertical-align: middle; }' +
         'th { background: #f8f9fa; font-weight: bold; }' +
         '.text-center { text-align: center; }' +
@@ -441,19 +445,33 @@ function printDashboardReport() {
         '.progress-bar { font-size: 10px; line-height: 14px; text-align: center; color: #fff; }' +
         'a { color: #0d6efd; text-decoration: none; }' +
         '</style></head><body>' +
-        '<h2>OomniEye Helpdesk — Project &amp; Task Status Report</h2>' +
-        '<div class="meta">Printed on ' + new Date().toLocaleString() + '</div>' +
+        '<div class="report-header">' +
+            '<div><img id="print-logo" src="' + logoUrl + '" alt="Company Logo"></div>' +
+            '<div><h2>OomniEye Helpdesk — Project &amp; Task Status Report</h2><div class="meta">Printed on ' + new Date().toLocaleString() + '</div></div>' +
+        '</div>' +
         area.innerHTML +
         '</body></html>');
     doc.close();
 
-    iframe.contentWindow.focus();
-    setTimeout(function () {
+    var triggered = false;
+    function doPrint() {
+        if (triggered) return;
+        triggered = true;
+        iframe.contentWindow.focus();
         iframe.contentWindow.print();
         setTimeout(function () {
-            document.body.removeChild(iframe);
+            if (iframe.parentNode) document.body.removeChild(iframe);
         }, 1000);
-    }, 250);
+    }
+
+    var img = doc.getElementById('print-logo');
+    if (img && !img.complete) {
+        img.onload = doPrint;
+        img.onerror = doPrint;
+        setTimeout(doPrint, 1200);
+    } else {
+        setTimeout(doPrint, 250);
+    }
 }
 </script>
 @stop
