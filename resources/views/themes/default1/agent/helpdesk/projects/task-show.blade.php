@@ -45,7 +45,7 @@ class="nav-link active"
                     <div class="row">
                         <div class="col-md-4 mb-3">
                             <label class="form-label">Task Code</label>
-                            <input type="text" name="task_code" class="form-control" value="{{ old('task_code', $task->task_code) }}">
+                            <input type="text" class="form-control bg-light" value="{{ $task->task_code ?: ('T-' . $task->id) }}" readonly>
                         </div>
                         <div class="col-md-8 mb-3">
                             <label class="form-label">Title <span class="text-danger">*</span></label>

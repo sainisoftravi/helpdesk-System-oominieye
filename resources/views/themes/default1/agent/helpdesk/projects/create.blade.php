@@ -33,8 +33,8 @@ class="nav-link active"
                     <input type="text" name="name" class="form-control" value="{{ old('name') }}" required>
                 </div>
                 <div class="col-md-3 mb-3">
-                    <label class="form-label">Project Code</label>
-                    <input type="text" name="code" class="form-control" value="{{ old('code') }}" placeholder="Auto (e.g. PRJ-001)">
+                    <label class="form-label">Project Code (Auto)</label>
+                    <input type="text" class="form-control bg-light" value="{{ $nextCode }}" readonly>
                 </div>
                 <div class="col-md-4 mb-3">
                     <label class="form-label">Status</label>

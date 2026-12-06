@@ -68,8 +68,8 @@ class="nav-link active"
         <div class="card-body">
             <div class="row">
                 <div class="col-md-2 mb-3">
-                    <label class="form-label">Task Code</label>
-                    <input type="text" name="task_code" class="form-control" value="{{ old('task_code') }}" placeholder="Auto ({{ $project->code }}-T01)">
+                    <label class="form-label">Task Code (Auto)</label>
+                    <input type="text" class="form-control bg-light" value="{{ $nextTaskCode }}" readonly>
                 </div>
                 <div class="col-md-3 mb-3">
                     <label class="form-label">Task Title <span class="text-danger">*</span></label>

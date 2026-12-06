@@ -25,7 +25,6 @@ class ProjectTaskController extends Controller
         $project = Project::findOrFail($projectId);
 
         $data = $request->validate([
-            'task_code'      => 'nullable|string|max:40',
             'title'          => 'required|string|max:255',
             'description'    => 'nullable|string',
             'assigned_to'    => 'nullable|exists:users,id',
@@ -39,11 +38,7 @@ class ProjectTaskController extends Controller
 
         $data['project_id'] = $project->id;
         $data['created_by'] = Auth::id();
-        if (empty($data['task_code'])) {
-            $nextTaskNum = $project->tasks()->count() + 1;
-            $prefix = $project->code ?: ('PRJ-' . $project->id);
-            $data['task_code'] = $prefix . '-T' . str_pad((string) $nextTaskNum, 2, '0', STR_PAD_LEFT);
-        }
+        $data['task_code'] = self::generateUniqueTaskCode($project);
         $data['progress'] = $data['status'] === 'completed' ? 100 : ($data['status'] === 'in_progress' ? 50 : 0);
 
         if (empty($data['duration_days'])) {
@@ -60,7 +55,19 @@ class ProjectTaskController extends Controller
         }
 
         return redirect()->route('projects.show', $project->id)
-            ->with('success', 'Task created successfully.');
+            ->with('success', "Task {$task->task_code} created successfully.");
+    }
+
+    public static function generateUniqueTaskCode(Project $project): string
+    {
+        $prefix = $project->code ?: ('PRJ-' . $project->id);
+        $num = $project->tasks()->count() + 1;
+        do {
+            $code = $prefix . '-T' . str_pad((string) $num, 2, '0', STR_PAD_LEFT);
+            $num++;
+        } while (ProjectTask::where('task_code', $code)->exists());
+
+        return $code;
     }
 
     public function show(int $taskId)
@@ -96,7 +103,6 @@ class ProjectTaskController extends Controller
         $previousAssignee = $task->assigned_to;
 
         $data = $request->validate([
-            'task_code'      => 'nullable|string|max:40',
             'title'          => 'required|string|max:255',
             'description'    => 'nullable|string',
             'assigned_to'    => 'nullable|exists:users,id',

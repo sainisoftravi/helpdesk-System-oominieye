@@ -39,15 +39,15 @@ class ProjectController extends Controller
             ->orderBy('first_name')
             ->get();
         $departments = Department::orderBy('name')->get();
+        $nextCode = $this->generateUniqueProjectCode();
 
-        return view('themes.default1.agent.helpdesk.projects.create', compact('agents', 'departments'));
+        return view('themes.default1.agent.helpdesk.projects.create', compact('agents', 'departments', 'nextCode'));
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
             'name'          => 'required|string|max:255',
-            'code'          => 'nullable|string|max:30',
             'description'   => 'nullable|string',
             'status'        => 'required|in:active,on_hold,completed,archived',
             'owner_id'      => 'nullable|exists:users,id',
@@ -57,15 +57,23 @@ class ProjectController extends Controller
         ]);
 
         $data['owner_id'] = $data['owner_id'] ?? Auth::id();
-        if (empty($data['code'])) {
-            $nextNumber = (Project::max('id') ?? 0) + 1;
-            $data['code'] = 'PRJ-' . str_pad((string) $nextNumber, 3, '0', STR_PAD_LEFT);
-        }
+        $data['code'] = $this->generateUniqueProjectCode();
 
         $project = Project::create($data);
 
         return redirect()->route('projects.show', $project->id)
-            ->with('success', 'Project created successfully.');
+            ->with('success', "Project {$project->code} created successfully.");
+    }
+
+    private function generateUniqueProjectCode(): string
+    {
+        $num = (Project::max('id') ?? 0) + 1;
+        do {
+            $code = 'PRJ-' . str_pad((string) $num, 3, '0', STR_PAD_LEFT);
+            $num++;
+        } while (Project::where('code', $code)->exists());
+
+        return $code;
     }
 
     public function show(Request $request, int $id)
@@ -88,8 +96,9 @@ class ProjectController extends Controller
             $agentsQuery->where('primary_dpt', $project->department_id);
         }
         $agents = $agentsQuery->get();
+        $nextTaskCode = ProjectTaskController::generateUniqueTaskCode($project);
 
-        return view('themes.default1.agent.helpdesk.projects.show', compact('project', 'tasks', 'agents'));
+        return view('themes.default1.agent.helpdesk.projects.show', compact('project', 'tasks', 'agents', 'nextTaskCode'));
     }
 
     public function edit(int $id)
@@ -110,7 +119,6 @@ class ProjectController extends Controller
 
         $data = $request->validate([
             'name'          => 'required|string|max:255',
-            'code'          => 'nullable|string|max:30',
             'description'   => 'nullable|string',
             'status'        => 'required|in:active,on_hold,completed,archived',
             'owner_id'      => 'required|exists:users,id',

@@ -35,7 +35,7 @@ class="nav-link active"
                 </div>
                 <div class="col-md-3 mb-3">
                     <label class="form-label">Project Code</label>
-                    <input type="text" name="code" class="form-control" value="{{ old('code', $project->code) }}">
+                    <input type="text" class="form-control bg-light" value="{{ $project->code }}" readonly>
                 </div>
                 <div class="col-md-4 mb-3">
                     <label class="form-label">Status</label>
