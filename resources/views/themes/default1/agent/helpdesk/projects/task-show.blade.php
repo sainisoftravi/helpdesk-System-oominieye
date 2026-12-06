@@ -89,7 +89,6 @@ class="nav-link active"
                                 @empty
                                 <span class="text-muted small">Unassigned</span>
                                 @endforelse
-                                <div class="text-muted" style="font-size: 11px;">Only task owner or admin can change assignees.</div>
                             </div>
                             @endif
                         </div>
@@ -122,8 +121,6 @@ class="nav-link active"
                                 <span>Start Date</span>
                                 @if($canEditStartDate)
                                 <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="btn_start_today">Start Today</button>
-                                @else
-                                <small class="text-muted">Locked</small>
                                 @endif
                             </label>
                             <input type="date" @if($canEditStartDate) name="start_date" @endif id="edit_task_start" class="form-control {{ !$canEditStartDate ? 'bg-light' : '' }}" value="{{ old('start_date', $task->start_date ? $task->start_date->format('Y-m-d') : '') }}" {{ !$canEditStartDate ? 'readonly' : '' }}>
@@ -133,7 +130,7 @@ class="nav-link active"
                             <input type="date" name="end_date" id="edit_task_end" class="form-control {{ empty($canManageAssignees) ? 'bg-light' : '' }}" value="{{ old('end_date', $task->end_date ? $task->end_date->format('Y-m-d') : '') }}" {{ empty($canManageAssignees) ? 'readonly' : '' }}>
                         </div>
                         <div class="col-6 col-md-3 mb-2">
-                            <label class="form-label">Duration <small class="text-muted">(e.g. 2h, 1d)</small></label>
+                            <label class="form-label">Duration</label>
                             <input type="text" name="duration_input" id="edit_task_duration" class="form-control {{ empty($canManageAssignees) ? 'bg-light' : '' }}" value="{{ old('duration_input', $task->formatDuration()) }}" placeholder="e.g. 2h, 1d, 2d" {{ empty($canManageAssignees) ? 'readonly' : '' }}>
                         </div>
                         <div class="col-6 col-md-2 mb-2">
@@ -253,7 +250,7 @@ class="nav-link active"
                     <div>{!! nl2br(e($comment->comment)) !!}</div>
                 </div>
                 @empty
-                <p class="text-muted">No comments yet. Post an update below — the task owner and assignee will receive an alert.</p>
+                <p class="text-muted">No comments yet.</p>
                 @endforelse
 
                 <form method="POST" action="{{ route('projects.tasks.comments.store', $task->id) }}" class="mt-3">
