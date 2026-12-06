@@ -7,12 +7,14 @@ use App\Http\Controllers\Controller;
 use App\Model\helpdesk\Project\Project;
 use App\Model\helpdesk\Project\ProjectNotification;
 use App\Model\helpdesk\Project\ProjectTask;
+use App\Model\helpdesk\Project\ProjectTaskAttachment;
 use App\Model\helpdesk\Project\ProjectTaskComment;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class ProjectTaskController extends Controller
 {
@@ -51,6 +53,8 @@ class ProjectTaskController extends Controller
             'comment_reminder_mode'    => 'nullable|in:before_shift_end,interval_hours',
             'comment_reminder_minutes' => 'nullable|integer|min:5|max:480',
             'comment_reminder_hours'   => 'nullable|integer|min:1|max:72',
+            'attachments'              => 'nullable|array',
+            'attachments.*'            => 'nullable|file|max:10240|mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,csv,txt,zip,log,conf,cfg,json,xml',
         ]);
 
         if ($isAdminOrProjectOwner) {
@@ -117,6 +121,7 @@ class ProjectTaskController extends Controller
             }
         }
         $task->owners()->sync($ownerIds);
+        $this->saveUploadedAttachments($request, $task, null);
 
         if (!empty($assigneeIds)) {
             $this->notifyAssignment($task, $assigneeIds);
@@ -140,7 +145,7 @@ class ProjectTaskController extends Controller
 
     public function show(int $taskId)
     {
-        $task = ProjectTask::with(['project.owner', 'project.owners', 'assignee', 'assignees', 'owners', 'creator', 'comments.user'])->findOrFail($taskId);
+        $task = ProjectTask::with(['project.owner', 'project.owners', 'assignee', 'assignees', 'owners', 'creator', 'comments.user', 'comments.attachments', 'attachments.user'])->findOrFail($taskId);
         if (!$task->isVisibleToUser(Auth::user())) {
             return redirect()->route('projects.index')
                 ->with('error', 'You do not have access to this task.');
@@ -207,6 +212,8 @@ class ProjectTaskController extends Controller
             'comment_reminder_mode'    => 'nullable|in:before_shift_end,interval_hours',
             'comment_reminder_minutes' => 'nullable|integer|min:5|max:480',
             'comment_reminder_hours'   => 'nullable|integer|min:1|max:72',
+            'attachments'              => 'nullable|array',
+            'attachments.*'            => 'nullable|file|max:10240|mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,csv,txt,zip,log,conf,cfg,json,xml',
         ]);
 
         if (!$canManageAssignees && $request->has('assigned_to')) {
@@ -287,6 +294,7 @@ class ProjectTaskController extends Controller
         }
 
         $task->update($data);
+        $this->saveUploadedAttachments($request, $task, null);
 
         if ($canManageAssignees) {
             $task->assignees()->sync($newAssigneeIds);
@@ -384,7 +392,9 @@ class ProjectTaskController extends Controller
         }
 
         $data = $request->validate([
-            'comment' => 'required|string|max:5000',
+            'comment'       => 'required|string|max:5000',
+            'attachments'   => 'nullable|array',
+            'attachments.*' => 'nullable|file|max:10240|mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,csv,txt,zip,log,conf,cfg,json,xml',
         ]);
 
         $comment = ProjectTaskComment::create([
@@ -393,6 +403,7 @@ class ProjectTaskController extends Controller
             'comment' => $data['comment'],
         ]);
 
+        $this->saveUploadedAttachments($request, $task, $comment->id);
         $this->notifyComment($task, $comment);
 
         return redirect()->route('projects.tasks.show', $task->id)
@@ -411,6 +422,66 @@ class ProjectTaskController extends Controller
 
         return redirect()->route('projects.show', $projectId)
             ->with('success', 'Task deleted successfully.');
+    }
+
+    public function downloadAttachment(Request $request, int $attachmentId)
+    {
+        $att = ProjectTaskAttachment::with('task.project.owners')->findOrFail($attachmentId);
+        if (!$att->task || !$att->task->isVisibleToUser(Auth::user())) {
+            abort(403, 'Unauthorized.');
+        }
+        if (!Storage::disk('local')->exists($att->file_path)) {
+            return redirect()->back()->with('error', 'Attachment file not found on disk.');
+        }
+
+        if ($request->boolean('inline') && $att->isImage()) {
+            return response()->file(Storage::disk('local')->path($att->file_path));
+        }
+
+        return Storage::disk('local')->download($att->file_path, $att->original_name);
+    }
+
+    public function deleteAttachment(int $attachmentId)
+    {
+        $att = ProjectTaskAttachment::with('task.project.owners')->findOrFail($attachmentId);
+        $user = Auth::user();
+        $canDelete = $user && (
+            $user->isProjectAdmin()
+            || (int) $att->user_id === (int) $user->id
+            || ($att->task && $att->task->isOwner((int) $user->id))
+        );
+        if (!$canDelete) {
+            return redirect()->back()->with('error', 'You do not have permission to delete this attachment.');
+        }
+
+        if (Storage::disk('local')->exists($att->file_path)) {
+            Storage::disk('local')->delete($att->file_path);
+        }
+        $att->delete();
+
+        return redirect()->back()->with('success', 'Attachment removed.');
+    }
+
+    private function saveUploadedAttachments(Request $request, ProjectTask $task, ?int $commentId = null): void
+    {
+        if (!$request->hasFile('attachments')) {
+            return;
+        }
+        foreach ((array) $request->file('attachments') as $file) {
+            if (!$file || !$file->isValid()) {
+                continue;
+            }
+            $storedPath = $file->store("project-attachments/{$task->id}", 'local');
+            ProjectTaskAttachment::create([
+                'task_id'       => $task->id,
+                'comment_id'    => $commentId,
+                'user_id'       => Auth::id(),
+                'original_name' => $file->getClientOriginalName(),
+                'file_path'     => $storedPath,
+                'mime_type'     => $file->getClientMimeType(),
+                'file_size'     => (int) $file->getSize(),
+            ]);
+        }
     }
 
     public function myTasks()

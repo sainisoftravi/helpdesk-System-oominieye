@@ -118,6 +118,8 @@ Configured via `project_report_triggers` and executed every 15 minutes by `php a
 ## 7. Future Phase 2 Enhancements (Backlog)
 - **Task Activity / Audit Timeline**: Log every status change, completion % update, reassignment, and date change.
 - **Sub-Tasks / Checklists**: Break a task into checkable sub-items.
-- **File Attachments**: Upload screenshots, PDFs, or configs on tasks and comments.
-- **Kanban Board View**: Drag-and-drop columns (`To Do`, `In Progress`, `In Review`, `Completed`).
 - **Project Milestones**: Group tasks under milestones with target dates.
+- **Time Tracking / Actual Work Logs**: Log actual hours worked per day against estimated Duration.
+- **Task Dependencies (`Blocked By`)**: Mark blocking relationships between tasks.
+
+*(Implemented from Phase 2: **File Attachments** on tasks & comments and **Kanban Board View** with drag-and-drop.)*

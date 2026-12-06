@@ -467,6 +467,8 @@ Route::middleware('web')->group(function () {
         Route::post('projects/tasks/{taskId}/status', [Agent\helpdesk\ProjectTaskController::class, 'updateStatus'])->whereNumber('taskId')->name('projects.tasks.status');
         Route::post('projects/tasks/{taskId}/comments', [Agent\helpdesk\ProjectTaskController::class, 'storeComment'])->whereNumber('taskId')->name('projects.tasks.comments.store');
         Route::delete('projects/tasks/{taskId}', [Agent\helpdesk\ProjectTaskController::class, 'destroy'])->whereNumber('taskId')->name('projects.tasks.destroy');
+        Route::get('projects/attachments/{attachmentId}', [Agent\helpdesk\ProjectTaskController::class, 'downloadAttachment'])->whereNumber('attachmentId')->name('projects.attachments.download');
+        Route::delete('projects/attachments/{attachmentId}', [Agent\helpdesk\ProjectTaskController::class, 'deleteAttachment'])->whereNumber('attachmentId')->name('projects.attachments.destroy');
         Route::post('projects/notifications/read', [Agent\helpdesk\ProjectTaskController::class, 'markNotificationsRead'])->name('projects.notifications.read');
         Route::get('my-tasks', [Agent\helpdesk\ProjectTaskController::class, 'myTasks'])->name('projects.my-tasks');
         Route::post('projects/{projectId}/tasks', [Agent\helpdesk\ProjectTaskController::class, 'store'])->whereNumber('projectId')->name('projects.tasks.store');

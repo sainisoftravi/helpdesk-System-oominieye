@@ -43,6 +43,8 @@ Complete catalog of all custom features added to this platform, along with how t
 | **Project & Task Creation Timestamps** | Exact **Created** date and time (`d M Y H:i`) is shown on Create, Edit, All Projects, Project Detail, Task Details, My Tasks, and Dashboard. |
 | **Rich-Text Task & Project Descriptions** | Summernote toolbar with Bold, Italic, Underline, Font Size, Color, Bulleted List, Numbered List, and Alignment on Project & Task descriptions. |
 | **Task Comments & Full Event Notifications** | In-app (`project_notifications`) + email alerts fire automatically on **Project Created**, **Project Status Changed**, **Task Assigned**, **Task Status / Priority / Completion % Updated**, and **Task Comment Posted** (notifying Assignees, Task Owners, and Project Owners). |
+| **File Attachments (Tasks & Comments)** | Upload screenshots, PDFs, Office docs, logs, or ZIPs (up to 10 MB each) on **Create Task**, **Task Details**, and **Task Comments** (`project_task_attachments`), with image thumbnail previews, authenticated download, and permission-checked delete. |
+| **Kanban Board View** | Inside any project (`/projects/{id}?view=board`), switch between **List** and **Board** views. Drag and drop task cards across **To Do**, **In Progress**, **In Review**, and **Completed** columns to update status immediately. |
 | **My Tasks & Alerts (`/my-tasks`)** | Personal workspace showing recent task alerts (assignment, comments, updates, reminders) and all tasks assigned to the logged-in user. |
 | **Responsive UI** | All Project, Task, Dashboard, Trigger, and Work Shift pages adapt cleanly across mobile, tablet, and desktop screens. |
 

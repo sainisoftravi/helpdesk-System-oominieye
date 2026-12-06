@@ -119,7 +119,7 @@ class ProjectController extends Controller
                 ->with('error', 'You only have access to projects assigned to you.');
         }
 
-        $taskQuery = $project->tasks()->with(['assignee', 'assignees', 'owners', 'creator', 'comments'])->orderBy('id');
+        $taskQuery = $project->tasks()->with(['assignee', 'assignees', 'owners', 'creator', 'comments', 'attachments'])->orderBy('id');
         if (!$currentUser->isProjectAdmin() && !$project->isOwner((int) $currentUser->id)) {
             $uid = (int) $currentUser->id;
             $taskQuery->where(function ($tq) use ($uid) {
@@ -153,8 +153,9 @@ class ProjectController extends Controller
             ->orderBy('first_name')
             ->get();
         $nextTaskCode = ProjectTaskController::generateUniqueTaskCode($project);
+        $viewMode = $request->get('view') === 'board' ? 'board' : 'list';
 
-        return view('themes.default1.agent.helpdesk.projects.show', compact('project', 'tasks', 'agents', 'allAgents', 'nextTaskCode'));
+        return view('themes.default1.agent.helpdesk.projects.show', compact('project', 'tasks', 'agents', 'allAgents', 'nextTaskCode', 'viewMode'));
     }
 
     public function edit(int $id)

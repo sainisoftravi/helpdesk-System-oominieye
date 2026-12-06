@@ -92,7 +92,7 @@ class="nav-link active"
             <button type="button" class="btn btn-outline-secondary btn-sm" id="close-create-task">Cancel</button>
         </div>
     </div>
-    <form method="POST" action="{{ route('projects.tasks.store', $project->id) }}">
+    <form method="POST" action="{{ route('projects.tasks.store', $project->id) }}" enctype="multipart/form-data">
         @csrf
         <div class="card-body">
             <div class="row g-2">
@@ -192,6 +192,10 @@ class="nav-link active"
                 <label class="form-label">Task Description</label>
                 <textarea name="description" rows="2" class="form-control project-rich-editor" placeholder="Describe what needs to be done...">{{ old('description') }}</textarea>
             </div>
+            <div class="mb-2">
+                <label class="form-label">Attach Files <small class="text-muted">(optional, max 10MB each)</small></label>
+                <input type="file" name="attachments[]" class="form-control form-control-sm" multiple>
+            </div>
         </div>
         <div class="card-footer text-end">
             <button type="submit" class="btn btn-success"><i class="fa-solid fa-plus"></i> Create Task</button>
@@ -203,15 +207,24 @@ class="nav-link active"
 
 <div class="card card-light">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
             <h3 class="card-title mb-0">Project Tasks ({{ $tasks->count() }})</h3>
             @if($canCreateTask)
             <button type="button" class="btn btn-success btn-sm" id="open-create-task">
                 <i class="fa-solid fa-plus"></i> Create Task
             </button>
             @endif
+            <div class="btn-group btn-group-sm ms-1">
+                <a href="{{ route('projects.show', array_merge(['id' => $project->id], request()->except('view'), ['view' => 'list'])) }}" class="btn {{ $viewMode === 'list' ? 'btn-primary' : 'btn-outline-secondary' }}">
+                    <i class="fa-solid fa-list"></i> List
+                </a>
+                <a href="{{ route('projects.show', array_merge(['id' => $project->id], request()->except('view'), ['view' => 'board'])) }}" class="btn {{ $viewMode === 'board' ? 'btn-primary' : 'btn-outline-secondary' }}">
+                    <i class="fa-solid fa-table-columns"></i> Board
+                </a>
+            </div>
         </div>
         <form method="GET" action="{{ route('projects.show', $project->id) }}" class="d-flex flex-wrap gap-2">
+            <input type="hidden" name="view" value="{{ $viewMode }}">
             <select name="task_status" class="form-select form-select-sm" onchange="this.form.submit()">
                 <option value="">All Statuses</option>
                 <option value="todo" {{ request('task_status') === 'todo' ? 'selected' : '' }}>To Do</option>
@@ -229,6 +242,77 @@ class="nav-link active"
             </select>
         </form>
     </div>
+    @if($viewMode === 'board')
+    <div class="card-body">
+        @php
+            $kanbanColumns = [
+                'todo'        => ['label' => 'To Do', 'header' => 'bg-secondary text-white'],
+                'in_progress' => ['label' => 'In Progress', 'header' => 'bg-info text-dark'],
+                'review'      => ['label' => 'In Review', 'header' => 'bg-warning text-dark'],
+                'completed'   => ['label' => 'Completed', 'header' => 'bg-success text-white'],
+            ];
+        @endphp
+        <div class="row g-3" id="kanban-board">
+            @foreach($kanbanColumns as $colStatus => $colMeta)
+            @php $colTasks = $tasks->where('status', $colStatus); @endphp
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="border rounded bg-light h-100 d-flex flex-column">
+                    <div class="p-2 rounded-top d-flex justify-content-between align-items-center {{ $colMeta['header'] }}">
+                        <strong class="small">{{ $colMeta['label'] }}</strong>
+                        <span class="badge bg-light text-dark kanban-count">{{ $colTasks->count() }}</span>
+                    </div>
+                    <div class="p-2 flex-grow-1 kanban-dropzone" data-status="{{ $colStatus }}" style="min-height: 240px;">
+                        @foreach($colTasks as $task)
+                        @php
+                            $priorityBadge = match($task->priority) {
+                                'urgent' => 'bg-danger',
+                                'high'   => 'bg-warning text-dark',
+                                'medium' => 'bg-info text-dark',
+                                default  => 'bg-secondary',
+                            };
+                        @endphp
+                        <div class="card mb-2 shadow-sm kanban-card" draggable="true" data-task-id="{{ $task->id }}" data-status-url="{{ route('projects.tasks.status', $task->id) }}" style="cursor: grab;">
+                            <div class="card-body p-2">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="badge bg-light text-dark border">{{ $task->task_code ?: ('T-' . $task->id) }}</span>
+                                    <span class="badge {{ $priorityBadge }}">{{ ucfirst($task->priority) }}</span>
+                                </div>
+                                <a href="{{ route('projects.tasks.show', $task->id) }}" class="fw-bold text-decoration-none d-block mb-1 small">
+                                    {{ $task->title }}
+                                </a>
+                                @if($task->isOverdue())
+                                <span class="badge bg-danger mb-1">Overdue</span>
+                                @endif
+                                <div class="mb-1">
+                                    @foreach($task->allAssignees() as $person)
+                                    <span class="badge bg-light text-dark border" style="font-size: 10px;">{{ trim($person->first_name . ' ' . $person->last_name) }}</span>
+                                    @endforeach
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center small text-muted mt-1">
+                                    <span>
+                                        <span class="badge bg-success">{{ (int) $task->progress }}%</span>
+                                        <span class="badge bg-warning text-dark">{{ $task->pendingPercentage() }}%</span>
+                                    </span>
+                                    <span>
+                                        <i class="fa-regular fa-comments"></i> {{ $task->comments->count() }}
+                                        @if($task->attachments->count() > 0)
+                                        &nbsp;<i class="fa-solid fa-paperclip"></i> {{ $task->attachments->count() }}
+                                        @endif
+                                    </span>
+                                </div>
+                                @if($task->end_date)
+                                <div class="text-muted mt-1" style="font-size: 11px;">Due: {{ $task->end_date->format('d M Y') }}</div>
+                                @endif
+                            </div>
+                        </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+            @endforeach
+        </div>
+    </div>
+    @else
     <div class="card-body table-responsive">
         <table class="table table-bordered table-hover align-middle">
             <thead>
@@ -299,6 +383,9 @@ class="nav-link active"
                     <td>
                         <a href="{{ route('projects.tasks.show', $task->id) }}" class="btn btn-outline-primary btn-sm">
                             <i class="fa-regular fa-comments"></i> {{ $task->comments->count() }}
+                            @if($task->attachments->count() > 0)
+                            &nbsp;<i class="fa-solid fa-paperclip"></i> {{ $task->attachments->count() }}
+                            @endif
                         </a>
                     </td>
                     <td>
@@ -320,6 +407,7 @@ class="nav-link active"
             </tbody>
         </table>
     </div>
+    @endif
 </div>
 
 <script>
@@ -411,6 +499,64 @@ window.addEventListener('load', function () {
             panel.classList.add('d-none');
         });
     }
+
+    // Kanban drag-and-drop
+    var draggedCard = null;
+    document.querySelectorAll('.kanban-card').forEach(function (card) {
+        card.addEventListener('dragstart', function () {
+            draggedCard = card;
+            card.style.opacity = '0.5';
+        });
+        card.addEventListener('dragend', function () {
+            card.style.opacity = '1';
+            draggedCard = null;
+        });
+    });
+
+    function refreshKanbanCounts() {
+        document.querySelectorAll('.kanban-dropzone').forEach(function (zone) {
+            var countEl = zone.parentElement.querySelector('.kanban-count');
+            if (countEl) {
+                countEl.textContent = zone.querySelectorAll('.kanban-card').length;
+            }
+        });
+    }
+
+    document.querySelectorAll('.kanban-dropzone').forEach(function (zone) {
+        zone.addEventListener('dragover', function (e) {
+            e.preventDefault();
+            zone.classList.add('bg-white');
+        });
+        zone.addEventListener('dragleave', function () {
+            zone.classList.remove('bg-white');
+        });
+        zone.addEventListener('drop', function (e) {
+            e.preventDefault();
+            zone.classList.remove('bg-white');
+            if (!draggedCard) return;
+
+            var newStatus = zone.getAttribute('data-status');
+            var statusUrl = draggedCard.getAttribute('data-status-url');
+            zone.appendChild(draggedCard);
+            refreshKanbanCounts();
+
+            fetch(statusUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({ status: newStatus })
+            }).then(function (resp) {
+                if (!resp.ok) {
+                    window.location.reload();
+                }
+            }).catch(function () {
+                window.location.reload();
+            });
+        });
+    });
 });
 </script>
 @include('themes.default1.agent.helpdesk.projects._rich_editor')

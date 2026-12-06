@@ -48,7 +48,7 @@ class="nav-link active"
                     <span>Task Code : <strong>{{ $task->task_code ?: ('T-' . $task->id) }}</strong></span>
                 </div>
             </div>
-            <form method="POST" action="{{ route('projects.tasks.update', $task->id) }}">
+            <form method="POST" action="{{ route('projects.tasks.update', $task->id) }}" enctype="multipart/form-data">
                 @csrf
                 @method('PATCH')
                 <div class="card-body">
@@ -212,6 +212,43 @@ class="nav-link active"
                         <div class="border rounded p-3 bg-light">{!! $task->description ?: '<span class="text-muted">No description.</span>' !!}</div>
                         @endif
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label">Attach Files <small class="text-muted">(Max 10MB each: images, PDF, Office, zip, logs)</small></label>
+                        <input type="file" name="attachments[]" class="form-control form-control-sm" multiple>
+                    </div>
+                    @php $taskFiles = $task->attachments->whereNull('comment_id'); @endphp
+                    @if($taskFiles->isNotEmpty())
+                    <div class="mb-3">
+                        <label class="form-label">Task Attachments ({{ $taskFiles->count() }})</label>
+                        <div class="list-group">
+                            @foreach($taskFiles as $att)
+                            <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    @if($att->isImage())
+                                    <a href="{{ route('projects.attachments.download', [$att->id, 'inline' => 1]) }}" target="_blank">
+                                        <img src="{{ route('projects.attachments.download', [$att->id, 'inline' => 1]) }}" alt="{{ $att->original_name }}" style="height: 36px; width: 36px; object-fit: cover; border-radius: 4px; border: 1px solid #dee2e6;">
+                                    </a>
+                                    @else
+                                    <i class="fa-solid fa-paperclip text-secondary"></i>
+                                    @endif
+                                    <div>
+                                        <a href="{{ route('projects.attachments.download', $att->id) }}" class="fw-bold text-decoration-none small">{{ $att->original_name }}</a>
+                                        <div class="text-muted" style="font-size: 11px;">
+                                            {{ $att->formattedSize() }} &bull; {{ $att->user ? trim($att->user->first_name . ' ' . $att->user->last_name) : 'User' }} &bull; {{ $att->created_at->format('d M Y H:i') }}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-1">
+                                    <a href="{{ route('projects.attachments.download', $att->id) }}" class="btn btn-outline-primary btn-sm">Download</a>
+                                    @if(Auth::user()?->isProjectAdmin() || (int) $att->user_id === (int) Auth::id() || $task->isOwner((int) Auth::id()))
+                                    <button type="submit" form="del-att-{{ $att->id }}" class="btn btn-outline-danger btn-sm" onclick="return confirm('Delete this attachment?');">Delete</button>
+                                    @endif
+                                </div>
+                            </div>
+                            @endforeach
+                        </div>
+                    </div>
+                    @endif
                     <p class="text-muted small mb-0">
                         <strong>Created By:</strong>
                         {{ $task->creator ? trim($task->creator->first_name . ' ' . $task->creator->last_name) : '-' }}
@@ -232,6 +269,14 @@ class="nav-link active"
                 @method('DELETE')
             </form>
             @endif
+            @foreach($task->attachments->whereNull('comment_id') as $att)
+                @if(Auth::user()?->isProjectAdmin() || (int) $att->user_id === (int) Auth::id() || $task->isOwner((int) Auth::id()))
+                <form id="del-att-{{ $att->id }}" method="POST" action="{{ route('projects.attachments.destroy', $att->id) }}">
+                    @csrf
+                    @method('DELETE')
+                </form>
+                @endif
+            @endforeach
         </div>
     </div>
 
@@ -248,16 +293,29 @@ class="nav-link active"
                         <span>{{ $comment->created_at->format('d M Y H:i') }}</span>
                     </div>
                     <div>{!! nl2br(e($comment->comment)) !!}</div>
+                    @if($comment->attachments->isNotEmpty())
+                    <div class="mt-2 d-flex flex-wrap gap-2">
+                        @foreach($comment->attachments as $cAtt)
+                        <a href="{{ route('projects.attachments.download', $cAtt->id) }}" class="badge bg-white text-primary border text-decoration-none p-1">
+                            <i class="fa-solid fa-paperclip"></i> {{ $cAtt->original_name }} ({{ $cAtt->formattedSize() }})
+                        </a>
+                        @endforeach
+                    </div>
+                    @endif
                 </div>
                 @empty
                 <p class="text-muted">No comments yet.</p>
                 @endforelse
 
-                <form method="POST" action="{{ route('projects.tasks.comments.store', $task->id) }}" class="mt-3">
+                <form method="POST" action="{{ route('projects.tasks.comments.store', $task->id) }}" enctype="multipart/form-data" class="mt-3">
                     @csrf
                     <div class="mb-2">
                         <label class="form-label">Add Comment</label>
                         <textarea name="comment" rows="3" class="form-control" required placeholder="Write an update or question..."></textarea>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Attach Files <small class="text-muted">(optional)</small></label>
+                        <input type="file" name="attachments[]" class="form-control form-control-sm" multiple>
                     </div>
                     <button type="submit" class="btn btn-success btn-sm">
                         <i class="fa-solid fa-paper-plane"></i> Post Comment

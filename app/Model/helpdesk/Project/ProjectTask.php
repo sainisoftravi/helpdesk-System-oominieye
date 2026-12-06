@@ -176,6 +176,11 @@ class ProjectTask extends Model
         return $this->hasMany(ProjectTaskComment::class, 'task_id')->orderBy('created_at', 'asc');
     }
 
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(ProjectTaskAttachment::class, 'task_id')->orderByDesc('created_at');
+    }
+
     public static function calculateDurationDays(?string $startDate, ?string $endDate): ?int
     {
         if (!$startDate || !$endDate) {
