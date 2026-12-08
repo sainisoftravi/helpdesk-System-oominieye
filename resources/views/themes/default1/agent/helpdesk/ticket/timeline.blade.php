@@ -951,12 +951,40 @@ if ($thread->title != "") {
                     <div class="modal-body">
                         <div id="dueDateAlert"></div>
                         <div class="mb-3">
-                            <label class="form-label">{!! Lang::get('lang.due_date') !!}</label>
-                            <input type="text" name="duedate" id="due-datemask" class="form-control"
-                                value="{{ $tickets->duedate ? \Carbon\Carbon::parse($tickets->duedate)->format('d/m/Y') : '' }}"
-                                placeholder="DD/MM/YYYY" autocomplete="off">
-                            <small class="text-muted">Leave empty to clear the due date.</small>
+                            <label class="form-label">Quick Extend from Now</label>
+                            <div class="d-flex flex-wrap gap-1 mb-2">
+                                <button type="button" class="btn btn-outline-primary btn-sm quick-due-hours" data-hours="1">+1 hr</button>
+                                <button type="button" class="btn btn-outline-primary btn-sm quick-due-hours" data-hours="2">+2 hrs</button>
+                                <button type="button" class="btn btn-outline-primary btn-sm quick-due-hours" data-hours="5">+5 hrs</button>
+                                <button type="button" class="btn btn-outline-primary btn-sm quick-due-hours" data-hours="9">+9 hrs</button>
+                                <button type="button" class="btn btn-outline-primary btn-sm quick-due-hours" data-hours="24">+24 hrs</button>
+                            </div>
                         </div>
+                        <div class="mb-3">
+                            <label class="form-label">SLA Plan</label>
+                            <select name="sla_id" id="due-sla-select" class="form-select">
+                                <option value="">-- Keep Current SLA --</option>
+                                @foreach(\App\Model\helpdesk\Manage\Sla_plan::where('status', 1)->orderBy('id')->get() as $plan)
+                                    <option value="{{ $plan->id }}" data-grace="{{ $plan->grace_period }}" {{ (int) $tickets->sla === (int) $plan->id ? 'selected' : '' }}>
+                                        {{ $plan->name }} ({{ $plan->grace_period }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-7">
+                                <label class="form-label">{!! Lang::get('lang.due_date') !!}</label>
+                                <input type="text" name="duedate" id="due-datemask" class="form-control"
+                                    value="{{ $tickets->duedate ? \Carbon\Carbon::parse($tickets->duedate)->format('d/m/Y') : '' }}"
+                                    placeholder="DD/MM/YYYY" autocomplete="off">
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label">Due Time</label>
+                                <input type="time" name="duetime" id="due-timemask" class="form-control"
+                                    value="{{ $tickets->duedate ? \Carbon\Carbon::parse($tickets->duedate)->format('H:i') : '' }}">
+                            </div>
+                        </div>
+                        <small class="text-muted">Leave Date empty (and Keep Current SLA) to clear the due date.</small>
                     </div>
                     <div class="modal-footer justify-content-between">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{!! Lang::get('lang.close') !!}</button>
@@ -2283,13 +2311,50 @@ echo $ticket_data->title;
         }
     }
 
-    // Change Due Date datepicker
+    // Change Due Date datepicker & quick hour presets
     $('#changeDueDate').on('shown.bs.modal', function () {
         $('#due-datemask').datepicker({
             format: 'dd/mm/yyyy',
             autoclose: true,
             todayHighlight: true,
         });
+    });
+
+    function setDueDateTimeFromDate(targetDate) {
+        var dd = String(targetDate.getDate()).padStart(2, '0');
+        var mm = String(targetDate.getMonth() + 1).padStart(2, '0');
+        var yyyy = targetDate.getFullYear();
+        var hh = String(targetDate.getHours()).padStart(2, '0');
+        var min = String(targetDate.getMinutes()).padStart(2, '0');
+        $('#due-datemask').val(dd + '/' + mm + '/' + yyyy);
+        $('#due-timemask').val(hh + ':' + min);
+    }
+
+    $(document).on('click', '.quick-due-hours', function () {
+        var hrs = parseFloat($(this).data('hours')) || 0;
+        var target = new Date(Date.now() + hrs * 3600000);
+        setDueDateTimeFromDate(target);
+    });
+
+    $('#due-sla-select').on('change', function () {
+        var grace = $(this).find(':selected').data('grace');
+        if (!grace) {
+            return;
+        }
+        var match = String(grace).match(/(\d+)\s*(minute|hour|day|week|month)/i);
+        if (match) {
+            var val = parseInt(match[1], 10);
+            var unit = match[2].toLowerCase();
+            var ms = 0;
+            if (unit.indexOf('minute') === 0) ms = val * 60000;
+            else if (unit.indexOf('hour') === 0) ms = val * 3600000;
+            else if (unit.indexOf('day') === 0) ms = val * 86400000;
+            else if (unit.indexOf('week') === 0) ms = val * 7 * 86400000;
+            else if (unit.indexOf('month') === 0) ms = val * 30 * 86400000;
+            if (ms > 0) {
+                setDueDateTimeFromDate(new Date(Date.now() + ms));
+            }
+        }
     });
 
     // Change Due Date AJAX submit

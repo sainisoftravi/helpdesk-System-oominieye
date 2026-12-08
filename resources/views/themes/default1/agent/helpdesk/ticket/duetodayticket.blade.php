@@ -37,12 +37,20 @@ class="nav-link active"
 @stop
 @section('content')
 <?php
-
+        $openStatusIds = getStatusArray('open');
+        $now = \Carbon\Carbon::now();
         if (Auth::user()->role == 'admin' || Auth::user()->role == 'agent') {
-            $todaytickets = count(App\Model\helpdesk\Ticket\Tickets::where('status', '=', 1)->whereRaw('date(duedate) = ?', [date('Y-m-d')])->get());
+            $todaytickets = App\Model\helpdesk\Ticket\Tickets::whereIn('status', $openStatusIds)
+                ->whereDate('duedate', '=', $now->format('Y-m-d'))
+                ->where('duedate', '<=', $now)
+                ->count();
         } else {
-            $dept =  App\Model\helpdesk\Agent\Department::where('id', '=', Auth::user()->primary_dpt)->first();
-            $todaytickets = App\Model\helpdesk\Ticket\Tickets::where('status', '=', 1)->whereRaw('date(duedate) = ?', [date('Y-m-d')])->where('dept_id', '=', $dept->id)->count();
+            $dept = App\Model\helpdesk\Agent\Department::where('id', '=', Auth::user()->primary_dpt)->first();
+            $todaytickets = $dept ? App\Model\helpdesk\Ticket\Tickets::whereIn('status', $openStatusIds)
+                ->whereDate('duedate', '=', $now->format('Y-m-d'))
+                ->where('duedate', '<=', $now)
+                ->where('dept_id', '=', $dept->id)
+                ->count() : 0;
         }
  ?>
 <!-- Main content -->

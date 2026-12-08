@@ -389,8 +389,7 @@ class FilterController extends Controller
                 break;
 
             case 'overdue':
-                $table = $table->where('isanswered', '=', 0)
-                        ->whereNotNull('tickets.duedate')
+                $table = $table->whereNotNull('tickets.duedate')
                         ->where('tickets.duedate', '!=', '00-00-00 00:00:00')
                         ->where('tickets.duedate', '<', \Carbon\Carbon::now());
 

@@ -458,7 +458,7 @@ class TicketController extends Controller
                     ];
                     event('ticket-assignment', [$data]);
                 }
-                if ($tickets->status > 1) {
+                if ($this->isTicketClosedStatus((int) $tickets->status)) {
                     $this->open($ticket_id, new Tickets());
                 }
             }
@@ -614,12 +614,42 @@ class TicketController extends Controller
             return response('Unauthorized', 403);
         }
 
-        if ($request->duedate) {
-            $ticket->duedate = Carbon::createFromFormat('d/m/Y', $request->duedate)->format('Y-m-d H:i:s');
+        $slaPlan = null;
+        if ($request->filled('sla_id')) {
+            $slaPlan = Sla_plan::find($request->input('sla_id'));
+            if ($slaPlan) {
+                $ticket->sla = $slaPlan->id;
+            }
+        }
+
+        if ($request->filled('hours_from_now') && is_numeric($request->input('hours_from_now')) && (float) $request->input('hours_from_now') > 0) {
+            $minutes = (int) round((float) $request->input('hours_from_now') * 60);
+            $ticket->duedate = Carbon::now()->addMinutes($minutes)->format('Y-m-d H:i:s');
+        } elseif ($request->filled('duedate')) {
+            $dateObj = Carbon::createFromFormat('d/m/Y', $request->input('duedate'));
+            if ($request->filled('duetime')) {
+                $parts = explode(':', $request->input('duetime'));
+                $dateObj->setTime((int) ($parts[0] ?? 0), (int) ($parts[1] ?? 0), 0);
+            }
+            $ticket->duedate = $dateObj->format('Y-m-d H:i:s');
+        } elseif ($slaPlan && !empty($slaPlan->grace_period)) {
+            $dueObj = new \DateTime();
+            $dueObj->add(\DateInterval::createFromDateString($slaPlan->grace_period));
+            $ticket->duedate = $dueObj->format('Y-m-d H:i:s');
         } else {
             $ticket->duedate = null;
         }
         $ticket->save();
+
+        $actorName = trim(Auth::user()->first_name . ' ' . Auth::user()->last_name);
+        $dueText = $ticket->duedate ? Carbon::parse($ticket->duedate)->format('d M Y H:i') : 'Cleared';
+        $slaText = $slaPlan ? " (SLA: {$slaPlan->name})" : '';
+        $thread = new Ticket_Thread();
+        $thread->ticket_id = $ticket->id;
+        $thread->user_id = Auth::user()->id;
+        $thread->is_internal = 1;
+        $thread->body = "Due date updated to {$dueText}{$slaText} by {$actorName}";
+        $thread->save();
 
         return 0;
     }
@@ -1154,7 +1184,7 @@ class TicketController extends Controller
             if ($find_number) {
                 $id = $find_number->id;
                 $ticket_number = $find_number->ticket_number;
-                if ($find_number->status > 1) {
+                if ($this->isTicketClosedStatus((int) $find_number->status)) {
                     $find_number->status = 1;
                     $find_number->closed = 0;
                     $find_number->closed_at = date('Y-m-d H:i:s');
@@ -1548,6 +1578,14 @@ class TicketController extends Controller
         event('change-status', [$data]);
 
         return 'Ticket status changed to '.$targetStatus->name;
+    }
+
+    /**
+     * Check whether a ticket status ID represents a closed state.
+     */
+    private function isTicketClosedStatus(int $statusId): bool
+    {
+        return Ticket_Status::where('id', '=', $statusId)->value('state') === 'closed';
     }
 
     /**

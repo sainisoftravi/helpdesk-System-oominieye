@@ -183,16 +183,15 @@ class AgentLayout
     public function overdues()
     {
         $ticket = $this->tickets();
+        $openStatusIds = getStatusArray('open');
         if ($this->auth->role == 'admin') {
-            return $ticket->whereIn('status', getStatusArray('open'))
-                            ->where('isanswered', '=', 0)
+            return $ticket->whereIn('status', $openStatusIds)
                             ->whereNotNull('tickets.duedate')
                             ->where('tickets.duedate', '!=', '00-00-00 00:00:00')
                             ->where('tickets.duedate', '<', \Carbon\Carbon::now())
                             ->select('tickets.id');
         } elseif ($this->auth->role == 'agent') {
-            return $ticket->whereIn('status', getStatusArray('open'))
-                            ->where('isanswered', '=', 0)
+            return $ticket->whereIn('status', $openStatusIds)
                             ->whereNotNull('tickets.duedate')
                             ->where('dept_id', '=', $this->auth->primary_dpt)
                             ->where('tickets.duedate', '!=', '00-00-00 00:00:00')
@@ -204,17 +203,19 @@ class AgentLayout
     public function getDueToday()
     {
         $ticket = $this->tickets();
+        $openStatusIds = getStatusArray('open');
+        $now = \Carbon\Carbon::now();
         if ($this->auth->role == 'admin') {
-            return $ticket->whereIn('status', getStatusArray('open'))
-                            ->where('isanswered', '=', 0)
+            return $ticket->whereIn('status', $openStatusIds)
                             ->whereNotNull('duedate')
-                            ->whereRaw('date(duedate) = ?', [date('Y-m-d')]);
+                            ->whereDate('duedate', '=', $now->format('Y-m-d'))
+                            ->where('duedate', '<=', $now);
         } elseif ($this->auth->role == 'agent') {
-            return $ticket->whereIn('status', getStatusArray('open'))
-                            ->where('isanswered', '=', 0)
+            return $ticket->whereIn('status', $openStatusIds)
                             ->whereNotNull('duedate')
                             ->where('dept_id', '=', $this->auth->primary_dpt)
-                            ->whereRaw('date(duedate) = ?', [date('Y-m-d')]);
+                            ->whereDate('duedate', '=', $now->format('Y-m-d'))
+                            ->where('duedate', '<=', $now);
         }
     }
 
