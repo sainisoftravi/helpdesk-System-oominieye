@@ -477,6 +477,7 @@ Route::middleware('web')->group(function () {
         Route::get('projects/attachments/{attachmentId}', [Agent\helpdesk\ProjectTaskController::class, 'downloadAttachment'])->whereNumber('attachmentId')->name('projects.attachments.download');
         Route::delete('projects/attachments/{attachmentId}', [Agent\helpdesk\ProjectTaskController::class, 'deleteAttachment'])->whereNumber('attachmentId')->name('projects.attachments.destroy');
         Route::post('projects/notifications/read', [Agent\helpdesk\ProjectTaskController::class, 'markNotificationsRead'])->name('projects.notifications.read');
+        Route::post('projects/notifications/clear', [Agent\helpdesk\ProjectTaskController::class, 'clearNotifications'])->name('projects.notifications.clear');
         Route::get('my-tasks', [Agent\helpdesk\ProjectTaskController::class, 'myTasks'])->name('projects.my-tasks');
         Route::post('projects/{projectId}/tasks', [Agent\helpdesk\ProjectTaskController::class, 'store'])->whereNumber('projectId')->name('projects.tasks.store');
         Route::get('projects/{id}', [Agent\helpdesk\ProjectController::class, 'show'])->whereNumber('id')->name('projects.show');

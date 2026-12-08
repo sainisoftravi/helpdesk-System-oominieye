@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Model\helpdesk\Agent\Department;
 use App\Model\helpdesk\Project\Project;
 use App\Model\helpdesk\Project\ProjectNotification;
+use App\Model\helpdesk\Project\ProjectTask;
 use App\Services\ProjectReportService;
 use App\User;
 use Illuminate\Http\Request;
@@ -21,9 +22,11 @@ class ProjectController extends Controller
     public function index(Request $request)
     {
         $statusFilter = $request->get('status');
+        $user = Auth::user();
+        $isProjectAdmin = $user && $user->isProjectAdmin();
 
         $query = Project::with(['owner', 'owners', 'department', 'tasks'])
-            ->visibleToUser(Auth::user())
+            ->visibleToUser($user)
             ->orderBy('code')
             ->orderBy('id');
 
@@ -31,9 +34,28 @@ class ProjectController extends Controller
             $query->where('status', $statusFilter);
         }
 
-        $projects = $query->get();
+        $projects = $statusFilter === 'deleted' ? collect() : $query->get();
 
-        return view('themes.default1.agent.helpdesk.projects.index', compact('projects', 'statusFilter'));
+        $deletedProjectsAll = Project::onlyTrashed()
+            ->with(['owner', 'owners', 'department', 'deletedByUser'])
+            ->orderByDesc('deleted_at')
+            ->get();
+
+        if (!$isProjectAdmin && $user) {
+            $deletedProjectsAll = $deletedProjectsAll->filter(fn (Project $p) => $p->isOwner((int) $user->id))->values();
+        }
+
+        $deletedProjectsCount = $deletedProjectsAll->count();
+        $deletedProjects = $statusFilter === 'deleted' ? $deletedProjectsAll : collect();
+        $retentionDays = ProjectTrashController::getRetentionDays();
+
+        return view('themes.default1.agent.helpdesk.projects.index', compact(
+            'projects',
+            'statusFilter',
+            'deletedProjects',
+            'deletedProjectsCount',
+            'retentionDays'
+        ));
     }
 
     public function create()
@@ -153,9 +175,32 @@ class ProjectController extends Controller
             ->orderBy('first_name')
             ->get();
         $nextTaskCode = ProjectTaskController::generateUniqueTaskCode($project);
-        $viewMode = $request->get('view') === 'board' ? 'board' : 'list';
+        $viewMode = in_array($request->get('view'), ['board', 'deleted'], true) ? $request->get('view') : 'list';
 
-        return view('themes.default1.agent.helpdesk.projects.show', compact('project', 'tasks', 'agents', 'allAgents', 'nextTaskCode', 'viewMode'));
+        $deletedTasks = $project->tasks()
+            ->onlyTrashed()
+            ->with(['owners', 'creator', 'deletedByUser'])
+            ->orderByDesc('deleted_at')
+            ->get();
+
+        if (!$currentUser->isProjectAdmin() && !$project->isOwner((int) $currentUser->id)) {
+            $uid = (int) $currentUser->id;
+            $deletedTasks = $deletedTasks->filter(fn (ProjectTask $t) => $t->isOwner($uid))->values();
+        }
+        $deletedTasksCount = $deletedTasks->count();
+        $retentionDays = ProjectTrashController::getRetentionDays();
+
+        return view('themes.default1.agent.helpdesk.projects.show', compact(
+            'project',
+            'tasks',
+            'agents',
+            'allAgents',
+            'nextTaskCode',
+            'viewMode',
+            'deletedTasks',
+            'deletedTasksCount',
+            'retentionDays'
+        ));
     }
 
     public function edit(int $id)

@@ -99,7 +99,7 @@ class ProjectTrashController extends Controller
             ->where('project_id', $project->id)
             ->restore();
 
-        return redirect()->route('projects.trash.index')
+        return redirect()->back()
             ->with('success', "Project {$project->code} and its tasks restored.");
     }
 
@@ -114,7 +114,7 @@ class ProjectTrashController extends Controller
         ProjectTask::withTrashed()->where('project_id', $project->id)->forceDelete();
         $project->forceDelete();
 
-        return redirect()->route('projects.trash.index')
+        return redirect()->back()
             ->with('success', 'Project permanently deleted.');
     }
 
@@ -137,7 +137,7 @@ class ProjectTrashController extends Controller
         $task->deleted_by = null;
         $task->save();
 
-        return redirect()->route('projects.trash.index')
+        return redirect()->back()
             ->with('success', "Task {$task->task_code} restored.");
     }
 
@@ -151,7 +151,7 @@ class ProjectTrashController extends Controller
 
         $task->forceDelete();
 
-        return redirect()->route('projects.trash.index')
+        return redirect()->back()
             ->with('success', 'Task permanently deleted.');
     }
 

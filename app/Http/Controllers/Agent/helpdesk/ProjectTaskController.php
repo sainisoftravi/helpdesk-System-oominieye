@@ -516,6 +516,13 @@ class ProjectTaskController extends Controller
         return redirect()->back()->with('success', 'All task notifications marked as read.');
     }
 
+    public function clearNotifications()
+    {
+        ProjectNotification::where('user_id', Auth::id())->delete();
+
+        return redirect()->back()->with('success', 'All task alerts cleared.');
+    }
+
     private function notifyAssignment(ProjectTask $task, ?array $assigneeIds = null): void
     {
         $targetIds = $assigneeIds ?? $task->getAssigneeIds();

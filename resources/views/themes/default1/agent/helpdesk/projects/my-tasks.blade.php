@@ -18,13 +18,23 @@ class="nav-link active"
 
 <div class="card card-light mb-3">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h3 class="card-title mb-0"><i class="fa-solid fa-bell"></i> Recent Task Alerts</h3>
-        <form method="POST" action="{{ route('projects.notifications.read') }}">
-            @csrf
-            <button type="submit" class="btn btn-outline-secondary btn-sm">Mark All Read</button>
-        </form>
+        <h3 class="card-title mb-0"><i class="fa-solid fa-bell"></i> Recent Task Alerts ({{ $notifications->count() }})</h3>
+        <div class="d-flex gap-2">
+            <form method="POST" action="{{ route('projects.notifications.read') }}">
+                @csrf
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Mark All Read</button>
+            </form>
+            @if($notifications->isNotEmpty())
+            <form method="POST" action="{{ route('projects.notifications.clear') }}" onsubmit="return confirm('Clear all task alerts?');">
+                @csrf
+                <button type="submit" class="btn btn-outline-danger btn-sm">
+                    <i class="fa-solid fa-trash-can"></i> Clear
+                </button>
+            </form>
+            @endif
+        </div>
     </div>
-    <div class="card-body">
+    <div class="card-body" style="max-height: 220px; overflow-y: auto;">
         @forelse($notifications as $note)
         <div class="d-flex justify-content-between align-items-center border-bottom py-2 {{ !$note->is_read ? 'fw-bold' : 'text-muted' }}">
             <div>

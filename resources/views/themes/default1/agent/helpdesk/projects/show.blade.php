@@ -221,6 +221,9 @@ class="nav-link active"
                 <a href="{{ route('projects.show', array_merge(['id' => $project->id], request()->except('view'), ['view' => 'board'])) }}" class="btn {{ $viewMode === 'board' ? 'btn-primary' : 'btn-outline-secondary' }}">
                     <i class="fa-solid fa-table-columns"></i> Board
                 </a>
+                <a href="{{ route('projects.show', array_merge(['id' => $project->id], request()->except('view'), ['view' => 'deleted'])) }}" class="btn {{ $viewMode === 'deleted' ? 'btn-danger' : 'btn-outline-danger' }}">
+                    <i class="fa-solid fa-trash-can"></i> Deleted ({{ $deletedTasksCount }})
+                </a>
             </div>
         </div>
         <form method="GET" action="{{ route('projects.show', $project->id) }}" class="d-flex flex-wrap gap-2">
@@ -311,6 +314,63 @@ class="nav-link active"
             </div>
             @endforeach
         </div>
+    </div>
+    @elseif($viewMode === 'deleted')
+    <div class="card-body table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Task Code</th>
+                    <th>Title</th>
+                    <th>Owner(s)</th>
+                    <th>Deleted By</th>
+                    <th>Deleted At</th>
+                    <th>Auto-Purge</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($deletedTasks as $dt)
+                <tr>
+                    <td><span class="badge bg-light text-dark border">{{ $dt->task_code ?: ('T-' . $dt->id) }}</span></td>
+                    <td class="fw-bold">{{ $dt->title }}</td>
+                    <td>
+                        @foreach($dt->allOwners() as $to)
+                        <span class="badge bg-light text-dark border">{{ trim($to->first_name . ' ' . $to->last_name) }}</span>
+                        @endforeach
+                    </td>
+                    <td>{{ $dt->deletedByUser ? trim($dt->deletedByUser->first_name . ' ' . $dt->deletedByUser->last_name) : '-' }}</td>
+                    <td class="text-nowrap"><small>{{ $dt->deleted_at ? $dt->deleted_at->copy()->timezone('Asia/Kolkata')->format('d M Y H:i') : '-' }}</small></td>
+                    <td class="text-nowrap">
+                        @if($retentionDays === 0)
+                            <span class="badge bg-info text-dark">Never</span>
+                        @elseif($dt->deleted_at)
+                            <small>{{ $dt->deleted_at->copy()->addDays($retentionDays)->timezone('Asia/Kolkata')->format('d M Y') }}</small>
+                        @else
+                            -
+                        @endif
+                    </td>
+                    <td class="text-nowrap">
+                        <form method="POST" action="{{ route('projects.trash.tasks.restore', $dt->id) }}" class="d-inline">
+                            @csrf
+                            <button type="submit" class="btn btn-success btn-sm">
+                                <i class="fa-solid fa-rotate-left"></i> Restore
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ route('projects.trash.tasks.force', $dt->id) }}" class="d-inline" onsubmit="return confirm('Permanently delete this task? This cannot be undone.');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Delete Permanently</button>
+                        </form>
+                    </td>
+                </tr>
+                @empty
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">No deleted tasks in this project.</td>
+                </tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
     @else
     <div class="card-body table-responsive">

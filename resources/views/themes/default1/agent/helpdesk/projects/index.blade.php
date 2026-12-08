@@ -31,6 +31,9 @@ class="nav-link active"
                 <a href="{{ route('projects.index', ['status' => 'active']) }}" class="btn {{ $statusFilter === 'active' ? 'btn-primary' : 'btn-outline-secondary' }}">Active</a>
                 <a href="{{ route('projects.index', ['status' => 'on_hold']) }}" class="btn {{ $statusFilter === 'on_hold' ? 'btn-primary' : 'btn-outline-secondary' }}">On Hold</a>
                 <a href="{{ route('projects.index', ['status' => 'completed']) }}" class="btn {{ $statusFilter === 'completed' ? 'btn-primary' : 'btn-outline-secondary' }}">Completed</a>
+                <a href="{{ route('projects.index', ['status' => 'deleted']) }}" class="btn {{ $statusFilter === 'deleted' ? 'btn-danger' : 'btn-outline-danger' }}">
+                    <i class="fa-solid fa-trash-can"></i> Deleted ({{ $deletedProjectsCount }})
+                </a>
             </div>
         </div>
         <div class="d-flex flex-wrap gap-1">
@@ -42,9 +45,6 @@ class="nav-link active"
             <a href="{{ route('projects.my-tasks') }}" class="btn btn-outline-primary btn-sm me-1">
                 <i class="fa-solid fa-list-check"></i> My Tasks
             </a>
-            <a href="{{ route('projects.trash.index') }}" class="btn btn-outline-danger btn-sm me-1">
-                <i class="fa-solid fa-trash-can-arrow-up"></i> Trash / Restore
-            </a>
             @if(Auth::user()?->isProjectAdmin())
             <a href="{{ route('projects.create') }}" class="btn btn-success btn-sm">
                 <i class="fa-solid fa-plus"></i> New Project
@@ -53,6 +53,64 @@ class="nav-link active"
         </div>
     </div>
     <div class="card-body table-responsive">
+        @if($statusFilter === 'deleted')
+        <table class="table table-bordered table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Project Name</th>
+                    <th>Owner(s)</th>
+                    <th>Department</th>
+                    <th>Deleted By</th>
+                    <th>Deleted At</th>
+                    <th>Auto-Purge</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($deletedProjects as $dp)
+                <tr>
+                    <td><span class="badge bg-light text-dark border">{{ $dp->code }}</span></td>
+                    <td class="fw-bold">{{ $dp->name }}</td>
+                    <td>
+                        @foreach($dp->allOwners() as $po)
+                        <span class="badge bg-light text-dark border">{{ trim($po->first_name . ' ' . $po->last_name) }}</span>
+                        @endforeach
+                    </td>
+                    <td>{{ $dp->department ? $dp->department->name : '-' }}</td>
+                    <td>{{ $dp->deletedByUser ? trim($dp->deletedByUser->first_name . ' ' . $dp->deletedByUser->last_name) : '-' }}</td>
+                    <td class="text-nowrap"><small>{{ $dp->deleted_at ? $dp->deleted_at->copy()->timezone('Asia/Kolkata')->format('d M Y H:i') : '-' }}</small></td>
+                    <td class="text-nowrap">
+                        @if($retentionDays === 0)
+                            <span class="badge bg-info text-dark">Never</span>
+                        @elseif($dp->deleted_at)
+                            <small>{{ $dp->deleted_at->copy()->addDays($retentionDays)->timezone('Asia/Kolkata')->format('d M Y') }}</small>
+                        @else
+                            -
+                        @endif
+                    </td>
+                    <td class="text-nowrap">
+                        <form method="POST" action="{{ route('projects.trash.projects.restore', $dp->id) }}" class="d-inline">
+                            @csrf
+                            <button type="submit" class="btn btn-success btn-sm">
+                                <i class="fa-solid fa-rotate-left"></i> Restore
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ route('projects.trash.projects.force', $dp->id) }}" class="d-inline" onsubmit="return confirm('Permanently delete this project and all its tasks? This cannot be undone.');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Delete Permanently</button>
+                        </form>
+                    </td>
+                </tr>
+                @empty
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-4">No deleted projects.</td>
+                </tr>
+                @endforelse
+            </tbody>
+        </table>
+        @else
         <table class="table table-bordered table-hover align-middle">
             <thead>
                 <tr>
@@ -139,6 +197,7 @@ class="nav-link active"
                 @endforelse
             </tbody>
         </table>
+        @endif
     </div>
 </div>
 @stop
