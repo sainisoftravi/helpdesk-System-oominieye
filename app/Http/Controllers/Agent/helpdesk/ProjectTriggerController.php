@@ -16,9 +16,10 @@ class ProjectTriggerController extends Controller
     {
         $this->middleware(['auth', 'role.agent']);
         $this->middleware(function ($request, $next) {
-            if (!Auth::user()?->isProjectAdmin()) {
+            $user = Auth::user();
+            if (!$user || (!$user->isProjectAdmin() && $user->role !== 'admin')) {
                 return redirect()->route('projects.index')
-                    ->with('error', 'Only Project Admins can manage Project Triggers.');
+                    ->with('error', 'Only Admins or Project Admins can manage Project Settings & Triggers.');
             }
 
             return $next($request);
@@ -27,13 +28,19 @@ class ProjectTriggerController extends Controller
 
     public function index()
     {
+        return $this->adminIndex();
+    }
+
+    public function adminIndex()
+    {
         $triggers = ProjectReportTrigger::with(['project', 'department', 'creator'])
             ->orderByDesc('created_at')
             ->get();
-        $projects = Project::orderBy('name')->get();
+        $projects = Project::orderBy('code')->orderBy('id')->get();
         $departments = Department::orderBy('name')->get();
+        $retentionDays = ProjectTrashController::getRetentionDays();
 
-        return view('themes.default1.agent.helpdesk.projects.triggers', compact('triggers', 'projects', 'departments'));
+        return view('themes.default1.admin.helpdesk.project-management', compact('triggers', 'projects', 'departments', 'retentionDays'));
     }
 
     public function store(Request $request)
@@ -58,7 +65,7 @@ class ProjectTriggerController extends Controller
 
         ProjectReportTrigger::create($data);
 
-        return redirect()->route('projects.triggers.index')
+        return redirect()->back()
             ->with('success', 'Automated trigger created successfully.');
     }
 

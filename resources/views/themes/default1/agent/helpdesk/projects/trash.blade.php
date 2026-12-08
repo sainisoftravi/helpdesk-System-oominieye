@@ -25,19 +25,9 @@ class="nav-link active"
 <div class="mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
     <a href="{{ route('projects.index') }}" class="btn btn-outline-secondary btn-sm">&larr; Back to Projects</a>
 
-    @if($isProjectAdmin)
-    <form method="POST" action="{{ route('projects.trash.retention') }}" class="d-flex flex-wrap align-items-center gap-2 bg-light border rounded px-3 py-2">
-        @csrf
-        <label class="form-label mb-0 small fw-bold"><i class="fa-solid fa-clock-rotate-left"></i> Trash Retention (Days):</label>
-        <input type="number" name="retention_days" class="form-control form-control-sm" style="width: 90px;" min="0" max="3650" value="{{ $retentionDays }}" title="0 = Keep Forever">
-        <small class="text-muted">(0 = Keep Forever)</small>
-        <button type="submit" class="btn btn-primary btn-sm">Save Retention</button>
-    </form>
-    @else
     <span class="badge bg-light text-dark border p-2">
         Retention Policy: {{ $retentionDays === 0 ? 'Keep Forever' : $retentionDays . ' day(s)' }}
     </span>
-    @endif
 </div>
 
 {{-- Deleted Projects --}}

@@ -450,6 +450,7 @@ Route::middleware('web')->group(function () {
         Route::get('projects/dashboard', [Agent\helpdesk\ProjectDashboardController::class, 'index'])->name('projects.dashboard');
         Route::get('projects/dashboard/export', [Agent\helpdesk\ProjectDashboardController::class, 'exportCsv'])->name('projects.dashboard.export');
         Route::post('projects/dashboard/send-report', [Agent\helpdesk\ProjectDashboardController::class, 'sendReport'])->name('projects.dashboard.send-report');
+        Route::get('admin/project-management', [Agent\helpdesk\ProjectTriggerController::class, 'adminIndex'])->name('admin.project-management.index');
         Route::get('projects/triggers', [Agent\helpdesk\ProjectTriggerController::class, 'index'])->name('projects.triggers.index');
         Route::post('projects/triggers', [Agent\helpdesk\ProjectTriggerController::class, 'store'])->name('projects.triggers.store');
         Route::post('projects/triggers/{id}/toggle', [Agent\helpdesk\ProjectTriggerController::class, 'toggle'])->whereNumber('id')->name('projects.triggers.toggle');

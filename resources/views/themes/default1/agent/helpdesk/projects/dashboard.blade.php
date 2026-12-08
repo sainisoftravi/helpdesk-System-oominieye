@@ -32,9 +32,6 @@ class="nav-link active"
             <a href="{{ route('projects.my-tasks') }}" class="btn btn-outline-primary btn-sm">
                 <i class="fa-solid fa-list-check"></i> My Tasks
             </a>
-            <a href="{{ route('projects.triggers.index') }}" class="btn btn-outline-dark btn-sm">
-                <i class="fa-solid fa-bolt"></i> Automated Triggers
-            </a>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <a href="{{ route('projects.dashboard.export', request()->query()) }}" class="btn btn-success btn-sm">

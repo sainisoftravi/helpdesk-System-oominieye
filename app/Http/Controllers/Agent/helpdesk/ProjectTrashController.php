@@ -55,8 +55,9 @@ class ProjectTrashController extends Controller
 
     public function updateRetention(Request $request)
     {
-        if (!Auth::user()?->isProjectAdmin()) {
-            return redirect()->back()->with('error', 'Only Project Admins can change retention settings.');
+        $user = Auth::user();
+        if (!$user || (!$user->isProjectAdmin() && $user->role !== 'admin')) {
+            return redirect()->back()->with('error', 'Only Admins or Project Admins can change retention settings.');
         }
 
         $data = $request->validate([
@@ -76,7 +77,7 @@ class ProjectTrashController extends Controller
             ? 'Retention set to Keep Forever (manual permanent delete only).'
             : "Trash retention updated to {$data['retention_days']} day(s).";
 
-        return redirect()->route('projects.trash.index')->with('success', $msg);
+        return redirect()->back()->with('success', $msg);
     }
 
     public function restoreProject(int $id)

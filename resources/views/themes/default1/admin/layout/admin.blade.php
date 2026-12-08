@@ -682,6 +682,12 @@
                                             <p>{!! Lang::get('storage::lang.storage') !!}</p>
                                         </a>
                                     </li>
+                                    <li class="nav-item">
+                                        <a href="{{ route('admin.project-management.index') }}" @yield('project-management') class="nav-link">
+                                            <i class="nav-icon fa-solid fa-diagram-project"></i>
+                                            <p>Project Management</p>
+                                        </a>
+                                    </li>
                                 </ul>
                             </li>
 

@@ -130,6 +130,28 @@
 </div>
 
 <div class="card card-light">
+    <div class="card-header">
+        <h3 class="card-title">Project Management</h3>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-2 col-sm-6">
+                <div class="settingiconblue">
+                    <div class="settingdivblue">
+                        <a href="{{ route('admin.project-management.index') }}">
+                            <span class="fa-stack fa-2x">
+                                <i class="fa-solid fa-diagram-project fa-stack-1x"></i>
+                            </span>
+                        </a>
+                    </div>
+                    <div class="text-center text-sm">Project Management</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card card-light">
     
     <div class="card-header">
         <h3 class="card-title">{!! Lang::get('lang.email') !!}</h3>
