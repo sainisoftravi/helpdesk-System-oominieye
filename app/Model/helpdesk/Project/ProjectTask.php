@@ -8,10 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 
 class ProjectTask extends Model
 {
+    use SoftDeletes;
     protected $table = 'project_tasks';
 
     protected $fillable = [
@@ -33,7 +35,13 @@ class ProjectTask extends Model
         'comment_reminder_minutes',
         'comment_reminder_hours',
         'last_comment_reminder_at',
+        'deleted_by',
     ];
+
+    public function deletedByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deleted_by');
+    }
 
     protected $casts = [
         'duration_days'            => 'integer',

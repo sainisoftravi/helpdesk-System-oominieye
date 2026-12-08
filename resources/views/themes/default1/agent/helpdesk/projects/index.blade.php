@@ -45,6 +45,9 @@ class="nav-link active"
             <a href="{{ route('projects.my-tasks') }}" class="btn btn-outline-primary btn-sm me-1">
                 <i class="fa-solid fa-list-check"></i> My Tasks
             </a>
+            <a href="{{ route('projects.trash.index') }}" class="btn btn-outline-danger btn-sm me-1">
+                <i class="fa-solid fa-trash-can-arrow-up"></i> Trash / Restore
+            </a>
             @if(Auth::user()?->isProjectAdmin())
             <a href="{{ route('projects.create') }}" class="btn btn-success btn-sm">
                 <i class="fa-solid fa-plus"></i> New Project

@@ -2,7 +2,10 @@
 
 namespace App\Console\Commands;
 
+use App\Http\Controllers\Agent\helpdesk\ProjectTrashController;
+use App\Model\helpdesk\Project\Project;
 use App\Model\helpdesk\Project\ProjectReportTrigger;
+use App\Model\helpdesk\Project\ProjectTask;
 use App\Services\ProjectReportService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -29,8 +32,35 @@ class RunProjectTriggers extends Command
         }
 
         $reminders = $service->processTaskCommentReminders();
-        $this->info("Completed. Executed {$ran} trigger(s), sent {$reminders} task comment reminder(s).");
+        $purged = $this->purgeExpiredTrash();
+        $this->info("Completed. Executed {$ran} trigger(s), sent {$reminders} task comment reminder(s), purged {$purged} expired trash item(s).");
         return self::SUCCESS;
+    }
+
+    private function purgeExpiredTrash(): int
+    {
+        $days = ProjectTrashController::getRetentionDays();
+        if ($days <= 0) {
+            return 0;
+        }
+
+        $cutoff = Carbon::now()->subDays($days);
+        $count = 0;
+
+        $expiredTasks = ProjectTask::onlyTrashed()->where('deleted_at', '<', $cutoff)->get();
+        foreach ($expiredTasks as $t) {
+            $t->forceDelete();
+            $count++;
+        }
+
+        $expiredProjects = Project::onlyTrashed()->where('deleted_at', '<', $cutoff)->get();
+        foreach ($expiredProjects as $p) {
+            ProjectTask::withTrashed()->where('project_id', $p->id)->forceDelete();
+            $p->forceDelete();
+            $count++;
+        }
+
+        return $count;
     }
 
     private function isDue(ProjectReportTrigger $trigger, Carbon $now): bool

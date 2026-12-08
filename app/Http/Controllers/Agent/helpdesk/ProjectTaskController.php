@@ -134,11 +134,11 @@ class ProjectTaskController extends Controller
     public static function generateUniqueTaskCode(Project $project): string
     {
         $prefix = $project->code ?: ('PRJ-' . $project->id);
-        $num = $project->tasks()->count() + 1;
+        $num = $project->tasks()->withTrashed()->count() + 1;
         do {
             $code = $prefix . '-T' . str_pad((string) $num, 2, '0', STR_PAD_LEFT);
             $num++;
-        } while (ProjectTask::where('task_code', $code)->exists());
+        } while (ProjectTask::withTrashed()->where('task_code', $code)->exists());
 
         return $code;
     }
@@ -418,10 +418,12 @@ class ProjectTaskController extends Controller
         }
 
         $projectId = $task->project_id;
+        $task->deleted_by = Auth::id();
+        $task->save();
         $task->delete();
 
         return redirect()->route('projects.show', $projectId)
-            ->with('success', 'Task deleted successfully.');
+            ->with('success', 'Task moved to Trash. You can restore it from Trash.');
     }
 
     public function downloadAttachment(Request $request, int $attachmentId)

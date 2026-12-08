@@ -460,6 +460,12 @@ Route::middleware('web')->group(function () {
         Route::patch('projects/shifts/{id}', [Agent\helpdesk\WorkShiftController::class, 'update'])->whereNumber('id')->name('projects.shifts.update');
         Route::post('projects/shifts/assign', [Agent\helpdesk\WorkShiftController::class, 'assignUser'])->name('projects.shifts.assign');
         Route::delete('projects/shifts/{id}', [Agent\helpdesk\WorkShiftController::class, 'destroy'])->whereNumber('id')->name('projects.shifts.destroy');
+        Route::get('projects/trash', [Agent\helpdesk\ProjectTrashController::class, 'index'])->name('projects.trash.index');
+        Route::post('projects/trash/retention', [Agent\helpdesk\ProjectTrashController::class, 'updateRetention'])->name('projects.trash.retention');
+        Route::post('projects/trash/projects/{id}/restore', [Agent\helpdesk\ProjectTrashController::class, 'restoreProject'])->whereNumber('id')->name('projects.trash.projects.restore');
+        Route::delete('projects/trash/projects/{id}/force', [Agent\helpdesk\ProjectTrashController::class, 'forceDeleteProject'])->whereNumber('id')->name('projects.trash.projects.force');
+        Route::post('projects/trash/tasks/{id}/restore', [Agent\helpdesk\ProjectTrashController::class, 'restoreTask'])->whereNumber('id')->name('projects.trash.tasks.restore');
+        Route::delete('projects/trash/tasks/{id}/force', [Agent\helpdesk\ProjectTrashController::class, 'forceDeleteTask'])->whereNumber('id')->name('projects.trash.tasks.force');
         Route::get('projects/create', [Agent\helpdesk\ProjectController::class, 'create'])->name('projects.create');
         Route::post('projects', [Agent\helpdesk\ProjectController::class, 'store'])->name('projects.store');
         Route::get('projects/tasks/{taskId}', [Agent\helpdesk\ProjectTaskController::class, 'show'])->whereNumber('taskId')->name('projects.tasks.show');

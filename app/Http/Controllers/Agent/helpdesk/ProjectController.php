@@ -101,11 +101,11 @@ class ProjectController extends Controller
 
     private function generateUniqueProjectCode(): string
     {
-        $num = (Project::max('id') ?? 0) + 1;
+        $num = (Project::withTrashed()->max('id') ?? 0) + 1;
         do {
             $code = 'PRJ-' . str_pad((string) $num, 3, '0', STR_PAD_LEFT);
             $num++;
-        } while (Project::where('code', $code)->exists());
+        } while (Project::withTrashed()->where('code', $code)->exists());
 
         return $code;
     }
@@ -222,10 +222,14 @@ class ProjectController extends Controller
             return redirect()->back()->with('error', 'Only the project owner can delete this project.');
         }
 
+        $project->deleted_by = Auth::id();
+        $project->save();
+        $project->tasks()->update(['deleted_by' => Auth::id()]);
+        $project->tasks()->delete();
         $project->delete();
 
         return redirect()->route('projects.index')
-            ->with('success', 'Project deleted successfully.');
+            ->with('success', 'Project moved to Trash. You can restore it from Trash.');
     }
 
     private function notifyProjectCreated(Project $project): void

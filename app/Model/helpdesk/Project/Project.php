@@ -8,10 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 
 class Project extends Model
 {
+    use SoftDeletes;
     protected $table = 'projects';
 
     protected $fillable = [
@@ -23,7 +25,13 @@ class Project extends Model
         'department_id',
         'start_date',
         'end_date',
+        'deleted_by',
     ];
+
+    public function deletedByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deleted_by');
+    }
 
     protected $casts = [
         'start_date' => 'date',

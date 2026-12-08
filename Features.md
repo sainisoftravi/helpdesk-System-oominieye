@@ -46,6 +46,7 @@ Complete catalog of all custom features added to this platform, along with how t
 | **File Attachments (Tasks & Comments)** | Upload screenshots, PDFs, Office docs, logs, or ZIPs (up to 10 MB each) on **Create Task**, **Task Details**, and **Task Comments** (`project_task_attachments`), with image thumbnail previews, authenticated download, and permission-checked delete. |
 | **Kanban Board View** | Inside any project (`/projects/{id}?view=board`), switch between **List** and **Board** views. Drag and drop task cards across **To Do**, **In Progress**, **In Review**, and **Completed** columns to update status immediately. |
 | **My Tasks & Alerts (`/my-tasks`)** | Personal workspace showing recent task alerts (assignment, comments, updates, reminders) and all tasks assigned to the logged-in user. |
+| **Trash / Restore & Retention (`/projects/trash`)** | Deleted projects and tasks move safely to **Trash** (`SoftDeletes`). Owners and Project Admins can **Restore** accidentally deleted items or **Delete Permanently**. Project Admins can configure **Retention Days** (`0 = Keep Forever`, or `N` days auto-purge). |
 | **Responsive UI** | All Project, Task, Dashboard, Trigger, and Work Shift pages adapt cleanly across mobile, tablet, and desktop screens. |
 
 ---
