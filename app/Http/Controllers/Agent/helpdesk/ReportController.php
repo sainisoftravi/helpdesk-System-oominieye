@@ -4,11 +4,16 @@ namespace App\Http\Controllers\Agent\helpdesk;
 
 // controllers
 use App\Http\Controllers\Controller;
+use App\Model\helpdesk\Agent\Department;
 use App\Model\helpdesk\Manage\Help_topic;
-// request
+use App\Model\helpdesk\Settings\Company;
+use App\Model\helpdesk\Settings\System;
+use App\Model\helpdesk\Ticket\Ticket_Status;
 use App\Model\helpdesk\Ticket\Tickets;
-// Model
+use App\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Vsmoraes\Pdf\PdfFacade;
 
 // classes
@@ -95,7 +100,10 @@ class ReportController extends Controller
         $created1 = 0;
         $closed1 = 0;
         $reopened1 = 0;
-        $in_progress = \DB::table('tickets')->where('help_topic_id', '=', $help_topic)->where('status', '=', 1)->count();
+        $inProgressStatusIds = Ticket_Status::where('state', 'open')->where('id', '>', 1)->pluck('id')->toArray();
+        $in_progress = !empty($inProgressStatusIds)
+            ? \DB::table('tickets')->where('help_topic_id', '=', $help_topic)->whereIn('status', $inProgressStatusIds)->count()
+            : 0;
 
         for ($i = $date1; $i <= $date2; $i = $i + 86400) {
             $j++;
@@ -257,13 +265,236 @@ class ReportController extends Controller
         return '['.$last.']';
     }
 
+    public function summary(Request $request)
+    {
+        return response()->json($this->buildReportSummary($request));
+    }
+
     public function helptopicPdf(Request $request)
     {
-        $table_datas = json_decode($request->input('pdf_form'));
+        $table_datas = json_decode($request->input('pdf_form')) ?: [];
         $table_help_topic = json_decode($request->input('pdf_form_help_topic'));
-        $html = view('themes.default1.agent.helpdesk.report.pdf', compact('table_datas', 'table_help_topic'))->render();
+        $summary = $this->buildReportSummary($request);
+        $company = Company::where('id', '=', '1')->first();
+        $system = System::where('id', '=', '1')->first();
+        $logoDataUri = $this->resolveCompanyLogoDataUri($company);
+
+        $html = view('themes.default1.agent.helpdesk.report.pdf', compact(
+            'table_datas',
+            'table_help_topic',
+            'summary',
+            'company',
+            'system',
+            'logoDataUri'
+        ))->render();
         $html1 = mb_convert_encoding($html, 'HTML-ENTITIES', 'UTF-8');
 
         return PdfFacade::load($html1)->show(false, false, false);
+    }
+
+    private function buildReportSummary(Request $request): array
+    {
+        $user = Auth::user();
+        $deptId = $request->input('department_id');
+        if ($user && $user->role === 'agent') {
+            $deptId = $user->primary_dpt;
+        }
+        $helpTopicId = $request->input('help_topic_id');
+        $filterUserId = $request->input('user_id');
+
+        $startRaw = $request->input('start_date');
+        $endRaw = $request->input('end_date');
+        $startAt = $this->parseReportDate($startRaw, true) ?? Carbon::now('Asia/Kolkata')->subDays(29)->startOfDay();
+        $endAt = $this->parseReportDate($endRaw, false) ?? Carbon::now('Asia/Kolkata')->endOfDay();
+
+        $openStatusIds = getStatusArray('open');
+        $closedStatusIds = getStatusArray('closed');
+        $inProgressStatusIds = Ticket_Status::where('state', 'open')->where('id', '>', 1)->pluck('id')->toArray();
+        $now = Carbon::now();
+
+        $baseQuery = function () use ($deptId, $helpTopicId, $filterUserId) {
+            $q = Tickets::query();
+            if (!empty($deptId) && $deptId !== 'all') {
+                $q->where('dept_id', '=', (int) $deptId);
+            }
+            if (!empty($helpTopicId) && $helpTopicId !== 'all') {
+                $q->where('help_topic_id', '=', (int) $helpTopicId);
+            }
+            if (!empty($filterUserId) && $filterUserId !== 'all') {
+                if ($filterUserId === 'unassigned') {
+                    $q->where(function ($uq) {
+                        $uq->where('assigned_to', '=', 0)->orWhereNull('assigned_to');
+                    });
+                } else {
+                    $q->where('assigned_to', '=', (int) $filterUserId);
+                }
+            }
+
+            return $q;
+        };
+
+        $openCount = $baseQuery()->where('status', '=', 1)->count();
+        $inProgressCount = !empty($inProgressStatusIds)
+            ? $baseQuery()->whereIn('status', $inProgressStatusIds)->count()
+            : 0;
+        $overdueCount = $baseQuery()
+            ->whereIn('status', $openStatusIds)
+            ->whereNotNull('duedate')
+            ->where('duedate', '!=', '00-00-00 00:00:00')
+            ->where('duedate', '<', $now)
+            ->count();
+        $dueTodayCount = $baseQuery()
+            ->whereIn('status', $openStatusIds)
+            ->whereNotNull('duedate')
+            ->whereDate('duedate', '=', $now->format('Y-m-d'))
+            ->where('duedate', '<=', $now)
+            ->count();
+        $createdCount = $baseQuery()
+            ->whereBetween('created_at', [$startAt->format('Y-m-d H:i:s'), $endAt->format('Y-m-d H:i:s')])
+            ->count();
+        $closedCount = $baseQuery()
+            ->whereIn('status', $closedStatusIds)
+            ->whereBetween('closed_at', [$startAt->format('Y-m-d H:i:s'), $endAt->format('Y-m-d H:i:s')])
+            ->count();
+        $reopenedCount = $baseQuery()
+            ->whereBetween('reopened_at', [$startAt->format('Y-m-d H:i:s'), $endAt->format('Y-m-d H:i:s')])
+            ->count();
+
+        $agentsQuery = User::whereIn('role', ['admin', 'agent'])
+            ->where('active', '=', 1)
+            ->orderBy('first_name');
+        if (!empty($deptId) && $deptId !== 'all') {
+            $agentsQuery->where('primary_dpt', '=', (int) $deptId);
+        }
+        if (!empty($filterUserId) && $filterUserId !== 'all' && $filterUserId !== 'unassigned') {
+            $agentsQuery->where('id', '=', (int) $filterUserId);
+        }
+        $agents = $agentsQuery->get();
+        $deptNames = Department::pluck('name', 'id')->toArray();
+
+        $userRows = [];
+        foreach ($agents as $agent) {
+            $aq = fn () => $baseQuery()->where('assigned_to', '=', $agent->id);
+            $uOpen = $aq()->where('status', '=', 1)->count();
+            $uInProg = !empty($inProgressStatusIds) ? $aq()->whereIn('status', $inProgressStatusIds)->count() : 0;
+            $uOverdue = $aq()->whereIn('status', $openStatusIds)->whereNotNull('duedate')->where('duedate', '!=', '00-00-00 00:00:00')->where('duedate', '<', $now)->count();
+            $uDueToday = $aq()->whereIn('status', $openStatusIds)->whereNotNull('duedate')->whereDate('duedate', '=', $now->format('Y-m-d'))->where('duedate', '<=', $now)->count();
+            $uClosed = $aq()->whereIn('status', $closedStatusIds)->count();
+            $uTotal = $uOpen + $uInProg + $uClosed;
+
+            $userRows[] = [
+                'name'        => trim($agent->first_name . ' ' . $agent->last_name) ?: $agent->user_name,
+                'department'  => $deptNames[$agent->primary_dpt] ?? '-',
+                'open'        => $uOpen,
+                'in_progress' => $uInProg,
+                'overdue'     => $uOverdue,
+                'due_today'   => $uDueToday,
+                'closed'      => $uClosed,
+                'total'       => $uTotal,
+            ];
+        }
+
+        if (empty($filterUserId) || $filterUserId === 'all' || $filterUserId === 'unassigned') {
+            $uq = fn () => $baseQuery()->where(function ($q) {
+                $q->where('assigned_to', '=', 0)->orWhereNull('assigned_to');
+            });
+            $unOpen = $uq()->where('status', '=', 1)->count();
+            $unInProg = !empty($inProgressStatusIds) ? $uq()->whereIn('status', $inProgressStatusIds)->count() : 0;
+            $unOverdue = $uq()->whereIn('status', $openStatusIds)->whereNotNull('duedate')->where('duedate', '!=', '00-00-00 00:00:00')->where('duedate', '<', $now)->count();
+            $unDueToday = $uq()->whereIn('status', $openStatusIds)->whereNotNull('duedate')->whereDate('duedate', '=', $now->format('Y-m-d'))->where('duedate', '<=', $now)->count();
+            $unClosed = $uq()->whereIn('status', $closedStatusIds)->count();
+            $unTotal = $unOpen + $unInProg + $unClosed;
+            if ($unTotal > 0 || $filterUserId === 'unassigned') {
+                $userRows[] = [
+                    'name'        => 'Unassigned',
+                    'department'  => (!empty($deptId) && $deptId !== 'all') ? ($deptNames[(int) $deptId] ?? '-') : 'All',
+                    'open'        => $unOpen,
+                    'in_progress' => $unInProg,
+                    'overdue'     => $unOverdue,
+                    'due_today'   => $unDueToday,
+                    'closed'      => $unClosed,
+                    'total'       => $unTotal,
+                ];
+            }
+        }
+
+        $deptLabel = (!empty($deptId) && $deptId !== 'all') ? ($deptNames[(int) $deptId] ?? 'Selected') : 'All Departments';
+        $topicLabel = (!empty($helpTopicId) && $helpTopicId !== 'all')
+            ? (Help_topic::where('id', '=', (int) $helpTopicId)->value('topic') ?: 'Selected')
+            : 'All Help Topics';
+        $userLabel = 'All Agents';
+        if ($filterUserId === 'unassigned') {
+            $userLabel = 'Unassigned';
+        } elseif (!empty($filterUserId) && $filterUserId !== 'all') {
+            $uObj = User::find((int) $filterUserId);
+            $userLabel = $uObj ? (trim($uObj->first_name . ' ' . $uObj->last_name) ?: $uObj->user_name) : 'Selected';
+        }
+
+        return [
+            'filters' => [
+                'department'  => $deptLabel,
+                'help_topic'  => $topicLabel,
+                'user'        => $userLabel,
+                'start_date'  => $startAt->format('d M Y'),
+                'end_date'    => $endAt->format('d M Y'),
+                'generated'   => Carbon::now('Asia/Kolkata')->format('d M Y H:i') . ' IST',
+            ],
+            'counts' => [
+                'open'        => $openCount,
+                'in_progress' => $inProgressCount,
+                'overdue'     => $overdueCount,
+                'due_today'   => $dueTodayCount,
+                'created'     => $createdCount,
+                'closed'      => $closedCount,
+                'reopened'    => $reopenedCount,
+            ],
+            'user_rows' => $userRows,
+        ];
+    }
+
+    private function parseReportDate(?string $raw, bool $startOfDay): ?Carbon
+    {
+        if (empty($raw)) {
+            return null;
+        }
+        foreach (['d/m/Y', 'Y-m-d', 'd-m-Y'] as $fmt) {
+            try {
+                $dt = Carbon::createFromFormat($fmt, trim($raw), 'Asia/Kolkata');
+                if ($dt) {
+                    return $startOfDay ? $dt->startOfDay() : $dt->endOfDay();
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        return null;
+    }
+
+    private function resolveCompanyLogoDataUri(?Company $company): ?string
+    {
+        $candidates = [];
+        if ($company && !empty($company->logo)) {
+            $candidates[] = public_path('uploads/company/' . $company->logo);
+            $candidates[] = public_path('lb-faveo/media/images/' . $company->logo);
+        }
+        $candidates[] = public_path('lb-faveo/media/images/logo.png');
+
+        foreach ($candidates as $path) {
+            if ($path && is_file($path)) {
+                $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+                $mime = match ($ext) {
+                    'jpg', 'jpeg' => 'image/jpeg',
+                    'gif'         => 'image/gif',
+                    'svg'         => 'image/svg+xml',
+                    default       => 'image/png',
+                };
+                $data = @file_get_contents($path);
+                if ($data !== false) {
+                    return 'data:' . $mime . ';base64,' . base64_encode($data);
+                }
+            }
+        }
+
+        return null;
     }
 }

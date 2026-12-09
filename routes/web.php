@@ -417,6 +417,7 @@ Route::middleware('web')->group(function () {
 
         // route for graphical reporting
         Route::get('report', [Agent\helpdesk\ReportController::class, 'index'])->name('report.index'); /* To show dashboard pages */
+        Route::get('report/summary', [Agent\helpdesk\ReportController::class, 'summary'])->name('report.summary');
 
         // default route to get the data for the first time
         Route::get('help-topic-report', [Agent\helpdesk\ReportController::class, 'chartdataHelptopic']);

@@ -59,11 +59,26 @@ class="active"
          
             <div  class="mb-3">
          
-                <div class="row">
-         
+                <div class="row g-2 align-items-end mb-2">
                     <div class='col-sm-2'>
-                        {!! html()->label(Lang::get('lang.help_topic'), 'helptopic') !!}
-                        <select name="help_topic" id="help_topic" class="form-control">
+                        <label for="report_department" class="form-label mb-1">Department</label>
+                        <?php
+                            $reportUser = Auth::user();
+                            $reportDepts = App\Model\helpdesk\Agent\Department::orderBy('name')->get(['id', 'name']);
+                        ?>
+                        <select name="department_id" id="report_department" class="form-select form-select-sm" {{ ($reportUser && $reportUser->role === 'agent') ? 'disabled' : '' }}>
+                            @if(!$reportUser || $reportUser->role === 'admin')
+                            <option value="all">All Departments</option>
+                            @endif
+                            @foreach($reportDepts as $dept)
+                            <option value="{{ $dept->id }}" {{ ($reportUser && $reportUser->role === 'agent' && (int) $reportUser->primary_dpt === (int) $dept->id) ? 'selected' : '' }}>{{ $dept->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class='col-sm-2'>
+                        {!! html()->label(Lang::get('lang.help_topic'), 'helptopic')->class('form-label mb-1') !!}
+                        <select name="help_topic" id="help_topic" class="form-select form-select-sm">
                             <?php $helptopics = App\Model\helpdesk\Manage\Help_topic::where('status', '=', '1')->get([ 'id', 'topic']); ?>
                             @foreach($helptopics as $helptopic)
                             <option value="{!! $helptopic->id !!}">{!! $helptopic->topic !!}</option>
@@ -71,9 +86,23 @@ class="active"
                         </select>
                     </div>
 
-                    <div class='col-sm-2 mb-3' id="start_date">
-                        {!! html()->label(Lang::get('lang.start_date').':', 'date') !!}
-                        {!! html()->text('start_date', null)->class('form-control')->id('datepicker4') !!}
+                    <div class='col-sm-2'>
+                        <label for="report_user" class="form-label mb-1">Agent / User</label>
+                        <?php
+                            $reportAgents = App\User::whereIn('role', ['admin', 'agent'])->where('active', 1)->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'user_name', 'primary_dpt']);
+                        ?>
+                        <select name="user_id" id="report_user" class="form-select form-select-sm">
+                            <option value="all">All Agents</option>
+                            <option value="unassigned">Unassigned</option>
+                            @foreach($reportAgents as $ag)
+                            <option value="{{ $ag->id }}" data-dept="{{ $ag->primary_dpt }}">{{ trim($ag->first_name . ' ' . $ag->last_name) ?: $ag->user_name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class='col-sm-2' id="start_date">
+                        {!! html()->label(Lang::get('lang.start_date').':', 'date')->class('form-label mb-1') !!}
+                        {!! html()->text('start_date', null)->class('form-control form-control-sm')->id('datepicker4') !!}
                     </div>
                     <?php
                     $start_date = App\Model\helpdesk\Ticket\Tickets::where('id', '=', '1')->first();
@@ -98,9 +127,9 @@ class="active"
                         });
                     </script>
 
-                    <div class='col-sm-2 mb-3' id="end_date">
-                        {!! html()->label(Lang::get('lang.end_date').':', 'start_time') !!}
-                        {!! html()->text('end_date', null)->class('form-control')->id('datetimepicker3') !!}
+                    <div class='col-sm-2' id="end_date">
+                        {!! html()->label(Lang::get('lang.end_date').':', 'start_time')->class('form-label mb-1') !!}
+                        {!! html()->text('end_date', null)->class('form-control form-control-sm')->id('datetimepicker3') !!}
                     </div>
                     <script type="text/javascript">
                         $(function() {
@@ -114,9 +143,8 @@ class="active"
                         });
                     </script>
 
-                    <div class='col-sm-1'>
-                        <label>{!! Lang::get('lang.status') !!}</label>
-                        <div class="btn-group">
+                    <div class='col-sm-2 d-flex gap-1 align-items-end'>
+                        <div class="btn-group btn-group-sm">
                             <button type="button" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                                 {!! Lang::get('lang.select') !!}
                             </button>
@@ -134,26 +162,15 @@ class="active"
                                 </a>
                             </div>
                         </div>
+                        <input type="submit" class="btn btn-primary btn-sm" value="{{trans('lang.submit')}}" id="submit">
+                        <a class="btn btn-success btn-sm text-nowrap" href="#" id="pdf"><i class="fa-solid fa-file-pdf"></i> PDF</a>
                     </div>
-
-                    <div class='col-sm-1'>
-                        {!! html()->label('Filter:', 'filter')->attributes(['style' => 'visibility:hidden;']) !!}<br>
-                        <input type="submit" class="btn btn-primary" value="{{trans('lang.submit')}}" id="submit">
-                    </div>
-                    <br/>
-                    <div class="col-md-4">
-
-                        {!! html()->label('Filter:', 'filter')->attributes(['style' => 'visibility:hidden;']) !!}<br>
-
-                        <a class="btn btn-primary" href="#" id="pdf">{!! Lang::get('lang.generate_pdf') !!}</a>
-
-                        <div class="float-end">
-                            <div class="btn-group">
-                                <button type="button" class="btn btn-secondary" id="click_day">{{trans('lang.day')}}</button>
-                                <button type="button" class="btn btn-secondary" id="click_week">{{trans('lang.week')}}</button>
-                                <button type="button" class="btn btn-secondary" id="click_month">{{trans('lang.month')}}</button>
-                            </div>
-                        </div>
+                </div>
+                <div class="d-flex justify-content-end mb-2">
+                    <div class="btn-group btn-group-sm">
+                        <button type="button" class="btn btn-secondary" id="click_day">{{trans('lang.day')}}</button>
+                        <button type="button" class="btn btn-secondary" id="click_week">{{trans('lang.week')}}</button>
+                        <button type="button" class="btn btn-secondary" id="click_month">{{trans('lang.month')}}</button>
                     </div>
                 </div>
 
@@ -173,56 +190,84 @@ class="active"
     </div>
 
     <div class="card-footer">
-        <div class="row">
-            <div class="col-sm-3">
-                <div class="description-block border-right">
-                    <h3>
-                        <span class="description-percentage text-yellow" >
-                            <i class="fa-solid fa-file-lines"> </i> 
-                            <small class="text-yellow"><i class="fa-solid fa-random"> </i></small> 
-                            <span id="total-inprogress-tickets"> </span> 
-                        </span>
-                    </h3>
-                    <span class="">{!! Lang::get('lang.Currnet_In_Progress') !!}</span>
+        <div class="row text-center g-2">
+            <div class="col-6 col-md">
+                <div class="border rounded p-2 bg-white">
+                    <div class="fs-4 fw-bold text-primary" id="kpi-open">0</div>
+                    <div class="small text-muted">Open</div>
                 </div>
-                <!-- /.description-block -->
             </div>
-            <!-- /.col -->
-            <div class="col-sm-3">
-                <div class="description-block border-right">
-                    <h3>
-                        <span class="description-percentage text-blue" ><i class="fa-solid fa-file-lines"> </i> <small class="text-blue"><i class="fa-solid fa-plus"> </i>
-                        </small><span id="total-created-tickets"> </span> </span>
-                    </h3>
-                    <span class="">{!! Lang::get('lang.Total_Created') !!}</span>
+            <div class="col-6 col-md">
+                <div class="border rounded p-2 bg-white">
+                    <div class="fs-4 fw-bold text-info" id="kpi-in-progress">0</div>
+                    <div class="small text-muted">IN Progress</div>
                 </div>
-                <!-- /.description-block -->
             </div>
-            <!-- /.col -->
-            <div class="col-sm-3">
-                <div class="description-block border-right">
-                    <h3>
-                        <span class="description-percentage text-yellow" ><i class="fa-solid fa-file-lines"></i> <small class="text-yellow"><i class="fa-solid fa-arrows-rotate"> </i>
-                        </small> <span id="total-reopen-tickets"> </span> </span>
-                    </h3>
-                    <span class="">{!! Lang::get('lang.Total_Reopened') !!}</span>
+            <div class="col-6 col-md">
+                <div class="border rounded p-2 bg-white">
+                    <div class="fs-4 fw-bold text-danger" id="kpi-overdue">0</div>
+                    <div class="small text-muted">Overdue</div>
                 </div>
-                <!-- /.description-block -->
             </div>
-            <!-- /.col -->
-            <div class="col-sm-3">
-                <div class="description-block">
-                    <h3>
-                        <span class="description-percentage text-green" ><i class="fa-solid fa-file-lines"> </i> <small class="text-green"><i class="fa-solid fa-xmark"> </i></small> <span id="total-closed-tickets"> </span> </span>
-                    </h3>
-                    <span class="">{!! Lang::get('lang.Total_Closed') !!}</span>
+            <div class="col-6 col-md">
+                <div class="border rounded p-2 bg-white">
+                    <div class="fs-4 fw-bold text-warning" id="kpi-due-today">0</div>
+                    <div class="small text-muted">Due Today</div>
                 </div>
-                <!-- /.description-block -->
             </div>
-            <!-- /.col -->
-        </div>  
+            <div class="col-6 col-md">
+                <div class="border rounded p-2 bg-white">
+                    <div class="fs-4 fw-bold text-dark" id="kpi-created">0</div>
+                    <div class="small text-muted">{!! Lang::get('lang.Total_Created') !!}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md">
+                <div class="border rounded p-2 bg-white">
+                    <div class="fs-4 fw-bold text-secondary" id="kpi-reopened">0</div>
+                    <div class="small text-muted">{!! Lang::get('lang.Total_Reopened') !!}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md">
+                <div class="border rounded p-2 bg-white">
+                    <div class="fs-4 fw-bold text-success" id="kpi-closed">0</div>
+                    <div class="small text-muted">{!! Lang::get('lang.Total_Closed') !!}</div>
+                </div>
+            </div>
+        </div>
+        <div class="d-none">
+            <span id="total-inprogress-tickets"></span>
+            <span id="total-created-tickets"></span>
+            <span id="total-reopen-tickets"></span>
+            <span id="total-closed-tickets"></span>
+        </div>
     </div>
 </div><!-- /.box -->
+
+<div class="card card-light mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title mb-0"><i class="fa-solid fa-users"></i> User-Wise Ticket Report</h3>
+        <small class="text-muted" id="summary-filter-label"></small>
+    </div>
+    <div class="card-body table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0" id="user-wise-table">
+            <thead>
+                <tr>
+                    <th>Agent / User</th>
+                    <th>Department</th>
+                    <th class="text-center">Open</th>
+                    <th class="text-center">IN Progress</th>
+                    <th class="text-center">Overdue</th>
+                    <th class="text-center">Due Today</th>
+                    <th class="text-center">Closed</th>
+                    <th class="text-center">Total</th>
+                </tr>
+            </thead>
+            <tbody id="user-wise-tbody">
+                <tr><td colspan="8" class="text-center text-muted py-3">Loading user-wise report...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
 
 <div class="card card-light">
     <div class="card-header">
@@ -237,6 +282,11 @@ class="active"
 <form action="{!! route('help.topic.pdf') !!}" method="POST" id="form_pdf" data-submit-guard-timeout="4000">
     <input type="hidden" name="pdf_form" value="" id="pdf_form">
     <input type="hidden" name="pdf_form_help_topic" value="" id="pdf_form_help_topic">
+    <input type="hidden" name="department_id" value="all" id="pdf_department_id">
+    <input type="hidden" name="help_topic_id" value="all" id="pdf_help_topic_id">
+    <input type="hidden" name="user_id" value="all" id="pdf_user_id">
+    <input type="hidden" name="start_date" value="" id="pdf_start_date">
+    <input type="hidden" name="end_date" value="" id="pdf_end_date">
     <input type="hidden" name="_token" value="{{ csrf_token() }}" />
     <input type="submit" style="display:none;">
 </form>
@@ -657,13 +707,91 @@ class="active"
                                 // stop the form from submitting the normal way and refreshing the page
                                 event.preventDefault();
                             });
-                            $("#pdf").on('click', function(){
-                                document.getElementById("pdf_form").value = JSON.stringify(result1a);
-                                document.getElementById("pdf_form_help_topic").value = $('#help_topic :selected').val();
+                            function refreshReportSummary() {
+                                var deptId = $('#report_department').val() || 'all';
+                                var topicId = $('#help_topic').val() || 'all';
+                                var userId = $('#report_user').val() || 'all';
+                                var startDate = $('#datepicker4').val() || '';
+                                var endDate = $('#datetimepicker3').val() || '';
+
+                                $.getJSON("{{ route('report.summary') }}", {
+                                    department_id: deptId,
+                                    help_topic_id: topicId,
+                                    user_id: userId,
+                                    start_date: startDate,
+                                    end_date: endDate
+                                }, function (res) {
+                                    if (!res || !res.counts) return;
+                                    $('#kpi-open').text(res.counts.open);
+                                    $('#kpi-in-progress').text(res.counts.in_progress);
+                                    $('#kpi-overdue').text(res.counts.overdue);
+                                    $('#kpi-due-today').text(res.counts.due_today);
+                                    $('#kpi-created').text(res.counts.created);
+                                    $('#kpi-reopened').text(res.counts.reopened);
+                                    $('#kpi-closed').text(res.counts.closed);
+
+                                    if (res.filters) {
+                                        $('#summary-filter-label').text(
+                                            res.filters.department + ' | ' + res.filters.user + ' | ' + res.filters.start_date + ' - ' + res.filters.end_date
+                                        );
+                                    }
+
+                                    var tbody = $('#user-wise-tbody');
+                                    tbody.empty();
+                                    if (!res.user_rows || res.user_rows.length === 0) {
+                                        tbody.append('<tr><td colspan="8" class="text-center text-muted py-3">No matching agents or tickets found.</td></tr>');
+                                        return;
+                                    }
+                                    res.user_rows.forEach(function (r) {
+                                        tbody.append(
+                                            '<tr>' +
+                                                '<td class="fw-semibold">' + $('<div>').text(r.name).html() + '</td>' +
+                                                '<td>' + $('<div>').text(r.department).html() + '</td>' +
+                                                '<td class="text-center"><span class="badge bg-primary">' + r.open + '</span></td>' +
+                                                '<td class="text-center"><span class="badge bg-info text-dark">' + r.in_progress + '</span></td>' +
+                                                '<td class="text-center"><span class="badge bg-danger">' + r.overdue + '</span></td>' +
+                                                '<td class="text-center"><span class="badge bg-warning text-dark">' + r.due_today + '</span></td>' +
+                                                '<td class="text-center"><span class="badge bg-success">' + r.closed + '</span></td>' +
+                                                '<td class="text-center fw-bold">' + r.total + '</td>' +
+                                            '</tr>'
+                                        );
+                                    });
+                                });
+                            }
+
+                            $('#report_department').on('change', function () {
+                                var selectedDept = $(this).val();
+                                $('#report_user option').each(function () {
+                                    var val = $(this).val();
+                                    var optDept = String($(this).data('dept') || '');
+                                    if (val === 'all' || val === 'unassigned' || selectedDept === 'all' || optDept === String(selectedDept)) {
+                                        $(this).show();
+                                    } else {
+                                        $(this).hide();
+                                    }
+                                });
+                                if ($('#report_user option:selected').css('display') === 'none') {
+                                    $('#report_user').val('all');
+                                }
+                                refreshReportSummary();
+                            });
+
+                            $('#report_user, #help_topic').on('change', refreshReportSummary);
+                            $('#foo').on('submit', function () {
+                                refreshReportSummary();
+                            });
+                            refreshReportSummary();
+
+                            $("#pdf").on('click', function(e){
+                                e.preventDefault();
+                                document.getElementById("pdf_form").value = JSON.stringify(result1a || []);
+                                document.getElementById("pdf_form_help_topic").value = $('#help_topic :selected').val() || '';
+                                document.getElementById("pdf_department_id").value = $('#report_department').val() || 'all';
+                                document.getElementById("pdf_help_topic_id").value = $('#help_topic').val() || 'all';
+                                document.getElementById("pdf_user_id").value = $('#report_user').val() || 'all';
+                                document.getElementById("pdf_start_date").value = $('#datepicker4').val() || '';
+                                document.getElementById("pdf_end_date").value = $('#datetimepicker3').val() || '';
                                 document.getElementById("form_pdf").submit();
-//                                $("#form_pdf").submit(function(){
-//                                    alert('saasdas');
-//                                });
                             });
                         });
 </script>

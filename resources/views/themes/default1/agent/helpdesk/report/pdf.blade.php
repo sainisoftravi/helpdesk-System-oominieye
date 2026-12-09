@@ -1,119 +1,242 @@
 <!DOCTYPE html>
 <html>
-    <head>
-        <title>PDF</title>
-        <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
-        <style type="text/css">
-            * {
-                font-family: "DejaVu Sans Mono", monospace;
-            }
-        </style>
-        <link href="{{asset("lb-faveo/css/bootstrap.min.css")}}" rel="stylesheet" type="text/css" />
-    </head>
-    <body>    
-
-        <div style="background-color:#F2F2F2;">
-            <h2>
-                <div id="logo" class="site-logo text-center" style="font-size: 30px;">
-                    <?php
-                    $company = App\Model\helpdesk\Settings\Company::where('id', '=', '1')->first();
-                    $system = App\Model\helpdesk\Settings\System::where('id', '=', '1')->first();
-                    ?>
-                    <center>
-                        @if($system->url)
-                        <a href="{!! $system->url !!}" rel="home">
-                            @else
-                            <a href="{{url('/')}}" rel="home" style="text-decoration:none;">
-                                @endif
-                                @if($company->use_logo == 1)
-                                <img src="{!! public_path().'/uploads/company'.'/'.$company->logo !!}" width="100px;"/>
-                                @else
-                                @if($system->name)
-                                {!! $system->name !!}
-                                @else
-                                <b>SUPPORT</b> CENTER
-                                @endif
-                                @endif
-                            </a>
-                    </center>
-                </div>
-            </h2>
-        </div>
-        <br/><br/>
-        <?php $help_topic_name = App\Model\helpdesk\Manage\Help_topic::where('id', '=', $table_help_topic)->first(); ?>
-        <span class="lead"> Help Topic : {!! $help_topic_name->topic !!} </span>
-        <br/>
-        
-        Date Range : {!! reset($table_datas[0]) !!} --- {!! end($table_datas)->date !!}
-        <br/><br/>
-        <span class="lead">SUMMARY</span>
-        <table class="table table-striped" style="font-size:8;">
-            <thead>
-                <tr>
-                    <td>Date</td>
-                    @if(array_key_exists(1, $table_datas) && $table_datas[1]->open)
-                    <td>Created</td>
-                    @endif
-                    @if(array_key_exists(1, $table_datas) && $table_datas[1]->closed)
-                    <td>Closed</td>
-                    @endif
-                    @if(array_key_exists(1, $table_datas) && $table_datas[1]->reopened)
-                    <td>Reopened</td>
-                    @endif
-                </tr>
-            </thead>
-            <tbody>
-                <?php
-//dd($table_datas[1]);
-                $table_open = 0;
-                $table_closed = 0;
-                $table_reopened = 0;
-                foreach ($table_datas as $table_data) {
-                    echo '<tr>';
-                    echo '<td>' . $table_data->date . '</td>';
-                    if ($table_data->open) {
-                        echo '<td>' . $table_data->open . '</td>';
-                        $table_open += $table_data->open;
-                    }
-                    if ($table_data->closed) {
-                        echo '<td>' . $table_data->closed . '</td>';
-                        $table_closed += $table_data->closed;
-                    }
-                    if ($table_data->reopened) {
-                        echo '<td>' . $table_data->reopened . '</td>';
-                        $table_reopened += $table_data->reopened;
-                    }
-                    echo '</tr>';
-                }
-                ?>          
-            </tbody>
-        </table>
-
-        <table>
-            <tr>
-                @if(array_key_exists(1, $table_datas))
-                <td>
-                    <span style="color:#F7CF07;">TOTAL IN PROGRESS</span> : {!! $table_datas[1]->inprogress !!}
-                </td>
+<head>
+    <title>Ticket Status &amp; User-Wise Report</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <style>
+        body {
+            font-family: DejaVu Sans, sans-serif;
+            font-size: 11px;
+            color: #1f2937;
+            margin: 18px 22px;
+        }
+        .header-table {
+            width: 100%;
+            border-bottom: 2px solid #2563eb;
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+            border-collapse: collapse;
+        }
+        .header-table td {
+            vertical-align: middle;
+        }
+        .company-logo {
+            max-height: 55px;
+            width: auto;
+        }
+        .report-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #1e3a8a;
+            text-align: right;
+        }
+        .report-subtitle {
+            font-size: 10px;
+            color: #6b7280;
+            text-align: right;
+            margin-top: 2px;
+        }
+        .meta-box {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            padding: 8px 10px;
+            margin-bottom: 14px;
+            font-size: 10px;
+        }
+        .meta-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .meta-table td {
+            padding: 2px 6px;
+        }
+        .section-title {
+            font-size: 12px;
+            font-weight: bold;
+            color: #1e293b;
+            margin: 12px 0 6px 0;
+            border-left: 3px solid #2563eb;
+            padding-left: 6px;
+        }
+        .kpi-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 14px;
+        }
+        .kpi-table td {
+            border: 1px solid #cbd5e1;
+            text-align: center;
+            padding: 8px 4px;
+            background: #ffffff;
+            width: 14.28%;
+        }
+        .kpi-num {
+            font-size: 15px;
+            font-weight: bold;
+            margin-bottom: 2px;
+        }
+        .kpi-lbl {
+            font-size: 9px;
+            color: #475569;
+            text-transform: uppercase;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 14px;
+            font-size: 10px;
+        }
+        .data-table th {
+            background: #1e3a8a;
+            color: #ffffff;
+            padding: 6px 8px;
+            text-align: left;
+            border: 1px solid #1e3a8a;
+            font-weight: bold;
+        }
+        .data-table th.num, .data-table td.num {
+            text-align: center;
+        }
+        .data-table td {
+            padding: 5px 8px;
+            border: 1px solid #cbd5e1;
+        }
+        .data-table tr:nth-child(even) td {
+            background: #f8fafc;
+        }
+        .c-open { color: #2563eb; }
+        .c-prog { color: #0284c7; }
+        .c-over { color: #dc2626; }
+        .c-due  { color: #d97706; }
+        .c-cls  { color: #16a34a; }
+    </style>
+</head>
+<body>
+    <table class="header-table">
+        <tr>
+            <td style="width: 45%;">
+                @if(!empty($logoDataUri))
+                    <img src="{{ $logoDataUri }}" class="company-logo" alt="Logo" />
+                @else
+                    <span style="font-size: 16px; font-weight: bold; color: #1e3a8a;">
+                        {{ ($system && $system->name) ? $system->name : 'Helpdesk Support' }}
+                    </span>
                 @endif
-                <td>
-                    @if($table_data->open)
-                    <span style="color:blue;">TOTAL CREATED</span>  : {!! $table_open !!}
-                    @endif
-                </td>
-                <td>
-                    @if($table_data->reopened)
-                    <span style="color:orange;">TOTAL REOPENED</span>  : {!! $table_reopened !!}
-                    @endif
-                </td>
-                <td>
-                    @if($table_data->closed)
-                    <span style="color:#00e765;">TOTAL CLOSED</span> : {!! $table_closed !!}
-                    @endif    
-                </td>
+            </td>
+            <td style="width: 55%;">
+                <div class="report-title">Ticket Status &amp; User-Wise Report</div>
+                <div class="report-subtitle">
+                    Generated: {{ $summary['filters']['generated'] ?? date('d M Y H:i') }}
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="meta-box">
+        <table class="meta-table">
+            <tr>
+                <td><strong>Department:</strong> {{ $summary['filters']['department'] ?? 'All Departments' }}</td>
+                <td><strong>Help Topic:</strong> {{ $summary['filters']['help_topic'] ?? 'All Help Topics' }}</td>
             </tr>
-        </table>    
+            <tr>
+                <td><strong>Agent / User:</strong> {{ $summary['filters']['user'] ?? 'All Agents' }}</td>
+                <td><strong>Date Range:</strong> {{ $summary['filters']['start_date'] ?? '-' }} &mdash; {{ $summary['filters']['end_date'] ?? '-' }}</td>
+            </tr>
+        </table>
+    </div>
 
+    <div class="section-title">Ticket Status Summary</div>
+    @php $c = $summary['counts'] ?? []; @endphp
+    <table class="kpi-table">
+        <tr>
+            <td>
+                <div class="kpi-num c-open">{{ $c['open'] ?? 0 }}</div>
+                <div class="kpi-lbl">Open</div>
+            </td>
+            <td>
+                <div class="kpi-num c-prog">{{ $c['in_progress'] ?? 0 }}</div>
+                <div class="kpi-lbl">IN Progress</div>
+            </td>
+            <td>
+                <div class="kpi-num c-over">{{ $c['overdue'] ?? 0 }}</div>
+                <div class="kpi-lbl">Overdue</div>
+            </td>
+            <td>
+                <div class="kpi-num c-due">{{ $c['due_today'] ?? 0 }}</div>
+                <div class="kpi-lbl">Due Today</div>
+            </td>
+            <td>
+                <div class="kpi-num">{{ $c['created'] ?? 0 }}</div>
+                <div class="kpi-lbl">Created</div>
+            </td>
+            <td>
+                <div class="kpi-num c-due">{{ $c['reopened'] ?? 0 }}</div>
+                <div class="kpi-lbl">Reopened</div>
+            </td>
+            <td>
+                <div class="kpi-num c-cls">{{ $c['closed'] ?? 0 }}</div>
+                <div class="kpi-lbl">Closed</div>
+            </td>
+        </tr>
+    </table>
 
-    </body>
+    <div class="section-title">User-Wise Ticket Breakdown</div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Agent / User</th>
+                <th>Department</th>
+                <th class="num">Open</th>
+                <th class="num">IN Progress</th>
+                <th class="num">Overdue</th>
+                <th class="num">Due Today</th>
+                <th class="num">Closed</th>
+                <th class="num">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse(($summary['user_rows'] ?? []) as $row)
+            <tr>
+                <td><strong>{{ $row['name'] }}</strong></td>
+                <td>{{ $row['department'] }}</td>
+                <td class="num c-open"><strong>{{ $row['open'] }}</strong></td>
+                <td class="num c-prog"><strong>{{ $row['in_progress'] }}</strong></td>
+                <td class="num c-over"><strong>{{ $row['overdue'] }}</strong></td>
+                <td class="num c-due"><strong>{{ $row['due_today'] }}</strong></td>
+                <td class="num c-cls"><strong>{{ $row['closed'] }}</strong></td>
+                <td class="num"><strong>{{ $row['total'] }}</strong></td>
+            </tr>
+            @empty
+            <tr>
+                <td colspan="8" style="text-align: center; color: #64748b;">No agent ticket data found for selected filters.</td>
+            </tr>
+            @endforelse
+        </tbody>
+    </table>
+
+    @if(!empty($table_datas) && is_array($table_datas))
+    <div class="section-title">Daily Activity (Selected Help Topic)</div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th class="num">Created</th>
+                <th class="num">Closed</th>
+                <th class="num">Reopened</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($table_datas as $td)
+            <tr>
+                <td>{{ $td->date ?? '-' }}</td>
+                <td class="num">{{ $td->open ?? 0 }}</td>
+                <td class="num">{{ $td->closed ?? 0 }}</td>
+                <td class="num">{{ $td->reopened ?? 0 }}</td>
+            </tr>
+            @endforeach
+        </tbody>
+    </table>
+    @endif
+</body>
 </html>
