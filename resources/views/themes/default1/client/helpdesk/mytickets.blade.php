@@ -25,13 +25,13 @@ class="nav-item active"
 <div id="content" class="site-content col-md-12">
     <?php
     $open = App\Model\helpdesk\Ticket\Tickets::where('user_id', '=', Auth::user()->id)
-            ->where('status', '=', 1)
+            ->whereIn('status', getStatusArray('open'))
             ->orderBy('id', 'DESC')
             ->paginate(10);
     ?>
     <?php
     $close = App\Model\helpdesk\Ticket\Tickets::where('user_id', '=', Auth::user()->id)
-            ->whereIn('status', [2, 3])
+            ->whereIn('status', getStatusArray('closed'))
             ->orderBy('id', 'DESC')
             ->paginate(10);
     ?>

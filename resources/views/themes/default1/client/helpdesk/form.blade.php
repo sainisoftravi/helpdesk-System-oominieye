@@ -232,8 +232,6 @@ class = "nav-item active"
                                 <div class="col-md-12 mb-3">
                                     {!! html()->button('<i class="fa-solid fa-floppy-disk"></i> ' . Lang::get('lang.submit'))->class('btn btn-primary float-end')->attribute('data-v-fce8d630')->attributes(['type' => 'submit', 'onclick' => 'if (!attachmentsFit()) { return false; } this.disabled=true;this.innerHTML="Sending, please wait...";this.form.submit();']) !!}
                                 </div>
-                            <div class="col-md-12" id="response"> </div>
-                        <div id="ss" class="xs-md-6 mb-3 {{ $errors->has('') ? 'has-error' : '' }}"> </div>
 
                     {!! html()->closeModelForm() !!}
                     </div>
@@ -277,8 +275,8 @@ $(document).ready(function(){
            success:function(response){
                $("#response").html(response);
            },
-           error:function(response){
-              $("#response").html(response);
+           error:function(){
+              $("#response").empty();
            }
        });
    }

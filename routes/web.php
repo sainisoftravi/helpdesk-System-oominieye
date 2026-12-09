@@ -164,7 +164,6 @@ Route::middleware('web')->group(function () {
         Route::resource('forms', Admin\helpdesk\FormController::class);
         Route::get('forms/add-child/{formid}', [Admin\helpdesk\FormController::class, 'addChildForm'])->name('forms.add.child');
         Route::post('forms/field/{fieldid}/child', [Admin\helpdesk\FormController::class, 'addChild'])->name('forms.field.child');
-        Route::get('forms/render/child', [Admin\helpdesk\FormController::class, 'renderChild'])->name('forms.field.child');
 
         Route::get('delete-forms/{id}', [Admin\helpdesk\FormController::class, 'delete'])->name('forms.delete');
         //$router->model('id','getcompany');
@@ -581,6 +580,7 @@ Route::middleware('web')->group(function () {
     //Route::get('check', 'CheckController@getcheck'); //testing checkbox auto-populate
     //Route::post('postcheck/{id}', 'CheckController@postcheck');
     Route::get('get-helptopic-form', [Client\helpdesk\FormController::class, 'getCustomForm'])->name('get-helptopic-form');
+    Route::get('forms/render/child', [Admin\helpdesk\FormController::class, 'renderChild'])->name('forms.render.child');
 
     Route::get('home', [Client\helpdesk\WelcomepageController::class, 'index'])->name('home'); //guest layout
 
