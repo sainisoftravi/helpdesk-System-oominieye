@@ -508,9 +508,9 @@
 
                             @foreach(\App\Model\helpdesk\Ticket\Ticket_Status::where('id', '>', 7)->where('state', '=', 'open')->orderBy('sort')->get() as $customStatus)
                             <?php
-                                $sidebarStatusCount = Auth::user()->role == 'admin'
-                                    ? App\Model\helpdesk\Ticket\Tickets::where('status', '=', $customStatus->id)->count()
-                                    : App\Model\helpdesk\Ticket\Tickets::where('status', '=', $customStatus->id)->where('dept_id', '=', Auth::user()->primary_dpt)->count();
+                                $sidebarStatusCount = scopeTicketsVisibleToAgent(
+                                    App\Model\helpdesk\Ticket\Tickets::where('status', '=', $customStatus->id)
+                                )->count();
                             ?>
                             <li class="nav-item">
                                 <a href="{{ url('/tickets?status[]=' . urlencode($customStatus->name)) }}" class="nav-link">

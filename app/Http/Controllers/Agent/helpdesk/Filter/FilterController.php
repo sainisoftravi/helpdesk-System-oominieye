@@ -421,27 +421,7 @@ class FilterController extends Controller
      */
     public function userIsAgent($table)
     {
-        $role = Auth::user()->role;
-
-        if ($role == 'agent') {
-            $id = Auth::user()->id;
-            $dept[] = Auth::user()->primary_dpt;
-            $table = $table->where(function ($query) use ($dept) {
-                $query->whereIn('tickets.dept_id', $dept)
-                        ->orWhere('assigned_to', '=', Auth::user()->id);
-            });
-        } elseif ($role != 'admin') {
-            // Fail closed. This used to fall through to `return $table` unchanged
-            // for every role that was not literally 'agent' — including a plain
-            // end-user — handing back the FULL, unrestricted query. 'admin' is the
-            // one other role meant to see everything; every other role (chiefly
-            // 'user') gets nothing, the same deny-pattern already used elsewhere in
-            // this controller (checkRequestIsCorrect, departmentFilter) for
-            // "not authorized to see this" rather than "unfiltered".
-            $table = $table->where('tickets.id', '=', null);
-        }
-
-        return $table;
+        return scopeTicketsVisibleToAgent($table);
     }
 
     /**
@@ -1014,6 +994,21 @@ class FilterController extends Controller
     public function formatUserTickets($segment)
     {
         $table = $this->table();
+        if ($segment === '/ticket/overdue') {
+            return $this->userIsAgent($table)
+                ->whereIn('tickets.status', getStatusArray('open'))
+                ->whereNotNull('tickets.duedate')
+                ->where('tickets.duedate', '!=', '00-00-00 00:00:00')
+                ->where('tickets.duedate', '<', \Carbon\Carbon::now());
+        }
+        if ($segment === '/duetoday') {
+            $now = \Carbon\Carbon::now();
+            return $this->userIsAgent($table)
+                ->whereIn('tickets.status', getStatusArray('open'))
+                ->whereNotNull('tickets.duedate')
+                ->whereDate('tickets.duedate', '=', $now->format('Y-m-d'))
+                ->where('tickets.duedate', '<=', $now);
+        }
         $convert_to_array = explode('/', $segment);
         if ($convert_to_array[1] == 'user') {
             $user_id = $convert_to_array[2];

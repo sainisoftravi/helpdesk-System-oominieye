@@ -115,19 +115,11 @@ class="nav-item d-none d-sm-inline-block active"
 		<?php
 			$openStatusIds = getStatusArray('open');
 			$now = \Carbon\Carbon::now();
-			if (Auth::user()->role == 'admin') {
-				$todaytickets = App\Model\helpdesk\Ticket\Tickets::whereIn('status', $openStatusIds)
+			$todaytickets = scopeTicketsVisibleToAgent(
+				App\Model\helpdesk\Ticket\Tickets::whereIn('status', $openStatusIds)
 					->whereDate('tickets.duedate', '=', $now->format('Y-m-d'))
 					->where('tickets.duedate', '<=', $now)
-					->count();
-			} else {
-				$dept = App\Model\helpdesk\Agent\Department::where('id', '=', Auth::user()->primary_dpt)->first();
-				$todaytickets = $dept ? App\Model\helpdesk\Ticket\Tickets::whereIn('status', $openStatusIds)
-					->whereDate('tickets.duedate', '=', $now->format('Y-m-d'))
-					->where('tickets.duedate', '<=', $now)
-					->where('dept_id', '=', $dept->id)
-					->count() : 0;
-			}
+			)->count();
 		?>
 		<a href="{!! route('ticket.duetoday') !!}" class="text-dark" style="cursor: pointer;">
 
@@ -147,12 +139,9 @@ class="nav-item d-none d-sm-inline-block active"
 
 	@foreach(\App\Model\helpdesk\Ticket\Ticket_Status::where('id', '>', 7)->where('state', '=', 'open')->orderBy('sort')->get() as $customStatus)
 	<?php
-		if (Auth::user()->role == 'admin') {
-			$customStatusCount = App\Model\helpdesk\Ticket\Tickets::where('status', '=', $customStatus->id)->count();
-		} else {
-			$dept = App\Model\helpdesk\Agent\Department::where('id', '=', Auth::user()->primary_dpt)->first();
-			$customStatusCount = $dept ? App\Model\helpdesk\Ticket\Tickets::where('status', '=', $customStatus->id)->where('dept_id', '=', $dept->id)->count() : 0;
-		}
+		$customStatusCount = scopeTicketsVisibleToAgent(
+			App\Model\helpdesk\Ticket\Tickets::where('status', '=', $customStatus->id)
+		)->count();
 	?>
 	<div class="col-md-3" style="max-width: 20%;">
 		<a href="{{ url('/tickets?status[]=' . urlencode($customStatus->name)) }}" class="text-dark" style="cursor: pointer;">

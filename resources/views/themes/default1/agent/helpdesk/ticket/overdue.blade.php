@@ -51,17 +51,12 @@ class="nav-link active"
 <?php
 
 
-    $otickets = App\Model\helpdesk\Ticket\Tickets::where('tickets.status', '=', 1)
-                    ->where('tickets.isanswered', '=', 0)
-                    ->whereNotNull('tickets.duedate')
-                    ->where('tickets.duedate', '!=', '00-00-00 00:00:00')
-
-                    // ->where('duedate','>',\Carbon\Carbon::now());
-                    ->where('tickets.duedate', '<', \Carbon\Carbon::now());
-    if (\Auth::user()->role === 'agent') {
-        $dept = App\Model\helpdesk\Agent\Department::where('id', '=', Auth::user()->primary_dpt)->first();
-        $otickets = $otickets->where('dept_id', '=', $dept->id);
-    }
+    $otickets = scopeTicketsVisibleToAgent(
+        App\Model\helpdesk\Ticket\Tickets::whereIn('tickets.status', getStatusArray('open'))
+            ->whereNotNull('tickets.duedate')
+            ->where('tickets.duedate', '!=', '00-00-00 00:00:00')
+            ->where('tickets.duedate', '<', \Carbon\Carbon::now())
+    );
     $overdue_ticket = $otickets->count();
 
 ?>

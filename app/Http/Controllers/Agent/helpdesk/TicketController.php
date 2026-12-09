@@ -288,8 +288,9 @@ class TicketController extends Controller
         $allowed = false;
         if ($user->role == 'agent') {
             $dept = Department::where('id', '=', $user->primary_dpt)->first();
-            $allowed = ($dept && $ticket->dept_id == $dept->id)
-                || $ticket->assigned_to == $user->id;
+            $isUnassigned = empty($ticket->assigned_to) || (int) $ticket->assigned_to === 0;
+            $allowed = ((int) $ticket->assigned_to === (int) $user->id)
+                || ($isUnassigned && $dept && (int) $ticket->dept_id === (int) $dept->id);
         }
 
         return $allowed ? $ticket : null;

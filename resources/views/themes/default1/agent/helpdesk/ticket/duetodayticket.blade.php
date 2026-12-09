@@ -39,19 +39,11 @@ class="nav-link active"
 <?php
         $openStatusIds = getStatusArray('open');
         $now = \Carbon\Carbon::now();
-        if (Auth::user()->role == 'admin' || Auth::user()->role == 'agent') {
-            $todaytickets = App\Model\helpdesk\Ticket\Tickets::whereIn('status', $openStatusIds)
-                ->whereDate('duedate', '=', $now->format('Y-m-d'))
-                ->where('duedate', '<=', $now)
-                ->count();
-        } else {
-            $dept = App\Model\helpdesk\Agent\Department::where('id', '=', Auth::user()->primary_dpt)->first();
-            $todaytickets = $dept ? App\Model\helpdesk\Ticket\Tickets::whereIn('status', $openStatusIds)
-                ->whereDate('duedate', '=', $now->format('Y-m-d'))
-                ->where('duedate', '<=', $now)
-                ->where('dept_id', '=', $dept->id)
-                ->count() : 0;
-        }
+        $todaytickets = scopeTicketsVisibleToAgent(
+            App\Model\helpdesk\Ticket\Tickets::whereIn('tickets.status', $openStatusIds)
+                ->whereDate('tickets.duedate', '=', $now->format('Y-m-d'))
+                ->where('tickets.duedate', '<=', $now)
+        )->count();
  ?>
 <!-- Main content -->
    @if(Session::has('success'))

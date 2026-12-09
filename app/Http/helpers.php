@@ -213,6 +213,39 @@ function getStatusArray($status)
 }
 
 /**
+ * Restrict ticket queries for agents so they only see:
+ * - Tickets assigned directly to them, OR
+ * - Unassigned tickets in their primary department.
+ * Admins see all tickets.
+ */
+function scopeTicketsVisibleToAgent($query, $user = null)
+{
+    $user = $user ?: Auth::user();
+    if (!$user || $user->role === 'admin') {
+        return $query;
+    }
+    if ($user->role !== 'agent') {
+        return $query->where('tickets.id', '=', null);
+    }
+
+    $uid = (int) $user->id;
+    $deptId = $user->primary_dpt;
+
+    return $query->where(function ($q) use ($uid, $deptId) {
+        $q->where('tickets.assigned_to', '=', $uid);
+        if (!empty($deptId)) {
+            $q->orWhere(function ($uq) use ($deptId) {
+                $uq->where('tickets.dept_id', '=', $deptId)
+                   ->where(function ($aq) {
+                       $aq->where('tickets.assigned_to', '=', 0)
+                          ->orWhereNull('tickets.assigned_to');
+                   });
+            });
+        }
+    });
+}
+
+/**
  * @category function to UTF encoding
  *
  * @param string name
