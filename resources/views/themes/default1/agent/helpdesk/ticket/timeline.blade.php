@@ -35,7 +35,7 @@ $group = App\Model\helpdesk\Agent\Groups::where('id', '=', $agent_group)->where(
     </a>
 </li>
 <li class="nav-item">
-    @if($tickets->assigned_to > 0)
+    @if($tickets->assigned_to > 0 && $assignedto)
     <a href="{!! URL('user/'.$tickets->assigned_to) !!}" class="nav-link">
         <span>{!! Lang::get('lang.Assigned_To') !!} </span>
         </br> {{$assignedto->first_name}}
@@ -305,8 +305,11 @@ if ($thread->title != "") {
                 $user_phone = App\User::where('mobile', '=', $thread->user_id)->first();
                 $TicketData = App\Model\helpdesk\Ticket\Ticket_Thread::where('ticket_id', '=', $thread->ticket_id)->where('is_internal', '=', 0)->max('id');
                 $TicketDatarow = App\Model\helpdesk\Ticket\Ticket_Thread::where('id', '=', $TicketData)->where('is_internal', '=', 0)->first();
-                $LastResponse = App\User::where('id', '=', $TicketDatarow->user_id)->first();
-                if ($LastResponse->role == "user") {
+                $LastResponse = $TicketDatarow ? App\User::where('id', '=', $TicketDatarow->user_id)->first() : null;
+                if (!$LastResponse) {
+                    $rep = "#000";
+                    $username = "-";
+                } elseif ($LastResponse->role == "user") {
                     $rep = "#F39C12";
                     $username = $LastResponse->first_name . " " . $LastResponse->last_name;
                     if ($LastResponse->first_name == null || $LastResponse->first_name == '') {
@@ -1246,6 +1249,7 @@ if ($thread->title != "") {
                     $collab_user_id = $ccc->user_id;
                     $collab_user = App\User::where('id', '=', $collab_user_id)->first();
                     ?>
+                    @if($collab_user)
                     <div id="alert11" class="alert alert-dismissible modal-collaborator-row">
                         <meta name="_token" content="{{ csrf_token() }}"/>
                         <button id="dismiss11" type="button" class="btn-close" data-bs-dismiss="alert" onclick="remove_collaborator({!! $ccc->id !!})" aria-hidden="true"></button>
@@ -1256,6 +1260,7 @@ if ($thread->title != "") {
                         @endif
                         <div id="message-success1">{!! $collab_user->email !!}</div>
                     </div>
+                    @endif
                     @endforeach
                 </div>
                 {{--  <div class="modal-footer">

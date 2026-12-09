@@ -801,7 +801,32 @@ class TicketController extends Controller
         $setting = $ticket_settings->find(1);
         $format = $setting->num_format;
         $type = $setting->num_sequence;
+
+        if ($type === 'sequence') {
+            $settingsController = new \App\Http\Controllers\Admin\helpdesk\SettingsController();
+            $savedLast = DB::table('project_settings')
+                ->where('setting_key', 'last_ticket_number')
+                ->value('setting_value');
+            $maxExisting = Tickets::orderByDesc('ticket_number')->value('ticket_number');
+
+            $candidates = array_filter([$ticket_number, $savedLast, $maxExisting], function ($val) use ($settingsController, $format) {
+                return !empty($val) && $settingsController->checkCurrentFormat($val, $format);
+            });
+
+            if (!empty($candidates)) {
+                usort($candidates, 'strnatcasecmp');
+                $ticket_number = end($candidates);
+            }
+        }
+
         $number = $this->getNumber($ticket_number, $type, $format);
+
+        if ($type === 'sequence' && !empty($number)) {
+            DB::table('project_settings')->updateOrInsert(
+                ['setting_key' => 'last_ticket_number'],
+                ['setting_value' => $number, 'updated_at' => now(), 'created_at' => now()]
+            );
+        }
 
         return $number;
     }
