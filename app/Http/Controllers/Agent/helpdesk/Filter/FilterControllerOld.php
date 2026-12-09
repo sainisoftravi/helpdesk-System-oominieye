@@ -81,10 +81,7 @@ class FilterControllerOld extends Controller
         $table = $this->table();
         switch ($segment) {
             case '/ticket/inbox':
-                if (Auth::user()->role == 'agent') {
-                    $id = Auth::user()->primary_dpt;
-                    $table = $table->where('tickets.dept_id', '=', $id)->orWhere('assigned_to', '=', Auth::user()->id);
-                }
+                $table = scopeTicketsVisibleToAgent($table);
 
                 return $table
                     ->Join('ticket_status', function ($join) {
@@ -92,10 +89,7 @@ class FilterControllerOld extends Controller
                         ->whereIn('ticket_status.id', [1, 7]);
                     });
             case '/ticket/closed':
-                if (Auth::user()->role == 'agent') {
-                    $id = Auth::user()->primary_dpt;
-                    $table = $table->where('tickets.dept_id', '=', $id);
-                }
+                $table = scopeTicketsVisibleToAgent($table);
 
                 return $table
                     ->Join('ticket_status', function ($join) {
@@ -107,42 +101,33 @@ class FilterControllerOld extends Controller
                   ->leftJoin('ticket_status', function ($join) {
                       $join->on('ticket_status.id', '=', 'tickets.status');
                   })
-                ->orWhere('tickets.assigned_to', '=', Auth::user()->id)
-                ->where('tickets.status', '=', 1);
+                ->where('tickets.assigned_to', '=', Auth::user()->id)
+                ->whereIn('tickets.status', getStatusArray('open'));
             case '/unassigned':
-                if (Auth::user()->role == 'agent') {
-                    $id = Auth::user()->primary_dpt;
-                    $table = $table->where('tickets.dept_id', '=', $id);
-                }
+                $table = scopeTicketsVisibleToAgent($table);
 
                 return $table
                      ->leftJoin('ticket_status', function ($join) {
                          $join->on('ticket_status.id', '=', 'tickets.status');
                      })
-                    ->where('tickets.assigned_to', '=', null)
-                    ->where('tickets.status', '=', 1);
+                    ->where(function ($q) {
+                        $q->where('tickets.assigned_to', '=', 0)
+                          ->orWhereNull('tickets.assigned_to');
+                    })
+                    ->whereIn('tickets.status', getStatusArray('open'));
             case '/ticket/overdue':
-                if (Auth::user()->role == 'agent') {
-                    $id = Auth::user()->primary_dpt;
-                    $table = $table->where('tickets.dept_id', '=', $id);
-                }
+                $table = scopeTicketsVisibleToAgent($table);
 
                 return $table
                   ->leftJoin('ticket_status', function ($join) {
                       $join->on('ticket_status.id', '=', 'tickets.status');
                   })
-                  ->where('tickets.status', '=', 1)
-                  ->where('tickets.isanswered', '=', 0)
+                  ->whereIn('tickets.status', getStatusArray('open'))
                   ->whereNotNull('tickets.duedate')
                   ->where('tickets.duedate', '!=', '00-00-00 00:00:00')
-
-                  // ->where('duedate','>',\Carbon\Carbon::now());
                   ->where('tickets.duedate', '<', \Carbon\Carbon::now());
             case '/ticket/approval/closed':
-                if (Auth::user()->role == 'agent') {
-                    $id = Auth::user()->primary_dpt;
-                    $table = $table->where('tickets.dept_id', '=', $id);
-                }
+                $table = scopeTicketsVisibleToAgent($table);
 
                 return $table
                     ->Join('ticket_status', function ($join) {
@@ -151,10 +136,7 @@ class FilterControllerOld extends Controller
                     });
 
             case '/trash':
-                if (Auth::user()->role == 'agent') {
-                    $id = Auth::user()->primary_dpt;
-                    $table = $table->where('tickets.dept_id', '=', $id);
-                }
+                $table = scopeTicketsVisibleToAgent($table);
 
                 return $table
                     ->Join('ticket_status', function ($join) {
@@ -163,10 +145,7 @@ class FilterControllerOld extends Controller
                     });
 
             case '/ticket/answered':
-                if (Auth::user()->role == 'agent') {
-                    $id = Auth::user()->primary_dpt;
-                    $table = $table->where('tickets.dept_id', '=', $id);
-                }
+                $table = scopeTicketsVisibleToAgent($table);
 
                 return $table
                     ->Join('ticket_status', function ($join) {
@@ -175,22 +154,16 @@ class FilterControllerOld extends Controller
                                 ->where('tickets.isanswered', '=', 1);
                     });
             case '/ticket/assigned':
-                if (Auth::user()->role == 'agent') {
-                    $id = Auth::user()->primary_dpt;
-                    $table = $table->where('tickets.dept_id', '=', $id);
-                }
+                $table = scopeTicketsVisibleToAgent($table);
 
                 return $table
                      ->leftJoin('ticket_status', function ($join) {
                          $join->on('ticket_status.id', '=', 'tickets.status');
                      })
                     ->where('tickets.assigned_to', '>', 0)
-                    ->where('tickets.status', '=', 1);
+                    ->whereIn('tickets.status', getStatusArray('open'));
             case '/ticket/open':
-                if (Auth::user()->role == 'agent') {
-                    $id = Auth::user()->primary_dpt;
-                    $table = $table->where('tickets.dept_id', '=', $id);
-                }
+                $table = scopeTicketsVisibleToAgent($table);
 
                 return $table
                      ->leftJoin('ticket_status', function ($join) {
@@ -199,32 +172,26 @@ class FilterControllerOld extends Controller
                     ->where('isanswered', '=', 0)
                     ->where('tickets.status', '=', 1);
             case '/duetoday':
-                if (Auth::user()->role == 'agent') {
-                    $id = Auth::user()->primary_dpt;
-                    $table = $table->where('tickets.dept_id', '=', $id);
-                }
+                $table = scopeTicketsVisibleToAgent($table);
+                $now = \Carbon\Carbon::now();
 
                 return $table
                      ->leftJoin('ticket_status', function ($join) {
                          $join->on('ticket_status.id', '=', 'tickets.status');
                      })
-                     ->where('tickets.status', '=', 1)
-
+                     ->whereIn('tickets.status', getStatusArray('open'))
                      ->whereNotNull('tickets.duedate')
-                     ->whereDate('tickets.duedate', '=', \Carbon\Carbon::now()->format('Y-m-d'));
+                     ->whereDate('tickets.duedate', '=', $now->format('Y-m-d'))
+                     ->where('tickets.duedate', '<=', $now);
 
             case '/ticket/followup':
-                if (Auth::user()->role == 'agent') {
-                    $id = Auth::user()->primary_dpt;
-                    $table = $table->where('tickets.dept_id', '=', $id);
-                }
+                $table = scopeTicketsVisibleToAgent($table);
 
                 return $table
                     ->leftJoin('ticket_status', function ($join) {
                         $join->on('ticket_status.id', '=', 'tickets.status');
                     })
-                    ->where('tickets.status', '=', 1)
-                    // ->where('tickets.isanswered', '=', 0)
+                    ->whereIn('tickets.status', getStatusArray('open'))
                     ->where('tickets.follow_up', '=', 1);
         }
     }
