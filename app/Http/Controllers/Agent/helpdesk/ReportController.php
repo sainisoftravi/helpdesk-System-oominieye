@@ -337,18 +337,8 @@ class ReportController extends Controller
         $inProgressCount = !empty($inProgressStatusIds)
             ? $baseQuery()->whereIn('status', $inProgressStatusIds)->count()
             : 0;
-        $overdueCount = $baseQuery()
-            ->whereIn('status', $openStatusIds)
-            ->whereNotNull('duedate')
-            ->where('duedate', '!=', '00-00-00 00:00:00')
-            ->where('duedate', '<', $now)
-            ->count();
-        $dueTodayCount = $baseQuery()
-            ->whereIn('status', $openStatusIds)
-            ->whereNotNull('duedate')
-            ->whereDate('duedate', '=', $now->format('Y-m-d'))
-            ->where('duedate', '<=', $now)
-            ->count();
+        $overdueCount = scopeTicketsOverdue($baseQuery()->whereIn('status', $openStatusIds))->count();
+        $dueTodayCount = scopeTicketsDueToday($baseQuery()->whereIn('status', $openStatusIds))->count();
         $createdCount = $baseQuery()
             ->whereBetween('created_at', [$startAt->format('Y-m-d H:i:s'), $endAt->format('Y-m-d H:i:s')])
             ->count();
@@ -377,8 +367,8 @@ class ReportController extends Controller
             $aq = fn () => $baseQuery()->where('assigned_to', '=', $agent->id);
             $uOpen = $aq()->where('status', '=', 1)->count();
             $uInProg = !empty($inProgressStatusIds) ? $aq()->whereIn('status', $inProgressStatusIds)->count() : 0;
-            $uOverdue = $aq()->whereIn('status', $openStatusIds)->whereNotNull('duedate')->where('duedate', '!=', '00-00-00 00:00:00')->where('duedate', '<', $now)->count();
-            $uDueToday = $aq()->whereIn('status', $openStatusIds)->whereNotNull('duedate')->whereDate('duedate', '=', $now->format('Y-m-d'))->where('duedate', '<=', $now)->count();
+            $uOverdue = scopeTicketsOverdue($aq()->whereIn('status', $openStatusIds))->count();
+            $uDueToday = scopeTicketsDueToday($aq()->whereIn('status', $openStatusIds))->count();
             $uClosed = $aq()->whereIn('status', $closedStatusIds)->count();
             $uTotal = $uOpen + $uInProg + $uClosed;
 
@@ -400,8 +390,8 @@ class ReportController extends Controller
             });
             $unOpen = $uq()->where('status', '=', 1)->count();
             $unInProg = !empty($inProgressStatusIds) ? $uq()->whereIn('status', $inProgressStatusIds)->count() : 0;
-            $unOverdue = $uq()->whereIn('status', $openStatusIds)->whereNotNull('duedate')->where('duedate', '!=', '00-00-00 00:00:00')->where('duedate', '<', $now)->count();
-            $unDueToday = $uq()->whereIn('status', $openStatusIds)->whereNotNull('duedate')->whereDate('duedate', '=', $now->format('Y-m-d'))->where('duedate', '<=', $now)->count();
+            $unOverdue = scopeTicketsOverdue($uq()->whereIn('status', $openStatusIds))->count();
+            $unDueToday = scopeTicketsDueToday($uq()->whereIn('status', $openStatusIds))->count();
             $unClosed = $uq()->whereIn('status', $closedStatusIds)->count();
             $unTotal = $unOpen + $unInProg + $unClosed;
             if ($unTotal > 0 || $filterUserId === 'unassigned') {

@@ -246,6 +246,36 @@ function scopeTicketsVisibleToAgent($query, $user = null)
 }
 
 /**
+ * Tickets whose SLA due timestamp breached today (00:00 in user timezone up to now, in UTC).
+ */
+function scopeTicketsDueToday($query)
+{
+    $userTz = timezone();
+    $todayStartUtc = \Carbon\Carbon::now($userTz)->startOfDay()->utc()->format('Y-m-d H:i:s');
+    $nowUtc = \Carbon\Carbon::now('UTC')->format('Y-m-d H:i:s');
+
+    return $query->whereNotNull('tickets.duedate')
+        ->where('tickets.duedate', '!=', '0000-00-00 00:00:00')
+        ->where('tickets.duedate', '!=', '00-00-00 00:00:00')
+        ->where('tickets.duedate', '>=', $todayStartUtc)
+        ->where('tickets.duedate', '<=', $nowUtc);
+}
+
+/**
+ * Tickets whose SLA due timestamp breached before today (< 00:00 today in user timezone, in UTC).
+ */
+function scopeTicketsOverdue($query)
+{
+    $userTz = timezone();
+    $todayStartUtc = \Carbon\Carbon::now($userTz)->startOfDay()->utc()->format('Y-m-d H:i:s');
+
+    return $query->whereNotNull('tickets.duedate')
+        ->where('tickets.duedate', '!=', '0000-00-00 00:00:00')
+        ->where('tickets.duedate', '!=', '00-00-00 00:00:00')
+        ->where('tickets.duedate', '<', $todayStartUtc);
+}
+
+/**
  * @category function to UTF encoding
  *
  * @param string name

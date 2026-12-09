@@ -113,12 +113,10 @@ class="nav-item d-none d-sm-inline-block active"
 	<div class="col-md-3" style="max-width: 20%;">
 		
 		<?php
-			$openStatusIds = getStatusArray('open');
-			$now = \Carbon\Carbon::now();
-			$todaytickets = scopeTicketsVisibleToAgent(
-				App\Model\helpdesk\Ticket\Tickets::whereIn('status', $openStatusIds)
-					->whereDate('tickets.duedate', '=', $now->format('Y-m-d'))
-					->where('tickets.duedate', '<=', $now)
+			$todaytickets = scopeTicketsDueToday(
+				scopeTicketsVisibleToAgent(
+					App\Model\helpdesk\Ticket\Tickets::whereIn('status', getStatusArray('open'))
+				)
 			)->count();
 		?>
 		<a href="{!! route('ticket.duetoday') !!}" class="text-dark" style="cursor: pointer;">

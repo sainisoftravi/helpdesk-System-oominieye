@@ -389,9 +389,7 @@ class FilterController extends Controller
                 break;
 
             case 'overdue':
-                $table = $table->whereNotNull('tickets.duedate')
-                        ->where('tickets.duedate', '!=', '00-00-00 00:00:00')
-                        ->where('tickets.duedate', '<', \Carbon\Carbon::now());
+                $table = scopeTicketsOverdue($table);
 
                 return $this->returnShowPageWithStatus($has_status, $table, 'open');
 
@@ -995,19 +993,14 @@ class FilterController extends Controller
     {
         $table = $this->table();
         if ($segment === '/ticket/overdue') {
-            return $this->userIsAgent($table)
-                ->whereIn('tickets.status', getStatusArray('open'))
-                ->whereNotNull('tickets.duedate')
-                ->where('tickets.duedate', '!=', '00-00-00 00:00:00')
-                ->where('tickets.duedate', '<', \Carbon\Carbon::now());
+            return scopeTicketsOverdue(
+                $this->userIsAgent($table)->whereIn('tickets.status', getStatusArray('open'))
+            );
         }
         if ($segment === '/duetoday') {
-            $now = \Carbon\Carbon::now();
-            return $this->userIsAgent($table)
-                ->whereIn('tickets.status', getStatusArray('open'))
-                ->whereNotNull('tickets.duedate')
-                ->whereDate('tickets.duedate', '=', $now->format('Y-m-d'))
-                ->where('tickets.duedate', '<=', $now);
+            return scopeTicketsDueToday(
+                $this->userIsAgent($table)->whereIn('tickets.status', getStatusArray('open'))
+            );
         }
         $convert_to_array = explode('/', $segment);
         if ($convert_to_array[1] == 'user') {

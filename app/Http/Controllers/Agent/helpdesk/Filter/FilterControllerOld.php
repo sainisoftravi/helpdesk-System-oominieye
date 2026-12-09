@@ -116,16 +116,13 @@ class FilterControllerOld extends Controller
                     })
                     ->whereIn('tickets.status', getStatusArray('open'));
             case '/ticket/overdue':
-                $table = scopeTicketsVisibleToAgent($table);
-
-                return $table
+                $table = scopeTicketsVisibleToAgent($table)
                   ->leftJoin('ticket_status', function ($join) {
                       $join->on('ticket_status.id', '=', 'tickets.status');
                   })
-                  ->whereIn('tickets.status', getStatusArray('open'))
-                  ->whereNotNull('tickets.duedate')
-                  ->where('tickets.duedate', '!=', '00-00-00 00:00:00')
-                  ->where('tickets.duedate', '<', \Carbon\Carbon::now());
+                  ->whereIn('tickets.status', getStatusArray('open'));
+
+                return scopeTicketsOverdue($table);
             case '/ticket/approval/closed':
                 $table = scopeTicketsVisibleToAgent($table);
 
@@ -172,17 +169,13 @@ class FilterControllerOld extends Controller
                     ->where('isanswered', '=', 0)
                     ->where('tickets.status', '=', 1);
             case '/duetoday':
-                $table = scopeTicketsVisibleToAgent($table);
-                $now = \Carbon\Carbon::now();
-
-                return $table
+                $table = scopeTicketsVisibleToAgent($table)
                      ->leftJoin('ticket_status', function ($join) {
                          $join->on('ticket_status.id', '=', 'tickets.status');
                      })
-                     ->whereIn('tickets.status', getStatusArray('open'))
-                     ->whereNotNull('tickets.duedate')
-                     ->whereDate('tickets.duedate', '=', $now->format('Y-m-d'))
-                     ->where('tickets.duedate', '<=', $now);
+                     ->whereIn('tickets.status', getStatusArray('open'));
+
+                return scopeTicketsDueToday($table);
 
             case '/ticket/followup':
                 $table = scopeTicketsVisibleToAgent($table);

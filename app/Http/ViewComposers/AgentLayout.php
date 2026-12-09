@@ -172,23 +172,18 @@ class AgentLayout
 
     public function overdues()
     {
-        return scopeTicketsVisibleToAgent($this->tickets(), $this->auth)
-            ->whereIn('status', getStatusArray('open'))
-            ->whereNotNull('tickets.duedate')
-            ->where('tickets.duedate', '!=', '00-00-00 00:00:00')
-            ->where('tickets.duedate', '<', \Carbon\Carbon::now())
-            ->select('tickets.id');
+        return scopeTicketsOverdue(
+            scopeTicketsVisibleToAgent($this->tickets(), $this->auth)
+                ->whereIn('status', getStatusArray('open'))
+        )->select('tickets.id');
     }
 
     public function getDueToday()
     {
-        $now = \Carbon\Carbon::now();
-
-        return scopeTicketsVisibleToAgent($this->tickets(), $this->auth)
-            ->whereIn('status', getStatusArray('open'))
-            ->whereNotNull('duedate')
-            ->whereDate('duedate', '=', $now->format('Y-m-d'))
-            ->where('duedate', '<=', $now);
+        return scopeTicketsDueToday(
+            scopeTicketsVisibleToAgent($this->tickets(), $this->auth)
+                ->whereIn('status', getStatusArray('open'))
+        );
     }
 
     /**

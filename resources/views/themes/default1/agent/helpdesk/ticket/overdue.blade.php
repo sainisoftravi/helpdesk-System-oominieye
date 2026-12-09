@@ -51,11 +51,10 @@ class="nav-link active"
 <?php
 
 
-    $otickets = scopeTicketsVisibleToAgent(
-        App\Model\helpdesk\Ticket\Tickets::whereIn('tickets.status', getStatusArray('open'))
-            ->whereNotNull('tickets.duedate')
-            ->where('tickets.duedate', '!=', '00-00-00 00:00:00')
-            ->where('tickets.duedate', '<', \Carbon\Carbon::now())
+    $otickets = scopeTicketsOverdue(
+        scopeTicketsVisibleToAgent(
+            App\Model\helpdesk\Ticket\Tickets::whereIn('tickets.status', getStatusArray('open'))
+        )
     );
     $overdue_ticket = $otickets->count();
 
