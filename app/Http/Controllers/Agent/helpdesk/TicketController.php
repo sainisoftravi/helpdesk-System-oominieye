@@ -3500,11 +3500,21 @@ class TicketController extends Controller
                 if ($tickets->ticket_title) {
                     $titles = $tickets->ticket_title;
                 }
+                $due = '';
+                if (!empty($tickets->due) && empty($tickets->closed)) {
+                    $now = strtotime(\Carbon\Carbon::now()->tz(timezone()));
+                    $duedate = strtotime($tickets->due);
+                    if ($duedate - $now < 0) {
+                        $due = '&nbsp;<span title="'.Lang::get('lang.is_overdue').'" class="badge text-bg-danger text-xs">'.Lang::get('lang.overdue').'</span>';
+                    } elseif (date('Ymd', $duedate) == date('Ymd', $now)) {
+                        $due = '&nbsp;<span title="'.langText('lang.going-overdue-today').'" class="badge text-bg-warning text-xs">'.langText('lang.duetoday').'</span>';
+                    }
+                }
                 $tooltip_script = self::tooltip($tickets->id);
 
                 return "<div class='tooltip1' id='tool".$tickets->id."'>
                             <a href='".route('ticket.thread', [$tickets->id])."'>".ucfirst($string)."&nbsp;<span style='color:green'>(".$tickets->countthread.") <i class='".$css."'></i></span>
-                            </a>".$collabString.$attachString.$tooltip_script.
+                            </a>".$due.$collabString.$attachString.$tooltip_script.
                             "<span class='tooltiptext'  id='tooltip".$tickets->id."'>Loading...</span></div>";
             })
             ->addColumn('ticket_number', function ($tickets) {
