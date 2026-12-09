@@ -1188,6 +1188,14 @@ if ($thread->title != "") {
                     <h4 class="modal-title">{!! Lang::get('lang.add_collaborator') !!}</h4>
                     <button type="button" id="cc-close" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
+                <style>
+                    .ui-autocomplete {
+                        z-index: 2000 !important;
+                        max-height: 250px;
+                        overflow-y: auto;
+                        overflow-x: hidden;
+                    }
+                </style>
                 <div class="nav-tabs-custom mt-1 p-1">
                     <ul class="nav nav-tabs">
                         <li class="nav-item"><a  class="nav-link active text-success" href="#ahah" data-bs-toggle="tab" id="aa"><i class="fa-solid fa-users"> </i> {!! Lang::get('lang.search_existing_users') !!}</a></li>
@@ -1413,7 +1421,11 @@ if ($thread->title != "") {
             jQuery('.star').attr('disabled', true);
             
             $(function() {
-                $("#tags, #tags2").autocomplete({
+                $("#tags").autocomplete({
+                    source: 'auto/<?php echo $tickets->id; ?>',
+                    appendTo: '#addccc'
+                });
+                $("#tags2").autocomplete({
                     source: 'auto/<?php echo $tickets->id; ?>'
                 });
             });
