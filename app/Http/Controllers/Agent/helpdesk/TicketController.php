@@ -625,16 +625,17 @@ class TicketController extends Controller
 
         if ($request->filled('hours_from_now') && is_numeric($request->input('hours_from_now')) && (float) $request->input('hours_from_now') > 0) {
             $minutes = (int) round((float) $request->input('hours_from_now') * 60);
-            $ticket->duedate = Carbon::now()->addMinutes($minutes)->format('Y-m-d H:i:s');
+            $ticket->duedate = Carbon::now('UTC')->addMinutes($minutes)->format('Y-m-d H:i:s');
         } elseif ($request->filled('duedate')) {
-            $dateObj = Carbon::createFromFormat('d/m/Y', $request->input('duedate'));
+            $userTz = timezone();
+            $dateObj = Carbon::createFromFormat('d/m/Y', $request->input('duedate'), $userTz);
             if ($request->filled('duetime')) {
                 $parts = explode(':', $request->input('duetime'));
                 $dateObj->setTime((int) ($parts[0] ?? 0), (int) ($parts[1] ?? 0), 0);
             }
-            $ticket->duedate = $dateObj->format('Y-m-d H:i:s');
+            $ticket->duedate = $dateObj->utc()->format('Y-m-d H:i:s');
         } elseif ($slaPlan && !empty($slaPlan->grace_period)) {
-            $dueObj = new \DateTime();
+            $dueObj = Carbon::now('UTC');
             $dueObj->add(\DateInterval::createFromDateString($slaPlan->grace_period));
             $ticket->duedate = $dueObj->format('Y-m-d H:i:s');
         } else {
@@ -643,7 +644,7 @@ class TicketController extends Controller
         $ticket->save();
 
         $actorName = trim(Auth::user()->first_name . ' ' . Auth::user()->last_name);
-        $dueText = $ticket->duedate ? Carbon::parse($ticket->duedate)->format('d M Y H:i') : 'Cleared';
+        $dueText = $ticket->duedate ? Carbon::parse($ticket->duedate, 'UTC')->tz(timezone())->format('d M Y H:i') : 'Cleared';
         $slaText = $slaPlan ? " (SLA: {$slaPlan->name})" : '';
         $thread = new Ticket_Thread();
         $thread->ticket_id = $ticket->id;
@@ -3222,19 +3223,7 @@ class TicketController extends Controller
                                 $titles = $tickets->ticket_title;
                             }
 
-                            $due = '';
-                            if ($tickets->duedate != null && !$tickets->closed) {
-                                $now = strtotime(\Carbon\Carbon::now()->tz(timezone()));
-                                $duedate = strtotime($tickets->duedate);
-
-                                if ($duedate - $now < 0) {
-                                    $due = '&nbsp;<span style="" title="'.Lang::get('lang.is_overdue').'" class="badge text-bg-danger text-xs">'.Lang::get('lang.overdue').'</span>';
-                                } else {
-                                    if (date('Ymd', $duedate) == date('Ymd', $now)) {
-                                        $due = '&nbsp;<span title="'.langText('lang.going-overdue-today').'" class="badge text-bg-warning text-xs">'.langText('lang.duetoday').'</span>';
-                                    }
-                                }
-                            }
+                            $due = self::formatTicketDueBadge($tickets->duedate ?? null, false, !empty($tickets->closed));
 
                             $thread_count = '('.$tickets->countthread.')';
                             if (isRtl()) {
@@ -3471,6 +3460,36 @@ class TicketController extends Controller
      * @return Array-object
      */
 
+    /**
+     * Render Due Today / Overdue badge only after the SLA due timestamp has breached.
+     */
+    private static function formatTicketDueBadge(?string $rawDue, bool $isUtc, bool $isClosed): string
+    {
+        if ($isClosed || empty($rawDue) || $rawDue === '0000-00-00 00:00:00' || $rawDue === '00-00-00 00:00:00') {
+            return '';
+        }
+
+        try {
+            $userTz = timezone();
+            $dueUtc = $isUtc
+                ? Carbon::parse($rawDue, 'UTC')
+                : Carbon::parse($rawDue, $userTz)->utc();
+            $nowUtc = Carbon::now('UTC');
+
+            if ($dueUtc->gt($nowUtc)) {
+                return '';
+            }
+
+            if ($dueUtc->copy()->tz($userTz)->isToday()) {
+                return '&nbsp;<span title="'.langText('lang.going-overdue-today').'" class="badge text-bg-warning text-xs">'.langText('lang.duetoday').'</span>';
+            }
+
+            return '&nbsp;<span title="'.Lang::get('lang.is_overdue').'" class="badge text-bg-danger text-xs">'.Lang::get('lang.overdue').'</span>';
+        } catch (\Throwable $e) {
+            return '';
+        }
+    }
+
     public static function getTable($tickets)
     {
         return DataTables::of($tickets)
@@ -3500,16 +3519,7 @@ class TicketController extends Controller
                 if ($tickets->ticket_title) {
                     $titles = $tickets->ticket_title;
                 }
-                $due = '';
-                if (!empty($tickets->due) && empty($tickets->closed)) {
-                    $now = strtotime(\Carbon\Carbon::now()->tz(timezone()));
-                    $duedate = strtotime($tickets->due);
-                    if ($duedate - $now < 0) {
-                        $due = '&nbsp;<span title="'.Lang::get('lang.is_overdue').'" class="badge text-bg-danger text-xs">'.Lang::get('lang.overdue').'</span>';
-                    } elseif (date('Ymd', $duedate) == date('Ymd', $now)) {
-                        $due = '&nbsp;<span title="'.langText('lang.going-overdue-today').'" class="badge text-bg-warning text-xs">'.langText('lang.duetoday').'</span>';
-                    }
-                }
+                $due = self::formatTicketDueBadge($tickets->due ?? null, true, !empty($tickets->closed));
                 $tooltip_script = self::tooltip($tickets->id);
 
                 return "<div class='tooltip1' id='tool".$tickets->id."'>
