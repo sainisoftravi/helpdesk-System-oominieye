@@ -668,26 +668,107 @@ class TicketController extends Controller
         if (!$this->authorizeTicketAccess($id)) {
             abort(403, 'Unauthorized');
         }
-        $tickets = Tickets::leftJoin('ticket_thread', function ($join) {
-            $join->on('tickets.id', '=', 'ticket_thread.ticket_id')
-                        ->whereNotNull('ticket_thread.title');
-        })
-                ->leftJoin('department', 'tickets.dept_id', '=', 'department.id')
-                ->leftJoin('help_topic', 'tickets.help_topic_id', '=', 'help_topic.id')
-                ->where('tickets.id', '=', $id)
-                ->select('ticket_thread.title', 'tickets.ticket_number', 'department.name as department', 'help_topic.topic as helptopic')
-                ->first();
-        $ticket = Tickets::where('tickets.id', '=', $id)->first();
-        $html = view('themes.default1.agent.helpdesk.ticket.pdf', compact('id', 'ticket', 'tickets'))->render();
+
+        $ticket = Tickets::where('tickets.id', '=', $id)->firstOrFail();
+        $firstThread = Ticket_Thread::where('ticket_id', '=', $id)->orderBy('id')->first();
+        $threads = Ticket_Thread::with('user')->where('ticket_id', '=', $id)->orderBy('id')->get();
+        $lastPublicThread = Ticket_Thread::where('ticket_id', '=', $id)->where('is_internal', '=', 0)->orderByDesc('id')->first();
+
+        $statusObj = Ticket_Status::find($ticket->status);
+        $priorityObj = Ticket_Priority::where('priority_id', '=', $ticket->priority_id)->first();
+        $deptObj = Department::find($ticket->dept_id);
+        $helpTopicObj = Help_topic::find($ticket->help_topic_id);
+        $slaObj = Sla_plan::find($ticket->sla);
+        $sourceObj = $ticket->source ? Ticket_source::find($ticket->source) : null;
+        $requester = User::find($ticket->user_id);
+        $assignedAgent = $ticket->assigned_to > 0 ? User::find($ticket->assigned_to) : null;
+        $lastResponder = $lastPublicThread ? User::find($lastPublicThread->user_id) : null;
+
+        $userTz = timezone();
+        $createdAtText = $ticket->created_at ? Carbon::parse($ticket->created_at, 'UTC')->tz($userTz)->format('d/m/Y H:i:s') : '-';
+        $dueAtText = (!empty($ticket->duedate) && $ticket->duedate !== '0000-00-00 00:00:00')
+            ? Carbon::parse($ticket->duedate, 'UTC')->tz($userTz)->format('d/m/Y H:i:s')
+            : '-';
+        $lastResponseText = $lastPublicThread && $lastPublicThread->created_at
+            ? Carbon::parse($lastPublicThread->created_at, 'UTC')->tz($userTz)->format('d/m/Y H:i:s')
+            : '-';
+
+        $orgName = '-';
+        if ($lastResponder && method_exists($lastResponder, 'getOrgWithLink')) {
+            $orgName = trim(strip_tags((string) $lastResponder->getOrgWithLink())) ?: '-';
+        } elseif ($requester && method_exists($requester, 'getOrgWithLink')) {
+            $orgName = trim(strip_tags((string) $requester->getOrgWithLink())) ?: '-';
+        }
+
+        $company = Company::where('id', '=', '1')->first();
+        $system = System::where('id', '=', '1')->first();
+        $logoDataUri = $this->resolveTicketPdfLogoDataUri($company);
+
+        $pdfData = [
+            'title'         => $firstThread ? $firstThread->title : ('Ticket #' . $ticket->ticket_number),
+            'ticket_number' => $ticket->ticket_number,
+            'status'        => $statusObj ? $statusObj->name : '-',
+            'priority'      => $priorityObj ? $priorityObj->priority : '-',
+            'department'    => $deptObj ? $deptObj->name : '-',
+            'helptopic'     => $helpTopicObj ? $helpTopicObj->topic : '-',
+            'sla'           => $slaObj ? $slaObj->name : '-',
+            'source'        => $sourceObj ? $sourceObj->value : ($ticket->source ?: '-'),
+            'assigned_to'   => $assignedAgent ? (trim($assignedAgent->first_name . ' ' . $assignedAgent->last_name) ?: $assignedAgent->user_name) : 'Unassigned',
+            'is_unassigned' => !$assignedAgent,
+            'client_name'   => $requester ? (trim($requester->first_name . ' ' . $requester->last_name) ?: $requester->user_name) : '-',
+            'client_email'  => $requester ? ($requester->email ?: '-') : '-',
+            'client_phone'  => $requester ? ($requester->phone_number ?: $requester->mobile ?: '') : '',
+            'last_message'  => $lastResponder ? (trim($lastResponder->first_name . ' ' . $lastResponder->last_name) ?: $lastResponder->user_name) : '-',
+            'organization'  => $orgName,
+            'created_at'    => $createdAtText,
+            'duedate'       => $dueAtText,
+            'last_response' => $lastResponseText,
+            'generated_at'  => Carbon::now('UTC')->tz($userTz)->format('d M Y H:i') . ' IST',
+        ];
+
+        $tickets = (object) $pdfData;
+        $html = view('themes.default1.agent.helpdesk.ticket.pdf', compact(
+            'id',
+            'ticket',
+            'tickets',
+            'threads',
+            'pdfData',
+            'company',
+            'system',
+            'logoDataUri',
+            'userTz'
+        ))->render();
         $html1 = mb_convert_encoding($html, 'HTML-ENTITIES', 'UTF-8');
 
-        /**
-         * This statement throws error with php7.1.
-         *
-         * @see https://github.com/dompdf/dompdf/issues/1272
-         * For time bieng we are silencing the error using "@" operator in front of it
-         */
         return PdfFacade::load($this->repairTableRowsForPdf($html1))->show(false, false, false);
+    }
+
+    private function resolveTicketPdfLogoDataUri(?Company $company): ?string
+    {
+        $candidates = [];
+        if ($company && !empty($company->logo)) {
+            $candidates[] = public_path('uploads/company/' . $company->logo);
+            $candidates[] = public_path('lb-faveo/media/images/' . $company->logo);
+        }
+        $candidates[] = public_path('lb-faveo/media/images/logo.png');
+
+        foreach ($candidates as $path) {
+            if ($path && is_file($path)) {
+                $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+                $mime = match ($ext) {
+                    'jpg', 'jpeg' => 'image/jpeg',
+                    'gif'         => 'image/gif',
+                    'svg'         => 'image/svg+xml',
+                    default       => 'image/png',
+                };
+                $data = @file_get_contents($path);
+                if ($data !== false) {
+                    return 'data:' . $mime . ';base64,' . base64_encode($data);
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
