@@ -348,9 +348,6 @@ function timezone()
     return $cachedTz = $tz;
 }
 
-    return $tz;
-}
-
 // For API response
 /**
  * formats the error message into json error response.
