@@ -53,24 +53,33 @@ class AgentLayout
      */
     public function compose(View $view)
     {
-        $notifications = \App\Http\Controllers\Common\NotificationController::getNotifications();
-        $view->with([
-            // the saved settings row; the injected model is an empty instance, which left the footer name blank
-            'company'            => $this->company->find(1) ?? $this->company,
-            'notifications'      => $notifications,
-            // unread-only count for the bell badge; the total never drops on "mark all as read"
-            'unread_notifications' => \App\Model\helpdesk\Notification\UserNotification::where('user_id', \Auth::id())->where('is_read', 0)->count(),
-            'myticket'             => $this->myTicket(),
-            'unassigned'           => $this->unassigned(),
-            'followup_ticket'      => $this->followupTicket(),
-            'deleted'              => $this->deleted(),
-            'tickets'              => $this->inbox(),
-            'department'           => $this->departments(),
-            'overdues'             => $this->overdues(),
-            'due_today'            => $this->getDueToday(),
-            'is_mail_conigured'    => $this->getEmailConfig(),
-            'dummy_installation'   => $this->getDummyDataInstallation(),
-        ]);
+        static $memoized = [];
+        $uid = (int) \Auth::id();
+
+        if (!isset($memoized[$uid])) {
+            $notifications = \App\Http\Controllers\Common\NotificationController::getNotifications();
+            $company = \Cache::remember('agent_layout_company_1', 60, fn () => $this->company->find(1) ?? $this->company);
+            $mailConfigured = \Cache::remember('agent_layout_mail_cfg', 60, fn () => $this->getEmailConfig());
+            $dummyInstall = \Cache::remember('agent_layout_dummy_cfg', 60, fn () => $this->getDummyDataInstallation());
+
+            $memoized[$uid] = [
+                'company'              => $company,
+                'notifications'        => $notifications,
+                'unread_notifications' => \App\Model\helpdesk\Notification\UserNotification::where('user_id', $uid)->where('is_read', 0)->count(),
+                'myticket'             => $this->myTicket(),
+                'unassigned'           => $this->unassigned(),
+                'followup_ticket'      => $this->followupTicket(),
+                'deleted'              => $this->deleted(),
+                'tickets'              => $this->inbox(),
+                'department'           => $this->departments(),
+                'overdues'             => $this->overdues(),
+                'due_today'            => $this->getDueToday(),
+                'is_mail_conigured'    => $mailConfigured,
+                'dummy_installation'   => $dummyInstall,
+            ];
+        }
+
+        $view->with($memoized[$uid]);
     }
 
     public function users()

@@ -74,23 +74,39 @@ class DashboardController extends Controller
             // generating a date range of 1 month
             $date1 = strtotime(date($format, strtotime('-1 month'.$date3)));
         }
-        $return = '';
-        $last = '';
+        $startStr = date('Y-m-d 00:00:00', $date1);
+        $endStr = date('Y-m-d 23:59:59', $date2);
+
+        $createdByDate = \DB::table('tickets')
+            ->select(\DB::raw('DATE(created_at) as d'), \DB::raw('COUNT(*) as cnt'))
+            ->whereBetween('created_at', [$startStr, $endStr])
+            ->groupBy(\DB::raw('DATE(created_at)'))
+            ->pluck('cnt', 'd');
+
+        $closedByDate = \DB::table('tickets')
+            ->select(\DB::raw('DATE(closed_at) as d'), \DB::raw('COUNT(*) as cnt'))
+            ->whereBetween('closed_at', [$startStr, $endStr])
+            ->groupBy(\DB::raw('DATE(closed_at)'))
+            ->pluck('cnt', 'd');
+
+        $reopenedByDate = \DB::table('tickets')
+            ->select(\DB::raw('DATE(reopened_at) as d'), \DB::raw('COUNT(*) as cnt'))
+            ->whereBetween('reopened_at', [$startStr, $endStr])
+            ->groupBy(\DB::raw('DATE(reopened_at)'))
+            ->pluck('cnt', 'd');
+
+        $rows = [];
         for ($i = $date1; $i <= $date2; $i = $i + 86400) {
             $thisDate = date('Y-m-d', $i);
-
-            $created = \DB::table('tickets')->select('created_at')->where('created_at', 'LIKE', '%'.$thisDate.'%')->count();
-            $closed = \DB::table('tickets')->select('closed_at')->where('closed_at', 'LIKE', '%'.$thisDate.'%')->count();
-            $reopened = \DB::table('tickets')->select('reopened_at')->where('reopened_at', 'LIKE', '%'.$thisDate.'%')->count();
-
-            $value = ['date' => $thisDate, 'open' => $created, 'closed' => $closed, 'reopened' => $reopened];
-            $array = array_map('htmlentities', $value);
-            $json = html_entity_decode(json_encode($array));
-            $return .= $json.',';
+            $rows[] = [
+                'date'     => $thisDate,
+                'open'     => (string) ($createdByDate[$thisDate] ?? 0),
+                'closed'   => (string) ($closedByDate[$thisDate] ?? 0),
+                'reopened' => (string) ($reopenedByDate[$thisDate] ?? 0),
+            ];
         }
-        $last = rtrim($return, ',');
 
-        return '['.$last.']';
+        return json_encode($rows);
 
         // $ticketlist = DB::table('tickets')
         //     ->select(DB::raw('MONTH(updated_at) as month'),DB::raw('SUM(CASE WHEN status = 3 THEN 1 ELSE 0 END) as closed'),DB::raw('SUM(CASE WHEN status = 2 THEN 1 ELSE 0 END) as reopened'),DB::raw('SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END) as open'),DB::raw('SUM(CASE WHEN status = 5 THEN 1 ELSE 0 END) as deleted'),

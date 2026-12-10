@@ -66,4 +66,11 @@ if [ "${DB_INSTALL:-}" = "1" ] && { [ "${1:-}" = "php-fpm" ] || [ "${1:-}" = "/u
     ) || true
 fi
 
+# Cache Laravel config, routes, and views in production for faster request bootstrap
+if [ "${APP_ENV:-production}" = "production" ] && { [ "${1:-}" = "php-fpm" ] || [ "${1:-}" = "/usr/bin/supervisord" ]; }; then
+    php artisan config:cache --no-interaction >/dev/null 2>&1 || true
+    php artisan route:cache --no-interaction >/dev/null 2>&1 || true
+    php artisan view:cache --no-interaction >/dev/null 2>&1 || true
+fi
+
 exec "$@"

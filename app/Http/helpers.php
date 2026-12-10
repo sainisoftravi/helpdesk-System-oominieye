@@ -206,10 +206,13 @@ function faveotime($date, $hour = 0, $min = 0, $sec = 0)
  */
 function getStatusArray($status)
 {
-    $type = new App\Model\helpdesk\Ticket\Ticket_Status();
-    $values = $type->where('state', '=', $status)->pluck('id')->toArray();
+    static $statusCache = [];
+    if (!array_key_exists($status, $statusCache)) {
+        $type = new App\Model\helpdesk\Ticket\Ticket_Status();
+        $statusCache[$status] = $type->where('state', '=', $status)->pluck('id')->toArray();
+    }
 
-    return $values;
+    return $statusCache[$status];
 }
 
 /**
@@ -328,11 +331,22 @@ function faveoDate($date = '', $format = '', $tz = '')
 
 function timezone()
 {
+    static $cachedTz = null;
+    if ($cachedTz !== null) {
+        return $cachedTz;
+    }
+
     $system = App\Model\helpdesk\Settings\System::select('time_zone')->first();
     $tz = 'UTC';
     if ($system) {
-        $tz = App\Model\helpdesk\Utility\Timezones::where('id', $system->time_zone)->first()->name;
+        $tzRow = App\Model\helpdesk\Utility\Timezones::where('id', $system->time_zone)->first();
+        if ($tzRow && !empty($tzRow->name)) {
+            $tz = $tzRow->name;
+        }
     }
+
+    return $cachedTz = $tz;
+}
 
     return $tz;
 }
