@@ -213,6 +213,7 @@ class FilterControllerOld extends Controller
                         'tickets.ticket_number',
                         'ticket_priority.priority',
                         'u.user_name as user_name',
+                        'u.email as c_email',
                         'u1.user_name as assign_user_name',
                         \DB::raw('max(ticket_thread.updated_at) as updated_at'),
                         \DB::raw('min(ticket_thread.updated_at) as created_at'),

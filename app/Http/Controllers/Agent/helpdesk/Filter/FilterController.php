@@ -109,6 +109,7 @@ class FilterController extends Controller
                             'th.title',
                             'tickets.ticket_number',
                             'u1.user_name as c_uname',
+                            'u1.email as c_email',
                             'u2.user_name as a_uname',
                             \DB::raw('CONVERT_TZ(max(th.updated_at), "+00:00", "'.$this->gmt.'") as updated_at2'),
                             \DB::raw('CONVERT_TZ(min(th.updated_at), "+00:00", "'.$this->gmt.'") as created_at2'),

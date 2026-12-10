@@ -294,7 +294,33 @@ if ($thread->title != "") {
                             @if($dept123)
                             <td title="{{$dept123->name}}">{{$dept123->name}}</td></tr>
                             @endif
-                        <tr><td><b>{!! Lang::get('lang.email') !!}:</b></td>        <td>{{Str::limit($user->email,30)}}</td></tr>
+                        <tr>
+                            <td><b>Assigned To:</b></td>
+                            <td>
+                                @if($tickets->assigned_to > 0 && $assignedto)
+                                    <a href="{!! URL('user/'.$tickets->assigned_to) !!}" class="text-success fw-bold text-decoration-none">
+                                        {{ trim($assignedto->first_name . ' ' . $assignedto->last_name) ?: $assignedto->user_name }}
+                                    </a>
+                                @else
+                                    <span class="text-danger fw-bold">Unassigned</span>
+                                @endif
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><b>Requester (Client):</b></td>
+                            <td>
+                                @if($user)
+                                    <a href="{!! URL('user/'.$user->id) !!}" class="text-decoration-none">
+                                        {{ trim($user->first_name . ' ' . $user->last_name) ?: $user->user_name }}
+                                    </a>
+                                    @if(!empty($user->email))
+                                        <small class="text-muted d-block">{{ $user->email }}</small>
+                                    @endif
+                                @else
+                                    -
+                                @endif
+                            </td>
+                        </tr>
                         @if($user->ban > 0)  <tr><td class="text-orange"><i class="fa-solid fa-warning"></i><b>
                                     {!!  Lang::get('lang.this_ticket_is_under_banned_user')!!}</td><td></td></tr>@endif
                     </div>
@@ -335,7 +361,7 @@ if ($thread->title != "") {
                         <tr><td><b>{!! Lang::get('lang.source') !!}:</b></td>         <td>{{$ticket_source}}</td></tr>
                         <tr><td><b>{!! Lang::get('lang.help_topic') !!}:</b></td>     <?php $help_topic = App\Model\helpdesk\Manage\Help_topic::where('id', '=', $tickets->help_topic_id)->first(); ?><td title="{{$help_topic->topic}}">{{$help_topic->topic}}</td></tr>
                         <tr><td><b>{!! Lang::get('lang.last_message') !!}:</b></td>   <td>{{Str::limit($username,30)}}</td></tr>
-                        <tr><td><b>{!! Lang::get('lang.organization') !!}:</b></td>   <td>{!!$LastResponse->getOrgWithLink()!!}</td></tr>
+                        <tr><td><b>{!! Lang::get('lang.organization') !!}:</b></td>   <td>{!! $LastResponse ? $LastResponse->getOrgWithLink() : '' !!}</td></tr>
                         <?php \Illuminate\Support\Facades\Event::dispatch(new App\Events\TicketDetailTable($TicketData)); ?>
                     </div>
                 </table>
