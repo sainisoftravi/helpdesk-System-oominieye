@@ -227,6 +227,7 @@ class FilterControllerOld extends Controller
                         DB::raw('COUNT(ticket_collaborator.ticket_id) as countcollaborator'),
                         'tickets.status',
                         'tickets.duedate as due',
+                        'tickets.created_at as ticket_created_at',
                         'tickets.closed',
                         'tickets.user_id',
                         'tickets.priority_id',

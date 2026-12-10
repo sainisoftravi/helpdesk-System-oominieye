@@ -3391,7 +3391,13 @@ class TicketController extends Controller
 
                             return '<span style="display:none">'.$updated.'</span>'.UTC::usertimezone($updated);
                         })
-                        ->rawColumns(['id', 'title', 'ticket_number', 'c_uname', 'a_uname', 'updated_at'])
+                        ->addColumn('ticket_created_at', function ($tickets) {
+                            return self::formatTicketDateCell($tickets->ticket_created_at ?? $tickets->created_at ?? null);
+                        })
+                        ->addColumn('due_formatted', function ($tickets) {
+                            return self::formatTicketDateCell($tickets->due ?? null, true, !empty($tickets->closed));
+                        })
+                        ->rawColumns(['id', 'title', 'ticket_number', 'c_uname', 'a_uname', 'ticket_created_at', 'due_formatted', 'updated_at'])
                         ->make(true);
     }
 
@@ -3599,6 +3605,32 @@ class TicketController extends Controller
         }
     }
 
+    private static function formatTicketDateCell(?string $utcDate, bool $highlightDue = false, bool $isClosed = false): string
+    {
+        if (empty($utcDate) || $utcDate === '0000-00-00 00:00:00' || $utcDate === '00-00-00 00:00:00') {
+            return '-';
+        }
+
+        try {
+            $userTz = timezone();
+            $dtUtc = Carbon::parse($utcDate, 'UTC');
+            $formatted = $dtUtc->copy()->tz($userTz)->format('d/m/Y H:i');
+            $style = '';
+            if ($highlightDue && !$isClosed) {
+                $nowUtc = Carbon::now('UTC');
+                if ($dtUtc->lte($nowUtc)) {
+                    $style = $dtUtc->copy()->tz($userTz)->isToday()
+                        ? 'color:#d97706;font-weight:600;'
+                        : 'color:#dc2626;font-weight:600;';
+                }
+            }
+
+            return '<span style="display:none">'.$dtUtc->format('Y-m-d H:i:s').'</span><span class="text-nowrap" style="'.$style.'">'.$formatted.'</span>';
+        } catch (\Throwable $e) {
+            return '-';
+        }
+    }
+
     public static function getTable($tickets)
     {
         return DataTables::of($tickets)
@@ -3696,7 +3728,13 @@ class TicketController extends Controller
 
                     return '<span style="display:none">'.$updated.'</span>'.UTC::usertimezone($updated);
                 })
-                ->rawColumns(['id', 'title', 'ticket_number', 'priority', 'user_name', 'assign_user_name', 'updated_at', 'created_at'])
+                ->addColumn('ticket_created_at', function ($tickets) {
+                    return self::formatTicketDateCell($tickets->ticket_created_at ?? $tickets->created_at ?? null);
+                })
+                ->addColumn('due_formatted', function ($tickets) {
+                    return self::formatTicketDateCell($tickets->due ?? null, true, !empty($tickets->closed));
+                })
+                ->rawColumns(['id', 'title', 'ticket_number', 'priority', 'user_name', 'assign_user_name', 'ticket_created_at', 'due_formatted', 'updated_at', 'created_at'])
                 ->make(true);
     }
 }

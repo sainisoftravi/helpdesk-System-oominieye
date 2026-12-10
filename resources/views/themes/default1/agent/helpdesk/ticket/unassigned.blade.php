@@ -104,6 +104,8 @@ if (Auth::user()->role == 'agent') {
                         <th>{{Lang::get('lang.priority')}}</th>
                         <th>{{Lang::get('lang.from')}}</th>
                         <th>{{Lang::get('lang.assigned_to')}}</th>
+                        <th>Created</th>
+                        <th>Due Date</th>
                         <th>{{Lang::get('lang.last_activity')}}</th>
                     </tr>
                 </thead>

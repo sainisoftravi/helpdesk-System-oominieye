@@ -10,7 +10,7 @@ foreach($segments as $seg){
         var clicked = 1;
         var create = false;
         var last = true;
-        var sort = [[6, "desc"]];
+        var sort = [[8, "desc"]];
         oTable = myFunction();
         $("select[name=label]").change(function () {
             $("#chumper").DataTable().destroy();
@@ -66,8 +66,8 @@ foreach($segments as $seg){
                 "columnDefs": [
                     {"defaultContent": "-",
                         "targets": "_all"},
-                    { "visible": last, "targets": 6 },
-                    {"visible": create, "targets":7},
+                    { "visible": last, "targets": 8 },
+                    {"visible": create, "targets":9},
                 ],
                 "columns":[
                     {data: "id"},
@@ -76,6 +76,8 @@ foreach($segments as $seg){
                     {data: "priority"},
                     {data: "user_name"},
                     {data: "assign_user_name"},
+                    {data: "ticket_created_at"},
+                    {data: "due_formatted"},
                     {data: "updated_at"},
                 ],
                 "fnCreatedRow": function (nRow, aData, iDataIndex) {

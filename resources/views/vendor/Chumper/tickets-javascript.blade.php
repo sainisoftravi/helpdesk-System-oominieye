@@ -92,13 +92,13 @@ $path = public_path();
                         d.options = "{{$inputs}}";
                     }
                 },
-                "aaSorting": [[5, "desc"]],
+                "aaSorting": [[7, "desc"]],
                 "columnDefs": [
                     {"defaultContent": "-",
                         "targets": "_all"},
                     { "orderable": false, "searchable": false, "targets": 0},
-                    { "searchable": false, "targets": 5 },
-                    { "visible": true, "targets": 5 },
+                    { "searchable": false, "targets": [5, 6, 7] },
+                    { "visible": true, "targets": 7 },
                     {
                         "aTargets": [0],
                         "fnCreatedCell": function (nTd, sData, oData, iRow, iCol) {
@@ -115,6 +115,8 @@ $path = public_path();
                     {data: "ticket_number"},
                     {data: "c_uname"},
                     {data: "a_uname"},
+                    {data: "ticket_created_at"},
+                    {data: "due_formatted"},
                     {data: "updated_at"},
                 ],
                 "fnCreatedRow": function (nRow, aData, iDataIndex) {

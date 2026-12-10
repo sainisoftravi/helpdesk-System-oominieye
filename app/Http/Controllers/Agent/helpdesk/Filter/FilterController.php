@@ -117,6 +117,7 @@ class FilterController extends Controller
                             \DB::raw('max(th.updated_at) as updated_at'),
                             \DB::raw('min(th.updated_at) as created_at'),
                             'tickets.duedate as due',
+                            'tickets.created_at as ticket_created_at',
                             'u1.id as c_uid',
                             'ticket_priority.priority as priority',
                             'u1.first_name AS c_fname',
