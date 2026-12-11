@@ -145,7 +145,7 @@
                             <a href="{{url('/')}}" rel="home">
                                 @endif
                                 @if($company->use_logo == 1)
-                                    <img src="{{asset('uploads/company')}}{{'/'}}{{$company->logo}}" alt="User Image" style="max-height: 55px; width: auto;"/>
+                                    <img src="{{asset('uploads/company')}}{{'/'}}{{$company->logo}}" alt="Company Logo" onerror="this.onerror=null;this.src='{{ asset('lb-faveo/media/images/omni_logo.png') }}';" style="max-height: 55px; width: auto;"/>
                                 @else
                                     @if($system->name)
                                         {!! $system->name !!}
