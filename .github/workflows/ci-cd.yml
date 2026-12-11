@@ -18,8 +18,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cluster: [uae, chennai]
-    runs-on: [self-hosted, Linux, X64, ${{ matrix.cluster }}]
+        cluster:
+          - uae
+          - chennai
+    runs-on:
+      - self-hosted
+      - Linux
+      - X64
+      - "${{ matrix.cluster }}"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
