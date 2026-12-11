@@ -26,6 +26,13 @@ foreach ($users as $user) {
     $fullName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) ?: $user->user_name;
     $roleTag = $user->role && $user->role !== 'user' ? ' [' . ucfirst($user->role) . ']' : '';
     $resolvedCountry = $user->country;
+    if (empty($resolvedCountry) && $user->role && $user->role !== 'user') {
+        $resolvedCountry = \App\Model\helpdesk\Agent\Teams::join('team_assign_agent', 'teams.id', '=', 'team_assign_agent.team_id')
+            ->where('team_assign_agent.agent_id', '=', $user->id)
+            ->whereNotNull('teams.country')
+            ->where('teams.country', '!=', '')
+            ->value('teams.country');
+    }
     if (empty($resolvedCountry) && !empty($user->country_code)) {
         $codeClean = ltrim(trim((string) $user->country_code), '+');
         if ($codeClean !== '') {

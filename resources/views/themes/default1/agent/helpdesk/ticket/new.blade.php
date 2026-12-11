@@ -429,6 +429,11 @@ class="active"
                     function selectCountryInCustomForm(countryName) {
                         if (!countryName) return;
                         var targetCountry = String(countryName).trim().toLowerCase();
+                        var aliases = {
+                            'united arab emirates': 'uae',
+                            'saudi arabia': 'saudi'
+                        };
+                        var normalizedTarget = aliases[targetCountry] || targetCountry;
                         $('#response select').each(function () {
                             var selName = String($(this).attr('name') || '').toLowerCase();
                             if (selName.indexOf('country') !== -1) {
@@ -436,7 +441,9 @@ class="active"
                                 $sel.find('option').each(function () {
                                     var optVal = String($(this).val() || '').trim().toLowerCase();
                                     var optTxt = String($(this).text() || '').trim().toLowerCase();
-                                    if (optVal === targetCountry || optTxt === targetCountry) {
+                                    var normVal = aliases[optVal] || optVal;
+                                    var normTxt = aliases[optTxt] || optTxt;
+                                    if (normVal === normalizedTarget || normTxt === normalizedTarget) {
                                         $sel.val($(this).val()).trigger('change');
                                         return false;
                                     }

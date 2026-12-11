@@ -274,6 +274,43 @@ $(document).ready(function(){
            dataType:"html",
            success:function(response){
                $("#response").html(response);
+               <?php
+                   $portalUserCountry = '';
+                   if (Auth::user()) {
+                       $portalUserCountry = trim((string) (Auth::user()->country ?? ''));
+                       if ($portalUserCountry === '' && Auth::user()->role && Auth::user()->role !== 'user') {
+                           $portalUserCountry = (string) \App\Model\helpdesk\Agent\Teams::join('team_assign_agent', 'teams.id', '=', 'team_assign_agent.team_id')
+                               ->where('team_assign_agent.agent_id', '=', Auth::id())
+                               ->whereNotNull('teams.country')
+                               ->where('teams.country', '!=', '')
+                               ->value('teams.country');
+                       }
+                       if ($portalUserCountry === '' && !empty(Auth::user()->country_code)) {
+                           $codeClean = ltrim(trim((string) Auth::user()->country_code), '+');
+                           if ($codeClean !== '') {
+                               $portalUserCountry = (string) \App\Model\helpdesk\Utility\CountryCode::where('phonecode', '=', $codeClean)->value('name');
+                           }
+                       }
+                   }
+               ?>
+               var userCountry = @json($portalUserCountry);
+               if (userCountry) {
+                   var aliases = {'united arab emirates': 'uae', 'saudi arabia': 'saudi'};
+                   var normTarget = aliases[userCountry.trim().toLowerCase()] || userCountry.trim().toLowerCase();
+                   $('#response select').each(function () {
+                       if (String($(this).attr('name') || '').toLowerCase().indexOf('country') !== -1) {
+                           var $sel = $(this);
+                           $sel.find('option').each(function () {
+                               var v = String($(this).val() || '').trim().toLowerCase();
+                               var t = String($(this).text() || '').trim().toLowerCase();
+                               if ((aliases[v] || v) === normTarget || (aliases[t] || t) === normTarget) {
+                                   $sel.val($(this).val()).trigger('change');
+                                   return false;
+                               }
+                           });
+                       }
+                   });
+               }
            },
            error:function(){
               $("#response").empty();

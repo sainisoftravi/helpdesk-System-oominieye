@@ -60,7 +60,10 @@ class AgentController extends Controller
     public function index()
     {
         try {
-            return view('themes.default1.admin.helpdesk.agent.agents.index');
+            $departments = Department::orderBy('name')->get();
+            $selectedDeptId = (int) request('dept_id', 0);
+
+            return view('themes.default1.admin.helpdesk.agent.agents.index', compact('departments', 'selectedDeptId'));
         } catch (Exception $e) {
             return redirect()->back()->with('fails', $e->getMessage());
         }
@@ -132,6 +135,7 @@ class AgentController extends Controller
         $user->assign_group = $request->group;
         $user->primary_dpt = $request->primary_department;
         $user->agent_tzone = $request->agent_time_zone;
+        $user->country = $request->input('country') ?: null;
         $user->work_shift_id = $request->input('work_shift_id') ?: null;
         $user->project_role = $request->input('project_role') === 'project_admin' ? 'project_admin' : 'project_member';
         $reqRole = $request->input('role');
@@ -260,6 +264,7 @@ class AgentController extends Controller
             $user->assign_group = $request->group;
             $user->primary_dpt = $request->primary_department;
             $user->agent_tzone = $request->agent_time_zone;
+            $user->country = $request->input('country') ?: null;
             $user->work_shift_id = $request->input('work_shift_id') ?: null;
             $user->project_role = $request->input('project_role') === 'project_admin' ? 'project_admin' : 'project_member';
 

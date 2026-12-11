@@ -197,6 +197,11 @@ class="nav-link active"
                                             echo "selected='selected'";
                                         }
                                         ?> >{!! Lang::get('lang.message') !!}/{!! Lang::get('lang.body') !!}</option>
+                                        <option value="country" <?php
+                                        if ($workflow_rule->matching_scenario == 'country') {
+                                            echo "selected='selected'";
+                                        }
+                                        ?> >Country</option>
                                     </select>
                                 </td>
                                 <td>
@@ -543,6 +548,7 @@ class="nav-link active"
             '<option value="email_name">{{ Lang::get("lang.email_name") }}</option>' +
             '<option value="subject">{{ Lang::get("lang.subject") }}</option>' +
             '<option value="message">{{ Lang::get("lang.message") }}/{{ Lang::get("lang.body") }}</option>' +
+            '<option value="country">Country</option>' +
             '</select>' +
             '</td>' +
             '<td>' +

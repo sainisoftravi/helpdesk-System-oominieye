@@ -1021,7 +1021,7 @@ class TicketController extends Controller
      *
      * @return type bool
      */
-    public function create_user($emailadd, $username, $subject, $body, $phone, $phonecode, $mobile_number, $helptopic, $sla, $priority, $source, $headers, $dept, $assignto, $from_data, $auto_response, $status, $duedate = null)
+    public function create_user($emailadd, $username, $subject, $body, $phone, $phonecode, $mobile_number, $helptopic, $sla, $priority, $source, $headers, $dept, $assignto, $from_data, $auto_response, $status, $duedate = null, $teamAssign = null)
     {
         // define global variables
 
@@ -1409,6 +1409,9 @@ class TicketController extends Controller
             $ticket->status = 1;
         } else {
             $ticket->status = $status;
+        }
+        if (!empty($teamAssign) && empty($ticket->team_id)) {
+            $ticket->team_id = (int) $teamAssign;
         }
         $this->applyCountryTeamAutoRoute($ticket, (int) $user_id, $form_data);
         $ticket->save();

@@ -13,6 +13,7 @@ use App\Model\helpdesk\Manage\Sla_plan;
 use App\Model\helpdesk\Ticket\Ticket_Priority;
 use App\Model\helpdesk\Ticket\Ticket_source;
 use App\Model\helpdesk\Ticket\Ticket_Status;
+use App\Model\helpdesk\Utility\CountryCode;
 use App\Model\helpdesk\Workflow\WorkflowAction;
 use App\Model\helpdesk\Workflow\WorkflowName;
 use App\Model\helpdesk\Workflow\WorkflowRules;
@@ -46,7 +47,8 @@ class TicketWorkflowController extends Controller
     public function workflow($fromaddress, $fromname, $subject, $body, $phone, $phonecode, $mobile_number, $helptopic, $sla, $priority, $source, $collaborator, $dept, $assign, $team_assign, $ticket_status, $form_data, $auto_response, $duedate = null)
     {
         // the agent panel joins first and last name with '%$%', match rules against the readable name
-        $contact_details = ['email' => $fromaddress, 'email_name' => str_replace('%$%', ' ', $fromname), 'subject' => $subject, 'message' => $body];
+        $resolvedCountry = $this->resolveCountryForWorkflow($fromaddress, $phonecode, $form_data);
+        $contact_details = ['email' => $fromaddress, 'email_name' => str_replace('%$%', ' ', $fromname), 'subject' => $subject, 'message' => $body, 'country' => $resolvedCountry];
         $ticket_settings_details = ['help_topic' => $helptopic, 'sla' => $sla, 'priority' => $priority, 'source' => $source, 'dept' => $dept, 'assign' => $assign, 'team' => $team_assign, 'status' => $ticket_status, 'reject' => false];
         $channel = $this->channelForSource($source);
         // a banned address cannot open or reply to tickets by email, web form or API; an agent creating
@@ -81,10 +83,62 @@ class TicketWorkflowController extends Controller
         if ($ticket_settings_details['reject'] == true) {
             return ['0' => false, '1' => false];
         } else {
-            $create_ticket = $this->TicketController->create_user($contact_details['email'], $fromname, $contact_details['subject'], $contact_details['message'], $phone, $phonecode, $mobile_number, $ticket_settings_details['help_topic'], $ticket_settings_details['sla'], $ticket_settings_details['priority'], $source, $collaborator, $ticket_settings_details['dept'], $ticket_settings_details['assign'], $form_data, $auto_response, $ticket_settings_details['status'], $duedate);
+            $create_ticket = $this->TicketController->create_user($contact_details['email'], $fromname, $contact_details['subject'], $contact_details['message'], $phone, $phonecode, $mobile_number, $ticket_settings_details['help_topic'], $ticket_settings_details['sla'], $ticket_settings_details['priority'], $source, $collaborator, $ticket_settings_details['dept'], $ticket_settings_details['assign'], $form_data, $auto_response, $ticket_settings_details['status'], $duedate, $ticket_settings_details['team']);
 
             return $create_ticket;
         }
+    }
+
+    /**
+     * Resolve country for workflow matching: form field first, then registered user profile/team/phonecode.
+     */
+    private function resolveCountryForWorkflow($fromaddress, $phonecode, $form_data): string
+    {
+        if (is_array($form_data)) {
+            foreach ($form_data as $k => $v) {
+                if (stripos((string) $k, 'country') !== false && is_string($v) && trim($v) !== '') {
+                    return trim($v);
+                }
+            }
+        }
+
+        if (!empty($fromaddress)) {
+            $user = User::where('email', '=', $fromaddress)->first();
+            if ($user) {
+                if (!empty($user->country)) {
+                    return trim((string) $user->country);
+                }
+                if (!empty($user->country_code)) {
+                    $codeVal = ltrim(trim((string) $user->country_code), '+');
+                    if ($codeVal !== '') {
+                        $name = CountryCode::where('phonecode', '=', $codeVal)->value('name');
+                        if ($name) {
+                            return trim((string) $name);
+                        }
+                    }
+                }
+                $teamCountry = Teams::join('team_assign_agent', 'teams.id', '=', 'team_assign_agent.team_id')
+                    ->where('team_assign_agent.agent_id', '=', $user->id)
+                    ->whereNotNull('teams.country')
+                    ->where('teams.country', '!=', '')
+                    ->value('teams.country');
+                if ($teamCountry) {
+                    return trim((string) $teamCountry);
+                }
+            }
+        }
+
+        if (!empty($phonecode)) {
+            $codeVal = ltrim(trim((string) $phonecode), '+');
+            if ($codeVal !== '') {
+                $name = CountryCode::where('phonecode', '=', $codeVal)->value('name');
+                if ($name) {
+                    return trim((string) $name);
+                }
+            }
+        }
+
+        return '';
     }
 
     /**

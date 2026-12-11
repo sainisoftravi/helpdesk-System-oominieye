@@ -167,6 +167,14 @@ class="nav-link active"
             </div>
         </div>
 
+        <div class="row">
+            <div class="col-sm-4 mb-3">
+                <label for="country">Country</label>
+                <?php $countries = App\Model\helpdesk\Utility\CountryCode::orderBy('name')->pluck('name', 'name')->toArray(); ?>
+                {!! html()->select('country', ['' => '-- Select Country --'] + $countries, old('country'))->class('form-control') !!}
+            </div>
+        </div>
+
         @if(isset($workShifts))
         <div class="row">
             <div class="col-sm-4 mb-3">

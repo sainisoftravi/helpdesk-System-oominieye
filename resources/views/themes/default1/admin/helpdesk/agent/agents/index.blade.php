@@ -60,11 +60,24 @@ class="nav-link active"
 
 <div class="card card-light">
     
-    <div class="card-header">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
         <h3 class="card-title">{!! Lang::get('lang.list_of_agents') !!} </h3>
 
-        <div class="card-tools d-flex">
-                    
+        <?php
+        $selectedDeptId = $selectedDeptId ?? (int) request('dept_id', 0);
+        $departments = $departments ?? App\Model\helpdesk\Agent\Department::orderBy('name')->get();
+        ?>
+        <div class="card-tools d-flex align-items-center gap-2 ms-auto">
+            <form method="GET" action="{{ route('agents.index') }}" class="d-inline-flex align-items-center mb-0">
+                <select name="dept_id" class="form-select form-select-sm" style="min-width: 210px;" onchange="this.form.submit()">
+                    <option value="">All Departments</option>
+                    @foreach($departments as $dept)
+                        <option value="{{ $dept->id }}" {{ (int) $selectedDeptId === (int) $dept->id ? 'selected' : '' }}>
+                            {{ $dept->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </form>
             <a href="{{route('agents.create')}}" class="btn btn-secondary btn-tool">
                 <span class="fa-solid fa-plus"></span> &nbsp;{!! Lang::get('lang.create_an_agent') !!}
             </a>
@@ -72,7 +85,11 @@ class="nav-link active"
     </div>
     <div class="card-body">
         <?php
-        $user = App\User::with('workShift')->where('role', '!=', 'user')->orderBy('id', 'ASC')->simplePaginate(10);
+        $agentQuery = App\User::with('workShift')->where('role', '!=', 'user');
+        if ($selectedDeptId > 0) {
+            $agentQuery->where('primary_dpt', '=', $selectedDeptId);
+        }
+        $user = $agentQuery->orderBy('id', 'ASC')->simplePaginate(10)->appends(request()->only('dept_id'));
         ?>
         <!-- Agent table -->
         {{-- Wrapped for small screens: 8 columns at width="100px" each add up to
