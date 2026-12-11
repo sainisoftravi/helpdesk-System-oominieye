@@ -123,7 +123,7 @@ class="nav-link active"
                 @if($companys->logo != null)
                 <div id="logo-display" class="mt-2">
                     <div class="d-flex align-items-center gap-3">
-                        <img src="{{ asset('uploads/company/'.$companys->logo) }}" alt="{{ Lang::get('lang.logo') }}" id="company-logo" class="img-thumbnail" style="max-width: 160px; max-height: 80px; object-fit: contain;" />
+                        <img src="{{ asset('uploads/company/'.$companys->logo) }}" alt="{{ Lang::get('lang.logo') }}" id="company-logo" class="img-thumbnail" onerror="this.onerror=null;this.src='{{ asset('lb-faveo/media/images/omni_logo.png') }}';" style="max-width: 160px; max-height: 80px; object-fit: contain;" />
                         <div>
                             <div class="form-check mb-2">
                                 {!! html()->checkbox('use_logo')->class('form-check-input') !!}

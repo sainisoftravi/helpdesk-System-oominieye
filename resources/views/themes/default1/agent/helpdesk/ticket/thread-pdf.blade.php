@@ -15,7 +15,13 @@
                         <a href="{{url('/')}}" rel="home" style="text-decoration:none;">
                             @endif
                             @if($company->use_logo == 1)
-                            <img src="{!! public_path().'/uploads/company'.'/'.$company->logo !!}" width="100px;"/>
+                            <?php
+                                $threadPdfLogo = public_path('uploads/company/' . ($company->logo ?? ''));
+                                if (empty($company->logo) || !file_exists($threadPdfLogo)) {
+                                    $threadPdfLogo = public_path('lb-faveo/media/images/omni_logo.png');
+                                }
+                            ?>
+                            <img src="{!! $threadPdfLogo !!}" width="100px;"/>
                             @else
                             @if($system->name)
                             {!! $system->name !!}

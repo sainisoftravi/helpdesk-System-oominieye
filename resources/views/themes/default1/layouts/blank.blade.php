@@ -43,7 +43,7 @@
                 <?php $company = App\Model\Settings\Company::where('id', '=', '1')->first();?>
 
                 @if($company->logo)
-                <img src="{{asset('dist')}}{{'/'}}{{$company->logo}}" class="logo" alt="User Image" />
+                <img src="{{asset('dist')}}{{'/'}}{{$company->logo}}" class="logo" alt="Company Logo" onerror="this.onerror=null;this.src='{{ asset('lb-faveo/media/images/omni_logo.png') }}';" />
                 @endif
                 <!-- Header Navbar: style can be found in header.less -->
                 <nav class="navbar navbar-static-top" role="navigation">

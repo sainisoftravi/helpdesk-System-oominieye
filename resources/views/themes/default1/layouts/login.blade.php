@@ -66,7 +66,7 @@
             
             @if($company->use_logo == 1)
               
-              <img src="{{asset('uploads/company')}}{{'/'}}{{$company->logo}}" alt="User Image" width="200px" />
+              <img src="{{asset('uploads/company')}}{{'/'}}{{$company->logo}}" alt="Company Logo" onerror="this.onerror=null;this.src='{{ asset('lb-faveo/media/images/omni_logo.png') }}';" width="200px" />
             @else
               @if($system->name)
                 <h1>{!! $system->name !!}</h1>

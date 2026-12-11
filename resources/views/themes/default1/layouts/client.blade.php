@@ -39,7 +39,7 @@
 					<a href="{{url('home')}}" rel="home">
 				@endif
                 @if($company->use_logo == 1)
-                	<img src="{{asset('lb-faveo/dist')}}{{'/'}}{{$company->logo}}" alt="User Image" width="200px" height="200px"/>
+                	<img src="{{asset('lb-faveo/dist')}}{{'/'}}{{$company->logo}}" alt="Company Logo" onerror="this.onerror=null;this.src='{{ asset('lb-faveo/media/images/omni_logo.png') }}';" width="200px" height="200px"/>
                 @else
                 	@if($system->name)
                 		{!! $system->name !!}
