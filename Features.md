@@ -61,3 +61,22 @@ Complete catalog of all custom features added to this platform, along with how t
 | **Automated Triggers (`/projects/triggers`)** | *(Project Admin only)* Create scheduled/event triggers (`status_digest`, `overdue_alert`, `due_soon`, `stale_task`) with Daily/Weekly/Monthly schedules, **Run Now** testing, and Pause/Enable controls. Executed automatically every 15 minutes via `php artisan projects:run-triggers`. |
 | **Country-Wise Work Shifts & Working Days (`/projects/shifts`)** | Accessible from **Admin Panel → Staff → Work Shifts**. Create, **Edit**, and Delete shifts with Country, IANA Timezone, Shift Start/End hours, and Working Weekdays (`Mon–Sun`). Assign shifts to team members from the Shifts page or **Create/Edit Agent**. |
 | **Owner/Admin-Only Before-Shift-End Comment Reminders** | On Task Details (hidden from working users), **Task Owners** or **Project Admins** can enable **Status Comment Reminder** in **Before User's Shift Ends** mode (fires once per working day `N` minutes before that user's shift ends in their local timezone if they haven't commented that day) or **Every X Hours During Shift**. |
+| **Inline `Deleted (N)` Filter & Alert Clear** | Projects list (near **Completed**) and Project Tasks list (near **Board**) display a red **`Deleted (N)`** button to view and restore soft-deleted items. On **My Tasks**, click **Clear** in **My Task Alerts** to clear alert history. |
+| **Unified Admin Panel → Project Management** | Retention settings and Automated Triggers are unified under **Admin Panel → Project Management**. |
+
+---
+
+## 5. Ticket Workflow, SLA, Reporting, Visibility & Multi-Cluster HA
+
+| Feature Name | Usage & Where to Find It |
+| --- | --- |
+| **`IN Progress` Status Preservation & Due Date SLA Picker** | Replying/commenting on an `IN Progress` ticket keeps its `IN Progress` status. Agents can update a ticket's Due Date using a quick **Hours / SLA Plan picker** or custom date/time, with timezone-accurate comparisons. |
+| **Aligned Due Today vs Overdue & Timezone Accuracy** | **Due Today** shows tickets whose SLA breached today; **Overdue** shows tickets breached before today (both synced across Dashboard counts, sidebar lists, badges, and reports). |
+| **Agent Ticket Visibility Scope** | Assigned tickets are visible only to the assigned agent (plus Admins/Super Admins), keeping each agent's workspace focused and private. |
+| **Assigned To, Requester, Created & Due Dates in Lists & Details** | **Ticket Details** and all ticket list tables (**Inbox, IN Progress, Unassigned, Due Today, Overdue, My Tickets, Closed, Trash**) display **Assigned To**, **Requester (Client Name + Email)**, **Created Date**, and **Due Date**. |
+| **Sequential Ticket Numbers & CC Modal Fix** | Ticket numbers remain strictly incremental even after deletions. Collaborator (**CC**) autocomplete dropdown renders cleanly above the modal backdrop. |
+| **Redesigned Per-Ticket PDF & Ticket Report** | Per-ticket **Generate PDF** includes company logo, SLA banner, full ticket metadata, and styled timeline. **Ticket Report** includes **Department** & **User** filters, **Open / IN Progress / Overdue / Due Today** KPIs, user-wise table, and branded PDF export. |
+| **Department-Scoped Alerts, Transfer & Country Auto-Assignment** | New ticket alerts notify only the target department's team. Agents can transfer tickets across departments in the **Assign** modal (agent list filters by selected department). Team-based **Country** auto-assignment routes tickets automatically. |
+| **Agent `/newticket` User Search & Quick Add User** | When creating tickets on behalf of callers/WhatsApp users, search active users/agents/admins by name, email, or mobile to autofill details (including Country & Code), or use **Quick Add User** inline if the customer doesn't exist yet. |
+| **Client Portal & Performance Optimizations** | Fixed client `/create-ticket` embedded child fields, resized header logo, and exposed `IN Progress` status in **My Tickets**. Memoized helpers/layouts, consolidated dashboard chart queries, cached config/routes/views, and added DB indexes. |
+| **Multi-Cluster Active-Passive HA & CI/CD** | Independent K3s clusters connected over private mesh VPN with MySQL GTID replication, `rsync` media sync, same-token Cloudflare Tunnel failover, and matrix GitHub Actions deployment. See [multicluster.md](multicluster.md). |
