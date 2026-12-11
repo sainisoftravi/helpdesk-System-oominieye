@@ -114,6 +114,13 @@ class="nav-link active"
                 
             </div>
         </div>
+        <div class="row">
+            <div class="col-sm-6 mb-3">
+                <label for="country">Country</label>
+                <?php $countries = App\Model\helpdesk\Utility\CountryCode::orderBy('name')->pluck('name', 'name')->toArray(); ?>
+                {!! html()->select('country', ['' => '-- Select Country --'] + $countries, $user->country ?? null)->class('form-control') !!}
+            </div>
+        </div>
         <div class="row">     
             <div class="col-sm-1 mb-3 {{ Session::has('country_code_error') ? 'has-error' : '' }}">
                 {!! html()->label(Lang::get('lang.country-code'), 'country_code') !!}

@@ -91,6 +91,9 @@ class TeamController extends Controller
             /* Check whether function success or not */
             $team->fill($request->except('team_lead'))->save();
             $team_update = Teams::find($team->id);
+            $team_update->country = $request->input('country') ?: null;
+            $team_update->default_agent_id = $request->input('default_agent_id') ?: null;
+            $team_update->save();
             if ($request->team_lead) {
                 $team_lead = $request->team_lead;
                 $team_update->update([
@@ -245,6 +248,8 @@ class TeamController extends Controller
             $team_lead = null;
         }
         $teams->team_lead = $team_lead;
+        $teams->country = $request->input('country') ?: null;
+        $teams->default_agent_id = $request->input('default_agent_id') ?: null;
         $teams->save();
 
         $alert = $request->input('assign_alert');

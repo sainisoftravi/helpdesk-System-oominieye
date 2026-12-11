@@ -282,6 +282,7 @@ class UserController extends Controller
         $user->ext = $request->input('ext');
         $user->phone_number = $request->input('phone_number');
         $user->country_code = $request->input('country_code');
+        $user->country = $request->input('country') ?: null;
         $user->active = $request->input('active');
         $user->internal_note = $request->input('internal_note');
         $password = $this->generateRandomString();
@@ -688,6 +689,7 @@ class UserController extends Controller
             }
             $users->mobile = ($request->input('mobile') == '') ? null : $request->input('mobile');
             $users->fill($request->except('mobile', 'active', 'role', 'is_delete', 'ban'));
+            $users->country = $request->input('country') ?: null;
             $users->save();
             if ($request->input('org_id') != '') {
                 $orgid = $request->input('org_id');

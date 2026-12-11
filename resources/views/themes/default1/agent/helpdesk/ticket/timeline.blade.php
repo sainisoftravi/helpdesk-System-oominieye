@@ -1160,18 +1160,28 @@ if ($thread->title != "") {
                             <img src="{{asset("lb-faveo/media/images/gifloader.gif")}}">
                         </div>
                         <div id="assign_body">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Department</label>
+                                <select class="form-control" name="dept_id">
+                                    <?php $allDepts = App\Model\helpdesk\Agent\Department::orderBy('name')->get(); ?>
+                                    @foreach($allDepts as $dpt)
+                                        <option value="{{ $dpt->id }}" {{ (int) $tickets->dept_id === (int) $dpt->id ? 'selected' : '' }}>{{ $dpt->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
                             <p>{!! Lang::get('lang.whome_do_you_want_to_assign_ticket') !!}?</p>
                             <select id="asssign" class="form-control" name="assign_to">
                                 <?php
                                 $assign = App\User::where('role', '!=', 'user')->where('active', '=', '1')->orderBy('first_name')->get();
                                 $count_assign = count($assign);
-                                $teams = App\Model\helpdesk\Agent\Teams::where('status', '=', '1')->get();
-                                $count_teams = count($teams);
+                                $deptMap = $allDepts->pluck('name', 'id');
                                 ?>
-                               
+                                <option value="unassigned">-- Unassigned (Route to Selected Department) --</option>
                                 <optgroup label="Agents ( {!! $count_assign !!} )">
                                     @foreach($assign as $user)
-                                    <option  value="user_{{$user->id}}">{{$user->first_name." ".$user->last_name}}</option>
+                                    <option value="user_{{$user->id}}" {{ (int) $tickets->assigned_to === (int) $user->id ? 'selected' : '' }}>
+                                        {{$user->first_name." ".$user->last_name}}{{ $user->primary_dpt && isset($deptMap[$user->primary_dpt]) ? ' (' . $deptMap[$user->primary_dpt] . ')' : '' }}
+                                    </option>
                                     @endforeach
                                 </optgroup>
                             </select>

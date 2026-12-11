@@ -472,6 +472,13 @@
                             <li class="nav-header">{!! Lang::get('lang.Tickets') !!}</li>
 
                             <li class="nav-item">
+                                <a href="{{ url('/newticket') }}" @yield('newticket') class="nav-link">
+                                    <i class="nav-icon fa-solid fa-plus-circle text-success"></i>
+                                    <p>{!! Lang::get('lang.create_ticket') !!}</p>
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
                                 <a href="{{ url('tickets')}}" id="load-inbox" @yield('inbox') class="nav-link">
                                     <i class="nav-icon fa-solid fa-envelope"></i>
                                     <p>{!! Lang::get('lang.inbox') !!} <span class="badge bg-success nav-badge">{{$tickets -> count()}}</span></p>

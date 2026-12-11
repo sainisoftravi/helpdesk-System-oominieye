@@ -127,10 +127,30 @@ class TicketController extends Controller
                 $mobile_number = null;
             }
             // API tickets get their own source so "API Calls" workflows can target them
-            $source = Ticket_source::where('name', '=', $api != false ? 'api' : 'agent')->first() ?: Ticket_source::where('name', '=', 'agent')->first();
+            $source = null;
+            if ($api == false && $request->filled('ticket_source')) {
+                $reqSrc = $request->input('ticket_source');
+                if (is_numeric($reqSrc)) {
+                    $source = Ticket_source::find((int) $reqSrc);
+                } elseif (in_array(strtolower($reqSrc), ['phone', 'whatsapp'], true)) {
+                    $srcName = strtolower($reqSrc);
+                    $source = Ticket_source::where('name', '=', $srcName)->first();
+                    if (!$source) {
+                        $source = new Ticket_source();
+                        $source->name = $srcName;
+                        $source->value = $srcName === 'whatsapp' ? 'WhatsApp' : 'Phone Call';
+                        $source->css_class = $srcName === 'whatsapp' ? 'fa-brands fa-whatsapp' : 'fa-solid fa-phone';
+                        $source->save();
+                    }
+                }
+            }
+            if (!$source) {
+                $source = Ticket_source::where('name', '=', $api != false ? 'api' : 'agent')->first() ?: Ticket_source::where('name', '=', 'agent')->first();
+            }
             $headers = null;
             $help = Help_topic::where('id', '=', $helptopic)->first();
-            $form_data = $request->except('name', 'phone', 'email', 'subject', 'body', 'helptopic', '_wysihtml5_mode', '_token', 'mobile', 'code', 'priority', 'attachment', 'first_name', 'last_name', 'sla', 'duedate', 'assignto', 'files'); //added "files" in exception list because some genius has added a new editor 'summernote' to impress his boss and screwed the functional code with his genius ability. Hence to make world capable of handling this genius's work I am adding a shitty workaround for it. After looking for solution everywhere and referring to https://stackoverflow.com/questions/59938588/summernote-adds-files-field-to-post
+            $targetDept = ($api == false && $request->filled('dept_id')) ? (int) $request->input('dept_id') : ($help ? $help->department : null);
+            $form_data = $request->except('name', 'phone', 'email', 'subject', 'body', 'helptopic', '_wysihtml5_mode', '_token', 'mobile', 'code', 'priority', 'attachment', 'first_name', 'last_name', 'sla', 'duedate', 'assignto', 'dept_id', 'ticket_source', 'files'); //added "files" in exception list because some genius has added a new editor 'summernote' to impress his boss and screwed the functional code with his genius ability. Hence to make world capable of handling this genius's work I am adding a shitty workaround for it. After looking for solution everywhere and referring to https://stackoverflow.com/questions/59938588/summernote-adds-files-field-to-post
             $auto_response = 0;
             $status = 1;
             if ($phone != null || $mobile_number != null) {
@@ -165,7 +185,7 @@ class TicketController extends Controller
             }
             //create user, through the workflow engine so "Any", "Agent Panel" and "API Calls" workflows apply
             $workflow = new TicketWorkflowController($this);
-            $result = $workflow->workflow($email, $fullname, $subject, $body, $phone, $phonecode, $mobile_number, $helptopic, $sla, $priority, $source->id, $headers, $help->department, $assignto, null, $status, $form_data, $auto_response, $duedate);
+            $result = $workflow->workflow($email, $fullname, $subject, $body, $phone, $phonecode, $mobile_number, $helptopic, $sla, $priority, $source->id, $headers, $targetDept, $assignto, null, $status, $form_data, $auto_response, $duedate);
             // only API calls are refused for a banned email; the agent panel may still raise the ticket
             if (!empty($result['banned'])) {
                 if ($api != false) {
@@ -1145,33 +1165,9 @@ class TicketController extends Controller
             }
 
             $set_mails = [];
-            if (Alert::first() && (Alert::first()->ticket_status == 1 || Alert::first()->ticket_admin_email == 1)) {
-                // send email to admin
-                $admins = User::where('role', '=', 'admin')->get();
-                foreach ($admins as $admin) {
-                    $to_email = $admin->email;
-                    $to_user = $admin->first_name;
-                    $to_user_name = $admin->first_name;
-                    array_push($set_mails, ['to_email' => $to_email, 'to_user' => $to_user, 'to_user_name' => $to_user_name]);
-                }
-            }
-
-            if ($is_reply == 0) {
-                if (Alert::first() && (Alert::first()->ticket_status == 1 || Alert::first()->ticket_department_member == 1)) {
-                    // send email to agents
-                    $agents = User::where('role', '=', 'agent')->get();
-                    foreach ($agents as $agent) {
-                        $department_data = Department::where('id', '=', $ticketdata->dept_id)->first();
-
-                        if ($department_data->name == $agent->primary_dpt) {
-                            $to_email = $agent->email;
-                            $to_user = $agent->first_name;
-                            $to_user_name = $agent->first_name;
-                            array_push($set_mails, ['to_email' => $to_email, 'to_user' => $to_user, 'to_user_name' => $to_user_name]);
-                        }
-                    }
-                }
-//                Event fire for new ticket['']
+            $alertCfg = Alert::first();
+            if ($alertCfg && ($alertCfg->ticket_status == 1 || $alertCfg->ticket_admin_email == 1 || $alertCfg->ticket_department_member == 1)) {
+                $set_mails = $this->getDepartmentAlertRecipients((int) $ticketdata->dept_id);
             }
             if ($is_reply == 1) {
                 $client_email = $ticketdata->user->email;
@@ -1402,6 +1398,7 @@ class TicketController extends Controller
         } else {
             $ticket->status = $status;
         }
+        $this->applyCountryTeamAutoRoute($ticket, (int) $user_id, $form_data);
         $ticket->save();
 
         $sla_plan = Sla_plan::where('id', '=', $sla)->first();
@@ -1797,6 +1794,102 @@ class TicketController extends Controller
      *
      * @return type bool
      */
+    /**
+     * Collect unique email recipients belonging strictly to the ticket's department (members + manager).
+     */
+    private function getDepartmentAlertRecipients(int $deptId): array
+    {
+        if ($deptId <= 0) {
+            return [];
+        }
+
+        $department = Department::find($deptId);
+        $managerId = $department ? (int) $department->manager : 0;
+
+        $staff = User::whereIn('role', ['admin', 'agent'])
+            ->where('active', '=', 1)
+            ->where(function ($q) use ($deptId, $managerId) {
+                $q->where('primary_dpt', '=', $deptId);
+                if ($managerId > 0) {
+                    $q->orWhere('id', '=', $managerId);
+                }
+            })
+            ->get();
+
+        $recipients = [];
+        $seenEmails = [];
+        foreach ($staff as $member) {
+            if (empty($member->email) || isset($seenEmails[strtolower($member->email)])) {
+                continue;
+            }
+            $seenEmails[strtolower($member->email)] = true;
+            $recipients[] = [
+                'to_email'     => $member->email,
+                'to_user'      => $member->first_name ?: $member->user_name,
+                'to_user_name' => trim($member->first_name . ' ' . $member->last_name) ?: $member->user_name,
+            ];
+        }
+
+        return $recipients;
+    }
+
+    /**
+     * Auto-route ticket to a country-matched Team and its Default Responsible Agent (or Team Lead).
+     */
+    private function applyCountryTeamAutoRoute(Tickets $ticket, int $userId, $formData): void
+    {
+        $requester = User::find($userId);
+        $countryName = null;
+
+        if (is_array($formData)) {
+            foreach ($formData as $k => $v) {
+                if (stripos((string) $k, 'country') !== false && is_string($v) && trim($v) !== '') {
+                    $countryName = trim($v);
+                    break;
+                }
+            }
+        }
+
+        if ($countryName && $requester && empty($requester->country)) {
+            $requester->country = $countryName;
+            $requester->save();
+        }
+
+        if (empty($countryName) && $requester && !empty($requester->country)) {
+            $countryName = trim($requester->country);
+        }
+
+        if (empty($countryName) && $requester && !empty($requester->country_code)) {
+            $codeVal = ltrim(trim((string) $requester->country_code), '+');
+            if ($codeVal !== '') {
+                $countryName = CountryCode::where('phonecode', '=', $codeVal)->value('name');
+            }
+        }
+
+        if (empty($countryName)) {
+            return;
+        }
+
+        $team = Teams::where('status', '=', 1)
+            ->whereRaw('LOWER(country) = ?', [strtolower($countryName)])
+            ->first();
+
+        if (!$team) {
+            return;
+        }
+
+        if (empty($ticket->team_id)) {
+            $ticket->team_id = $team->id;
+        }
+
+        if (empty($ticket->assigned_to) || (int) $ticket->assigned_to === 0) {
+            $responsibleId = $team->default_agent_id ?: $team->team_lead;
+            if (!empty($responsibleId)) {
+                $ticket->assigned_to = (int) $responsibleId;
+            }
+        }
+    }
+
     public function assign($id)
     {
         $ticket_array = [];
@@ -1805,7 +1898,8 @@ class TicketController extends Controller
         } else {
             array_push($ticket_array, $id);
         }
-        $UserEmail = Input::get('assign_to');
+        $UserEmail = (string) Input::get('assign_to');
+        $newDeptId = Input::get('dept_id');
         $assign_to = explode('_', $UserEmail);
         $user_detail = null;
         foreach ($ticket_array as $id) {
@@ -1813,6 +1907,53 @@ class TicketController extends Controller
                 continue;
             }
             $ticket = Tickets::where('id', '=', $id)->first();
+            if (!$ticket) {
+                continue;
+            }
+
+            if (!empty($newDeptId) && (int) $newDeptId !== (int) $ticket->dept_id) {
+                $oldDept = Department::find($ticket->dept_id);
+                $newDept = Department::find((int) $newDeptId);
+                if ($newDept) {
+                    $ticket->dept_id = $newDept->id;
+                    $ticket->save();
+
+                    $actorName = trim(Auth::user()->first_name . ' ' . Auth::user()->last_name) ?: Auth::user()->user_name;
+                    $deptThread = new Ticket_Thread();
+                    $deptThread->ticket_id = $ticket->id;
+                    $deptThread->user_id = Auth::user()->id;
+                    $deptThread->is_internal = 1;
+                    $deptThread->body = 'Department changed from ' . ($oldDept ? $oldDept->name : 'None') . ' to ' . $newDept->name . ' by ' . $actorName;
+                    $deptThread->save();
+
+                    if ($UserEmail === 'unassigned') {
+                        $ticket->assigned_to = 0;
+                        $ticket->save();
+                        $firstThread = Ticket_Thread::where('ticket_id', '=', $id)->orderBy('id')->first();
+                        $deptRecipients = $this->getDepartmentAlertRecipients($newDept->id);
+                        foreach ($deptRecipients as $rec) {
+                            try {
+                                $this->PhpMailController->sendmail(
+                                    $this->PhpMailController->mailfrom('0', $newDept->id),
+                                    ['name' => $rec['to_user'], 'email' => $rec['to_email']],
+                                    ['subject' => ($firstThread ? $firstThread->title : 'Ticket') . '[#' . $ticket->ticket_number . ']', 'scenario' => 'assign-ticket'],
+                                    ['ticket_number' => $ticket->ticket_number, 'agent' => $rec['to_user'], 'ticket_link' => route('ticket.thread', $id)]
+                                );
+                            } catch (\Throwable $e) {
+                            }
+                        }
+                    }
+                }
+            }
+
+            if ($UserEmail === 'unassigned') {
+                if ((int) $ticket->assigned_to !== 0) {
+                    $ticket->assigned_to = 0;
+                    $ticket->save();
+                }
+                continue;
+            }
+
             if ($assign_to[0] == 'team') {
                 $ticket->team_id = $assign_to[1];
                 $team_detail = Teams::where('id', '=', $assign_to[1])->first();

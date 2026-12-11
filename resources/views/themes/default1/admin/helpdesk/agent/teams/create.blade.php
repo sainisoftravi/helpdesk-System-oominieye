@@ -72,6 +72,15 @@ class="nav-link active"
                 {!! html()->label(Lang::get('lang.team_lead'), 'team_lead') !!} 
                 {!! html()->select('team_lead', [''=>Lang::get('lang.select_a_team_lead'), Lang::get('lang.members')=>$user->pluck('full_name','id')->toArray()], null)->class('form-control') !!}	
             </div>
+            <div class="col-sm-4 mb-3">
+                <label for="country">Country (Auto-Route)</label>
+                <?php $countries = App\Model\helpdesk\Utility\CountryCode::orderBy('name')->pluck('name', 'name')->toArray(); ?>
+                {!! html()->select('country', ['' => '-- Any / None --'] + $countries, null)->class('form-control') !!}
+            </div>
+            <div class="col-sm-4 mb-3">
+                <label for="default_agent_id">Default Responsible Agent</label>
+                {!! html()->select('default_agent_id', ['' => '-- Use Team Lead --'] + $user->pluck('full_name', 'id')->toArray(), null)->class('form-control') !!}
+            </div>
 
             <div class="col-sm-3">
                 <!-- status -->

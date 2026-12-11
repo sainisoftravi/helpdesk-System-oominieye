@@ -208,8 +208,37 @@ class="active"
                             <!-- assign to -->
                             <div class="mb-3">
                                 <label>{!! Lang::get('lang.assign_to') !!}:</label>
-                                <?php $agents = App\User::where('role', '!=', 'user')->where('active', '=', 1)->get(); ?>
-                                {!! html()->select('assignto', [''=>'Select an Agent','Agents'=>$agents->pluck('first_name','id')->toArray()], null)->class('form-control select') !!}
+                                <?php $agents = App\User::where('role', '!=', 'user')->where('active', '=', 1)->orderBy('first_name')->get(); ?>
+                                {!! html()->select('assignto', [''=>'Select an Agent (or Auto by Country)','Agents'=>$agents->pluck('first_name','id')->toArray()], null)->class('form-control select') !!}
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label>Department:</label>
+                                <?php $departments = App\Model\helpdesk\Agent\Department::orderBy('name')->get(); ?>
+                                <select name="dept_id" class="form-control">
+                                    <option value="">-- Default (From Help Topic) --</option>
+                                    @foreach($departments as $dpt)
+                                    <option value="{{ $dpt->id }}">{{ $dpt->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label>Ticket Source:</label>
+                                <?php $sources = App\Model\helpdesk\Ticket\Ticket_source::orderBy('id')->get(); ?>
+                                <select name="ticket_source" class="form-control">
+                                    @foreach($sources as $src)
+                                    <option value="{{ $src->id }}" {{ strtolower($src->name) === 'agent' ? 'selected' : '' }}>{{ $src->value }}</option>
+                                    @endforeach
+                                    @if(!$sources->contains(fn($s) => strtolower($s->name) === 'phone'))
+                                    <option value="phone">Phone Call</option>
+                                    @endif
+                                    @if(!$sources->contains(fn($s) => strtolower($s->name) === 'whatsapp'))
+                                    <option value="whatsapp">WhatsApp</option>
+                                    @endif
+                                </select>
                             </div>
                         </div>
                         <div id="response" class="col-md-6 mb-3"></div>

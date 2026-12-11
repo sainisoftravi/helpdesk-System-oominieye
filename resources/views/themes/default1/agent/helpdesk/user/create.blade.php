@@ -111,6 +111,11 @@ class="nav-link active"
                 {!! html()->select('org_id', [''=>'Select','Organization'=>$org], null)->class('form-control')->id('org') !!}
                 
             </div>
+            <div class="col-sm-6 mb-3">
+                <label for="country">Country</label>
+                <?php $countries = App\Model\helpdesk\Utility\CountryCode::orderBy('name')->pluck('name', 'name')->toArray(); ?>
+                {!! html()->select('country', ['' => '-- Select Country --'] + $countries, null)->class('form-control') !!}
+            </div>
         </div>
         <div class="row">
             <div class="col-sm-1 mb-3 {{ $errors->has('country_code') ? 'has-error' : '' }}">
