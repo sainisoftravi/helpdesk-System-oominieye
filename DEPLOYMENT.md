@@ -96,7 +96,21 @@ sudo k3s kubectl exec -it -n helpdesk deployment/helpdesk-backend -- php artisan
 
 # Restart frontend/backend deployments after config changes
 sudo k3s kubectl rollout restart deployment/helpdesk-frontend deployment/helpdesk-backend -n helpdesk
+
+# Read decoded DB credentials from helpdesk-secrets
+kubectl get secret helpdesk-secrets -n helpdesk -o jsonpath='{.data.DB_USERNAME}' | base64 -d; echo ""
+kubectl get secret helpdesk-secrets -n helpdesk -o jsonpath='{.data.DB_PASSWORD}' | base64 -d; echo ""
+kubectl get secret helpdesk-secrets -n helpdesk -o jsonpath='{.data.MYSQL_ROOT_PASSWORD}' | base64 -d; echo ""
+
+# Export secrets (clean metadata) & dump MySQL without typing password manually
+kubectl get secret helpdesk-secrets -n helpdesk -o yaml | grep -vE 'uid:|resourceVersion:|creationTimestamp:' > helpdesk-secrets.yaml
+kubectl exec -n helpdesk deployment/helpdesk-mysql -- sh -c 'mysqldump -u root -p"$MYSQL_ROOT_PASSWORD" --single-transaction --triggers --routines --events helpdesk' > helpdesk-backup.sql
+
+# Restore MySQL dump into another cluster's helpdesk-mysql pod
+kubectl exec -i -n helpdesk deployment/helpdesk-mysql -- sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" helpdesk' < helpdesk-backup.sql
 ```
+
+> For multi-cluster / DR setup (copying secrets, resetting an empty DR MySQL PVC, GTID replication, `rsync`, and matrix CI/CD runners), see [multicluster.md](multicluster.md).
 
 ---
 

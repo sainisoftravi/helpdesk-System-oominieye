@@ -61,27 +61,46 @@ Instead of stretching one K3s cluster across two distant cities (which causes et
 
 ---
 
-## 3. Step 2 — Copy Shared Kubernetes Secrets Before First Deploy
+## 3. Step 2 — Copy Shared Kubernetes Secrets & Initial DB Before First Deploy
 
 > [!IMPORTANT]
-> In `.github/workflows/ci-cd.yml`, if `helpdesk-secrets` does not exist in the `helpdesk` namespace, the workflow **auto-generates a random `APP_KEY` and `DB_PASSWORD`**. You **must** copy `helpdesk-secrets` from Site-A to Site-B **before** running CI/CD on Site-B so encrypted sessions, cookies, and DB credentials match on both clusters.
+> In `.github/workflows/ci-cd.yml`, if `helpdesk-secrets` does not exist in the `helpdesk` namespace, the workflow **auto-generates a random `APP_KEY` and `DB_PASSWORD`** and initializes an empty database. You **must** copy `helpdesk-secrets` from Site-A to Site-B **before** running CI/CD on Site-B so encrypted sessions, cookies, and DB credentials match on both clusters.
 
-On **Site-A (`node-alpha`)**:
-```bash
-kubectl get secret helpdesk-secrets -n helpdesk -o yaml > helpdesk-secrets.yaml
-```
+1. **Check decoded MySQL credentials on Site-A (`node-alpha`)** *(optional verification)*:
+   ```bash
+   kubectl get secret helpdesk-secrets -n helpdesk -o jsonpath='{.data.DB_USERNAME}' | base64 -d; echo ""
+   kubectl get secret helpdesk-secrets -n helpdesk -o jsonpath='{.data.DB_PASSWORD}' | base64 -d; echo ""
+   kubectl get secret helpdesk-secrets -n helpdesk -o jsonpath='{.data.MYSQL_ROOT_PASSWORD}' | base64 -d; echo ""
+   ```
 
-Copy `helpdesk-secrets.yaml` to **Site-B (`node-beta`)** over Tailscale and apply it:
-```bash
-scp helpdesk-secrets.yaml opsuser@100.64.20.22:~/
-```
+2. **Export clean `helpdesk-secrets.yaml` and DB dump from Site-A (`node-alpha`)** *(uses `$MYSQL_ROOT_PASSWORD` inside the pod so you don't have to type it)*:
+   ```bash
+   kubectl get secret helpdesk-secrets -n helpdesk -o yaml | grep -vE 'uid:|resourceVersion:|creationTimestamp:' > helpdesk-secrets.yaml
 
-On **Site-B (`node-beta`)**:
-```bash
-kubectl create namespace helpdesk --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -f ~/helpdesk-secrets.yaml -n helpdesk
-rm -f ~/helpdesk-secrets.yaml
-```
+   kubectl exec -n helpdesk deployment/helpdesk-mysql -- sh -c 'mysqldump -u root -p"$MYSQL_ROOT_PASSWORD" --single-transaction --triggers --routines --events helpdesk' > site-a-helpdesk.sql
+
+   scp helpdesk-secrets.yaml site-a-helpdesk.sql opsuser@100.64.20.22:~/
+   ```
+
+3. **Apply on Site-B (`node-beta`)** *(if Site-B already auto-created a blank MySQL PVC/secret, reset them first)*:
+   ```bash
+   kubectl create namespace helpdesk --dry-run=client -o yaml | kubectl apply -f -
+   kubectl delete deployment helpdesk-mysql -n helpdesk --ignore-not-found
+   kubectl delete pvc helpdesk-mysql-pvc -n helpdesk --ignore-not-found
+   kubectl delete secret helpdesk-secrets -n helpdesk --ignore-not-found
+
+   kubectl apply -f ~/helpdesk-secrets.yaml -n helpdesk
+   rm -f ~/helpdesk-secrets.yaml
+   ```
+
+4. **Recreate MySQL on Site-B, restore the dump, and restart backend pods**:
+   ```bash
+   kubectl apply -k /home/opsuser/actions-runner/_work/helpdesk-repo/helpdesk-repo/k8s/
+   kubectl rollout status deployment/helpdesk-mysql -n helpdesk --timeout=120s
+
+   kubectl exec -i -n helpdesk deployment/helpdesk-mysql -- sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" helpdesk' < ~/site-a-helpdesk.sql
+   kubectl rollout restart deployment/helpdesk-backend deployment/helpdesk-worker deployment/helpdesk-scheduler -n helpdesk
+   ```
 
 ---
 
@@ -162,9 +181,16 @@ Add a cron job on **Site-B (`node-beta`)** (run as `opsuser` with SSH key auth t
 
 ## 6. Step 5 — Cloudflare Tunnel (Same Token Active-Passive)
 
-1. Run `cloudflared` on **Site-A** pointing to Site-A's local frontend service (e.g., `http://127.0.0.1:8080`).
-2. Run `cloudflared` on **Site-B** with the **exact same Tunnel token**, pointing to Site-B's local frontend service (`http://127.0.0.1:8080`).
-3. Keep Site-B's tunnel stopped/standby during normal active-passive operation (or enable Cloudflare Load Balancing if you want automatic health-check failover without manual intervention).
+Because `k8s/service.yaml` exposes `helpdesk-frontend` as `type: NodePort` on port **`30080`** on **both** clusters:
+
+- **Cloudflare Tunnel Route stays 100% the SAME**:
+  - **Public Hostname**: `helpdesk.example.com`
+  - **Service URL**: `http://127.0.0.1:30080`
+  - You do **not** need to edit or add another route in Cloudflare Zero Trust.
+- **How `cloudflared` works on each site**:
+  1. **Site-A (`node-alpha`)**: `cloudflared` runs with your Tunnel token and forwards traffic to Site-A's local `http://127.0.0.1:30080`.
+  2. **Site-B (`node-beta`)**: `cloudflared` is installed with the **exact same Tunnel token**, so when started it also forwards traffic to Site-B's local `http://127.0.0.1:30080`.
+  3. **Active-Passive Rule**: Keep `cloudflared` **stopped** on Site-B (`sudo systemctl stop cloudflared`) while Site-A is healthy — if both run simultaneously with the same token without Cloudflare Load Balancing, Cloudflare splits traffic across both connectors (which would send writes to a read-only Replica!). Start `cloudflared` on Site-B only when failing over.
 
 ---
 
