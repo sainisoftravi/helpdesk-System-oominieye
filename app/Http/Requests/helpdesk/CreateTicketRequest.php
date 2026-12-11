@@ -4,6 +4,8 @@ namespace App\Http\Requests\helpdesk;
 
 use App\Http\Requests\Request;
 use App\Model\helpdesk\Settings\CommonSettings;
+use App\Model\helpdesk\Utility\CountryCode;
+use App\User;
 
 /**
  * CreateTicketRequest.
@@ -55,6 +57,38 @@ class CreateTicketRequest extends Request
             'phone'    => 'nullable|digits_between:4,15',
             'mobile'   => 'nullable|digits_between:4,15',
         ];
+    }
+
+    /**
+     * Auto-fill country code from existing user record, selected country, or default
+     * so agents/admins are never blocked by an empty code field during ticket creation.
+     */
+    protected function prepareForValidation()
+    {
+        $code = ltrim(trim((string) $this->input('code')), '+');
+        if ($code !== '') {
+            return;
+        }
+
+        if ($this->filled('email')) {
+            $userCode = User::where('email', '=', trim((string) $this->input('email')))->value('country_code');
+            $code = ltrim(trim((string) $userCode), '+');
+        }
+
+        if ($code === '' && $this->filled('mobile')) {
+            $userCode = User::where('mobile', '=', trim((string) $this->input('mobile')))->value('country_code');
+            $code = ltrim(trim((string) $userCode), '+');
+        }
+
+        if ($code === '' && $this->filled('country')) {
+            $country = trim((string) $this->input('country'));
+            $countryCode = CountryCode::whereRaw('LOWER(name) = ?', [strtolower($country)])->value('phonecode');
+            $code = ltrim(trim((string) $countryCode), '+');
+        }
+
+        $this->merge([
+            'code' => $code !== '' ? $code : '91',
+        ]);
     }
 
     /**

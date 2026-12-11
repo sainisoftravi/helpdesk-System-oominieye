@@ -148,7 +148,7 @@ class="active"
                                  <span class="text-red"> *</span>
                             @endif
 
-                            {!! html()->text('code', null)->class('form-control')->id('country_code')->placeholder($phonecode)->attributes(['title' => Lang::get('lang.enter-country-phone-code')]) !!}
+                            {!! html()->text('code', old('code', $phonecode ?: '91'))->class('form-control')->id('country_code')->placeholder($phonecode ?: '91')->attributes(['title' => Lang::get('lang.enter-country-phone-code')]) !!}
                             </div>
                         </div>
                         <div class="col-md-5">
@@ -415,7 +415,7 @@ class="active"
                         }
                         fill('first_name', item.first_name);
                         fill('last_name', item.last_name);
-                        fill('country_code', item.country_code);
+                        fill('country_code', item.country_code || @json($phonecode ?: '91'));
                         fill('phone_number', item.phone_number);
                         fill('mobile', item.mobile);
                         existingUserEmail = item.email;

@@ -156,6 +156,18 @@ class TicketController extends Controller
             if ($phone != null || $mobile_number != null) {
                 $location = GeoIP::getLocation();
                 $geoipcode = $code->where('iso', '=', $location->iso_code)->first();
+                if ($phonecode == null || trim((string) $phonecode) === '') {
+                    if ($email) {
+                        $phonecode = User::where('email', '=', $email)->value('country_code');
+                    }
+                    if (!$phonecode && $mobile_number) {
+                        $phonecode = User::where('mobile', '=', $mobile_number)->value('country_code');
+                    }
+                    if (!$phonecode && $geoipcode) {
+                        $phonecode = $geoipcode->phonecode;
+                    }
+                    $phonecode = ltrim(trim((string) ($phonecode ?: '91')), '+');
+                }
                 if ($phonecode == null) {
                     $data = [
                         'fails'              => Lang::get('lang.country-code-required-error'),
