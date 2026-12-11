@@ -44,6 +44,10 @@ RUN composer update brozot/laravel-fcm chumper/zipper itsgoingd/clockwork thomas
 # Copy application source with www-data ownership directly (avoids slow chown -R)
 COPY --chown=www-data:www-data . .
 
+# Preserve default company media outside PVC mount points for first-boot seeding on new clusters
+RUN mkdir -p /opt/helpdesk-defaults/media-company \
+    && cp -a public/lb-faveo/media/company/. /opt/helpdesk-defaults/media-company/ 2>/dev/null || true
+
 # Generate production autoloader
 RUN composer dump-autoload --optimize --no-dev
 

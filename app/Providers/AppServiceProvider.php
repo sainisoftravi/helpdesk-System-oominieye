@@ -93,7 +93,14 @@ class AppServiceProvider extends ServiceProvider
 
     public function registerPlugin()
     {
-        $activePlugins = \DB::table('plugins')->select('name', 'path')->where('status', 1)->get();
+        try {
+            if (! \Schema::hasTable('plugins')) {
+                return;
+            }
+            $activePlugins = \DB::table('plugins')->select('name', 'path')->where('status', 1)->get();
+        } catch (\Throwable $e) {
+            return;
+        }
         foreach ($activePlugins as $activePlugin) {
             if ($this->isPluginDir($activePlugin->name)) {
                 $class = '\App\Plugins\\'.$activePlugin->name.'\ServiceProvider';

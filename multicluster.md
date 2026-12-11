@@ -61,46 +61,29 @@ Instead of stretching one K3s cluster across two distant cities (which causes et
 
 ---
 
-## 3. Step 2 — Copy Shared Kubernetes Secrets & Initial DB Before First Deploy
+## 3. Step 2 — Shared Kubernetes Secrets (Automated via GitHub Secrets or Manual Copy)
 
-> [!IMPORTANT]
-> In `.github/workflows/ci-cd.yml`, if `helpdesk-secrets` does not exist in the `helpdesk` namespace, the workflow **auto-generates a random `APP_KEY` and `DB_PASSWORD`** and initializes an empty database. You **must** copy `helpdesk-secrets` from Site-A to Site-B **before** running CI/CD on Site-B so encrypted sessions, cookies, and DB credentials match on both clusters.
+> [!TIP]
+> **Zero-Manual-Copy Method (Recommended for 3+ Clusters)**: Add `APP_KEY`, `DB_USERNAME`, `DB_PASSWORD`, and `MYSQL_ROOT_PASSWORD` under **GitHub Repo → Settings → Secrets and variables → Actions**. `.github/workflows/ci-cd.yml` automatically uses those secrets when creating `helpdesk-secrets` on any new cluster (falling back to random values only if unset), and `docker/entrypoint.sh` automatically seeds the default company logo into empty PVCs.
 
-1. **Check decoded MySQL credentials on Site-A (`node-alpha`)** *(optional verification)*:
-   ```bash
-   kubectl get secret helpdesk-secrets -n helpdesk -o jsonpath='{.data.DB_USERNAME}' | base64 -d; echo ""
-   kubectl get secret helpdesk-secrets -n helpdesk -o jsonpath='{.data.DB_PASSWORD}' | base64 -d; echo ""
-   kubectl get secret helpdesk-secrets -n helpdesk -o jsonpath='{.data.MYSQL_ROOT_PASSWORD}' | base64 -d; echo ""
-   ```
+If copying secrets manually from an existing Site-A instead:
 
-2. **Export clean `helpdesk-secrets.yaml` and DB dump from Site-A (`node-alpha`)** *(uses `$MYSQL_ROOT_PASSWORD` inside the pod so you don't have to type it)*:
-   ```bash
-   kubectl get secret helpdesk-secrets -n helpdesk -o yaml | grep -vE 'uid:|resourceVersion:|creationTimestamp:' > helpdesk-secrets.yaml
+On **Site-A (`node-alpha`)**:
+```bash
+kubectl get secret helpdesk-secrets -n helpdesk -o yaml > helpdesk-secrets.yaml
+```
 
-   kubectl exec -n helpdesk deployment/helpdesk-mysql -- sh -c 'mysqldump -u root -p"$MYSQL_ROOT_PASSWORD" --single-transaction --triggers --routines --events helpdesk' > site-a-helpdesk.sql
+Copy `helpdesk-secrets.yaml` to **Site-B (`node-beta`)** over Tailscale and apply it:
+```bash
+scp helpdesk-secrets.yaml opsuser@100.64.20.22:~/
+```
 
-   scp helpdesk-secrets.yaml site-a-helpdesk.sql opsuser@100.64.20.22:~/
-   ```
-
-3. **Apply on Site-B (`node-beta`)** *(if Site-B already auto-created a blank MySQL PVC/secret, reset them first)*:
-   ```bash
-   kubectl create namespace helpdesk --dry-run=client -o yaml | kubectl apply -f -
-   kubectl delete deployment helpdesk-mysql -n helpdesk --ignore-not-found
-   kubectl delete pvc helpdesk-mysql-pvc -n helpdesk --ignore-not-found
-   kubectl delete secret helpdesk-secrets -n helpdesk --ignore-not-found
-
-   kubectl apply -f ~/helpdesk-secrets.yaml -n helpdesk
-   rm -f ~/helpdesk-secrets.yaml
-   ```
-
-4. **Recreate MySQL on Site-B, restore the dump, and restart backend pods**:
-   ```bash
-   kubectl apply -k /home/opsuser/actions-runner/_work/helpdesk-repo/helpdesk-repo/k8s/
-   kubectl rollout status deployment/helpdesk-mysql -n helpdesk --timeout=120s
-
-   kubectl exec -i -n helpdesk deployment/helpdesk-mysql -- sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" helpdesk' < ~/site-a-helpdesk.sql
-   kubectl rollout restart deployment/helpdesk-backend deployment/helpdesk-worker deployment/helpdesk-scheduler -n helpdesk
-   ```
+On **Site-B (`node-beta`)**:
+```bash
+kubectl create namespace helpdesk --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -f ~/helpdesk-secrets.yaml -n helpdesk
+rm -f ~/helpdesk-secrets.yaml
+```
 
 ---
 
@@ -181,16 +164,9 @@ Add a cron job on **Site-B (`node-beta`)** (run as `opsuser` with SSH key auth t
 
 ## 6. Step 5 — Cloudflare Tunnel (Same Token Active-Passive)
 
-Because `k8s/service.yaml` exposes `helpdesk-frontend` as `type: NodePort` on port **`30080`** on **both** clusters:
-
-- **Cloudflare Tunnel Route stays 100% the SAME**:
-  - **Public Hostname**: `helpdesk.example.com`
-  - **Service URL**: `http://127.0.0.1:30080`
-  - You do **not** need to edit or add another route in Cloudflare Zero Trust.
-- **How `cloudflared` works on each site**:
-  1. **Site-A (`node-alpha`)**: `cloudflared` runs with your Tunnel token and forwards traffic to Site-A's local `http://127.0.0.1:30080`.
-  2. **Site-B (`node-beta`)**: `cloudflared` is installed with the **exact same Tunnel token**, so when started it also forwards traffic to Site-B's local `http://127.0.0.1:30080`.
-  3. **Active-Passive Rule**: Keep `cloudflared` **stopped** on Site-B (`sudo systemctl stop cloudflared`) while Site-A is healthy — if both run simultaneously with the same token without Cloudflare Load Balancing, Cloudflare splits traffic across both connectors (which would send writes to a read-only Replica!). Start `cloudflared` on Site-B only when failing over.
+1. Run `cloudflared` on **Site-A** pointing to Site-A's local frontend service (e.g., `http://127.0.0.1:8080`).
+2. Run `cloudflared` on **Site-B** with the **exact same Tunnel token**, pointing to Site-B's local frontend service (`http://127.0.0.1:8080`).
+3. Keep Site-B's tunnel stopped/standby during normal active-passive operation (or enable Cloudflare Load Balancing if you want automatic health-check failover without manual intervention).
 
 ---
 
@@ -257,7 +233,109 @@ Because `fail-fast: false` is set and each cluster runs end-to-end inside its ow
 
 ---
 
-## 8. Pre-Flight Checklist
+## 8. Automatic Failover Watchdog on Site-B (Zero Manual Intervention)
+
+While **Site-A** is healthy, `cloudflared` on **Site-B** stays stopped so Cloudflare does not split requests onto a read-only Replica. A lightweight watchdog running **every 30 seconds on Site-B** handles failover automatically:
+
+```text
+Site-B Watchdog (every 30s)
+   ├── Ping/HTTP check Site-A (http://100.64.10.11:30080/probe.php)
+   ├── If UP -> Reset failure counter to 0 (do nothing)
+   └── If DOWN 3 times in a row (~90s):
+         1. Promote Site-B MySQL to writable (STOP REPLICA + read_only=OFF)
+         2. Start cloudflared on Site-B (systemctl start cloudflared)
+         3. Cloudflare routes 100% of users to Site-B automatically
+```
+
+### 1. Create `/usr/local/bin/site-b-failover.sh` on Site-B (`node-beta`)
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+PRIMARY_PROBE_URL="http://100.64.10.11:30080/probe.php"
+FAIL_COUNT_FILE="/var/tmp/site_a_fail_count"
+FAILOVER_LOCK="/var/tmp/site_b_promoted"
+MAX_FAILS=3
+
+# Already failed over — do not run twice
+if [ -f "$FAILOVER_LOCK" ]; then
+  exit 0
+fi
+
+# Check Site-A health over Tailscale
+if curl -sf --max-time 5 "$PRIMARY_PROBE_URL" >/dev/null 2>&1; then
+  echo 0 > "$FAIL_COUNT_FILE"
+  exit 0
+fi
+
+FAILS=0
+if [ -f "$FAIL_COUNT_FILE" ]; then
+  FAILS=$(cat "$FAIL_COUNT_FILE" 2>/dev/null || echo 0)
+fi
+FAILS=$((FAILS + 1))
+echo "$FAILS" > "$FAIL_COUNT_FILE"
+
+if [ "$FAILS" -lt "$MAX_FAILS" ]; then
+  logger -t helpdesk-failover "Site-A health check failed ($FAILS/$MAX_FAILS)"
+  exit 0
+fi
+
+logger -t helpdesk-failover "Site-A down ($MAX_FAILS/$MAX_FAILS). Promoting Site-B MySQL and starting cloudflared..."
+
+# 1. Promote Site-B MySQL Replica to writable Primary
+kubectl exec -n helpdesk deployment/helpdesk-mysql -- sh -c \
+  'mysql -u root -p"$MYSQL_ROOT_PASSWORD" -e "STOP REPLICA; RESET REPLICA ALL; SET GLOBAL super_read_only=OFF; SET GLOBAL read_only=OFF;"'
+
+# 2. Start cloudflared on Site-B (uses same Tunnel token -> http://127.0.0.1:30080)
+systemctl start cloudflared
+
+touch "$FAILOVER_LOCK"
+logger -t helpdesk-failover "Failover complete: Site-B is now active."
+```
+
+Make it executable:
+```bash
+sudo chmod +x /usr/local/bin/site-b-failover.sh
+```
+
+### 2. Run Every 30 Seconds via `systemd` Timer (or `root` cron)
+Create `/etc/systemd/system/helpdesk-failover.service`:
+```ini
+[Unit]
+Description=Helpdesk Auto-Failover Watchdog (Site-B)
+
+[Service]
+Type=oneshot
+Environment=KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+ExecStart=/usr/local/bin/site-b-failover.sh
+```
+
+Create `/etc/systemd/system/helpdesk-failover.timer`:
+```ini
+[Unit]
+Description=Run Helpdesk Auto-Failover Watchdog every 30s
+
+[Timer]
+OnBootSec=60s
+OnUnitActiveSec=30s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
+```
+
+Enable it once:
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now helpdesk-failover.timer
+```
+
+> [!WARNING]
+> **Prevent Split-Brain When Site-A Recovers**: On Site-A, disable auto-start of `cloudflared` after an outage or check `/var/tmp/site_b_promoted` before serving traffic on Site-A. Sync new tickets created on Site-B back to Site-A first, then remove `/var/tmp/site_b_promoted` and re-enable replication.
+
+---
+
+## 9. Pre-Flight Checklist
 
 - [ ] `tailscale ping` shows direct UDP (`pong`) between `100.64.10.11` and `100.64.20.22`
 - [ ] `ufw` restricts `3306` / `30306` to `tailscale0` only
@@ -266,3 +344,4 @@ Because `fail-fast: false` is set and each cluster runs end-to-end inside its ow
 - [ ] `rsync` cron job syncing `uploads/` and `attachments/` every 2 minutes
 - [ ] GitHub runners on both sites show **Idle** with custom labels (`site-a`, `site-b`)
 - [ ] `sudo -n k3s ctr version` and `kubectl get nodes` succeed without password prompts on both nodes
+- [ ] `helpdesk-failover.timer` enabled on Site-B (`systemctl status helpdesk-failover.timer`)

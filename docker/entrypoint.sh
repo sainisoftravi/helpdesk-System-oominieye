@@ -17,6 +17,11 @@ mkdir -p \
     public/uploads \
     public/lb-faveo/media/company
 
+# Seed default company logo into PVC if empty on a brand-new cluster
+if [ -d /opt/helpdesk-defaults/media-company ] && [ -z "$(ls -A public/lb-faveo/media/company 2>/dev/null)" ]; then
+    cp -a /opt/helpdesk-defaults/media-company/. public/lb-faveo/media/company/ 2>/dev/null || true
+fi
+
 chown -R www-data:www-data storage bootstrap/cache public/uploads public/lb-faveo/media/company
 chmod -R 775 storage bootstrap/cache public/uploads public/lb-faveo/media/company
 

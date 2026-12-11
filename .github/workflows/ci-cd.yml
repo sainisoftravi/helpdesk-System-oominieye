@@ -108,6 +108,11 @@ jobs:
           fi
 
       - name: Ensure namespace & secrets exist, then apply k8s manifests
+        env:
+          SECRET_APP_KEY: ${{ secrets.APP_KEY }}
+          SECRET_DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          SECRET_DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          SECRET_MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
         run: |
           KUBECTL="kubectl"
           if ! kubectl version --request-timeout=5s >/dev/null 2>&1; then
@@ -117,14 +122,15 @@ jobs:
           $KUBECTL apply -f k8s/namespace.yaml
 
           if ! $KUBECTL get secret helpdesk-secrets -n "${NAMESPACE}" >/dev/null 2>&1; then
-            APP_KEY="base64:$(openssl rand -base64 32)"
-            DB_PASSWORD="$(openssl rand -hex 16)"
-            MYSQL_ROOT_PASSWORD="$(openssl rand -hex 20)"
+            APP_KEY="${SECRET_APP_KEY:-base64:$(openssl rand -base64 32)}"
+            DB_USERNAME="${SECRET_DB_USERNAME:-helpdesk}"
+            DB_PASSWORD="${SECRET_DB_PASSWORD:-$(openssl rand -hex 16)}"
+            MYSQL_ROOT_PASSWORD="${SECRET_MYSQL_ROOT_PASSWORD:-$(openssl rand -hex 20)}"
 
             $KUBECTL create secret generic helpdesk-secrets \
               -n "${NAMESPACE}" \
               --from-literal=APP_KEY="${APP_KEY}" \
-              --from-literal=DB_USERNAME="helpdesk" \
+              --from-literal=DB_USERNAME="${DB_USERNAME}" \
               --from-literal=DB_PASSWORD="${DB_PASSWORD}" \
               --from-literal=MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD}" \
               --from-literal=REDIS_PASSWORD=""
