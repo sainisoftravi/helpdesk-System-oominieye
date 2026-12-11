@@ -29,10 +29,14 @@ chmod -R 775 storage bootstrap/cache public/uploads public/lb-faveo/media/compan
 if [ -f storage/app/.env ]; then
     ln -sf /var/www/html/storage/app/.env /var/www/html/.env
 elif [ "${DB_INSTALL:-}" = "1" ]; then
+    RESOLVED_APP_KEY="${APP_KEY:-}"
+    if [ -z "$RESOLVED_APP_KEY" ] || echo "$RESOLVED_APP_KEY" | grep -q "GENERATE_WITH"; then
+        RESOLVED_APP_KEY="base64:$(php -r 'echo base64_encode(random_bytes(32));')"
+    fi
     cat > /var/www/html/storage/app/.env <<EOF
 APP_NAME="${APP_NAME:-oomnieye Helpdesk}"
 APP_ENV=${APP_ENV:-production}
-APP_KEY=${APP_KEY:-}
+APP_KEY=${RESOLVED_APP_KEY}
 APP_DEBUG=${APP_DEBUG:-false}
 APP_URL=${APP_URL:-http://localhost}
 TRUSTED_PROXIES=${TRUSTED_PROXIES:-*}
