@@ -8,7 +8,6 @@ if ($term === '') {
 }
 
 $users = app\User::where('active', '=', 1)
-    ->where('role', '=', 'user')
     ->where(function ($q) use ($term) {
         $like = '%' . $term . '%';
         $q->where('email', 'LIKE', $like)
@@ -25,7 +24,8 @@ $users = app\User::where('active', '=', 1)
 $json = [];
 foreach ($users as $user) {
     $fullName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) ?: $user->user_name;
-    $parts = ['Name: ' . $fullName, 'Email: <' . $user->email . '>'];
+    $roleTag = $user->role && $user->role !== 'user' ? ' [' . ucfirst($user->role) . ']' : '';
+    $parts = ['Name: ' . $fullName . $roleTag, 'Email: <' . $user->email . '>'];
     if (!empty($user->mobile)) {
         $parts[] = 'Mobile: ' . $user->mobile;
     }
