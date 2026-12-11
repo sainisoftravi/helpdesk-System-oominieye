@@ -217,17 +217,21 @@ $thread = App\Model\helpdesk\Ticket\Ticket_Thread::where('ticket_id', '=', \Cryp
 
                                 <?php $status = App\Model\helpdesk\Ticket\Ticket_Status::where('id', '=', $tickets->status)->first(); ?>
 
-                                @if($status->id == 1)
+                                @if($status && $status->id == 1)
 
                                 <td title="{{$status->properties}}" style="color:orange">{{$status->name}}</td>
 
-                                @elseif($status->id == 2)
+                                @elseif($status && ($status->id == 2 || $status->id == 3))
 
                                 <td title="{{$status->properties}}" style="color:green">{{$status->name}}</td>
 
-                                @elseif($status->id == 3)
+                                @elseif($status)
 
-                                <td title="{{$status->properties}}" style="color:green">{{$status->name}}</td>
+                                <td title="{{$status->properties}}" style="color:{{ $status->color ?: '#0284c7' }}; font-weight:600;">{{$status->name}}</td>
+
+                                @else
+
+                                <td>-</td>
 
                                 @endif
                             </tr>

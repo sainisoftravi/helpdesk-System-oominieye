@@ -120,12 +120,14 @@ $thread = App\Model\helpdesk\Ticket\Ticket_Thread::where('ticket_id','=',\Crypt:
                                             <!-- <tr><th></th><th></th></tr> -->
                                             <tr><td><b>{!! Lang::get('lang.status') !!}:</b></td>       <?php $status = App\Model\helpdesk\Ticket\Ticket_Status::where('id','=',$tickets->status)->first();?>
 
-                                            @if($status->id == 1)
+                                            @if($status && $status->id == 1)
                                                 <td title="{{$status->properties}}" style="color:orange">{{$status->name}}</td></tr>
-                                            @elseif($status->id == 2)
+                                            @elseif($status && ($status->id == 2 || $status->id == 3))
                                                 <td title="{{$status->properties}}" style="color:green">{{$status->name}}</td></tr>
-                                            @elseif($status->id == 3)
-                                                <td title="{{$status->properties}}" style="color:green">{{$status->name}}</td></tr>
+                                            @elseif($status)
+                                                <td title="{{$status->properties}}" style="color:{{ $status->color ?: '#0284c7' }}; font-weight:600;">{{$status->name}}</td></tr>
+                                            @else
+                                                <td>-</td></tr>
                                             @endif
 
                                             <tr><td><b>{!! Lang::get('lang.priority') !!}:</b></td>     <?php $priority = App\Model\helpdesk\Ticket\Ticket_Priority::where('priority_id','=',$tickets->priority_id)->first();?>
