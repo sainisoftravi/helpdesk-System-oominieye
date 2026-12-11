@@ -67,12 +67,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function shouldForceHttps(): bool
     {
-        if (stripos((string) config('app.url'), 'http://') !== 0) {
-            return true;
-        }
-
         if ($this->app->runningInConsole()) {
-            return false;
+            return stripos((string) config('app.url'), 'http://') !== 0;
         }
 
         $request = $this->app->make('request');
