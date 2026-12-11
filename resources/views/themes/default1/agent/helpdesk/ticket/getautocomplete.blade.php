@@ -1,22 +1,49 @@
 <?php
 
-$term = request('term');   // $_GET is not populated when the request is dispatched internally
-$users = app\User::where('email', 'LIKE', '%' . $term . '%')->where('active', '=', 1)->where('role', '=', 'user')->get();
-$json = [];
+$term = trim((string) request('term'));
+if ($term === '') {
+    echo json_encode([]);
 
+    return;
+}
+
+$users = app\User::where('active', '=', 1)
+    ->where('role', '=', 'user')
+    ->where(function ($q) use ($term) {
+        $like = '%' . $term . '%';
+        $q->where('email', 'LIKE', $like)
+            ->orWhere('first_name', 'LIKE', $like)
+            ->orWhere('last_name', 'LIKE', $like)
+            ->orWhere('user_name', 'LIKE', $like)
+            ->orWhere('mobile', 'LIKE', $like)
+            ->orWhereRaw("CONCAT(COALESCE(first_name, ''), ' ', COALESCE(last_name, '')) LIKE ?", [$like]);
+    })
+    ->orderBy('first_name')
+    ->limit(20)
+    ->get();
+
+$json = [];
 foreach ($users as $user) {
+    $fullName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) ?: $user->user_name;
+    $parts = ['Name: ' . $fullName, 'Email: <' . $user->email . '>'];
+    if (!empty($user->mobile)) {
+        $parts[] = 'Mobile: ' . $user->mobile;
+    }
+    if (!empty($user->country)) {
+        $parts[] = 'Country: ' . $user->country;
+    }
 
     $json[] = [
-    'value' => $user["email"],
-    'label' => 'Name: '.$user["first_name"] .' '.$user["last_name"].' | '.('Email: <'.$user["email"].'>'),
-    'email' => $user["email"],
-    'user_name' => $user["user_name"],
-    'first_name' => $user["first_name"],
-    'last_name' => $user["last_name"],
-    'country_code' => $user["country_code"],
-    'mobile' => $user["mobile"],
-    'phone_number' => $user["phone_number"]
-
+        'value'        => $user->email,
+        'label'        => implode(' | ', $parts),
+        'email'        => $user->email,
+        'user_name'    => $user->user_name,
+        'first_name'   => $user->first_name,
+        'last_name'    => $user->last_name,
+        'country_code' => $user->country_code,
+        'mobile'       => $user->mobile,
+        'phone_number' => $user->phone_number,
+        'country'      => $user->country,
     ];
 }
 

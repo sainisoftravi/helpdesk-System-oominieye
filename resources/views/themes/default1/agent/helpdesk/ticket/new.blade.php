@@ -96,6 +96,12 @@ class="active"
             <div class="card-body">
 
                 <div class="mb-3">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="user_search"><i class="fa-solid fa-magnifying-glass"></i> Search Existing User (Name / Email / Mobile)</label>
+                            <input type="text" id="user_search" class="form-control" placeholder="Type customer name, first name, email, or mobile..." autocomplete="off">
+                        </div>
+                    </div>
                     <div class="row">
                         <div class="col-md-4">
                             <!-- email -->
@@ -179,6 +185,12 @@ class="active"
             <div class="card-body">
                 <!-- ticket options -->
                 <div class="mb-3">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="user_search"><i class="fa-solid fa-magnifying-glass"></i> Search Existing User (Name / Email / Mobile)</label>
+                            <input type="text" id="user_search" class="form-control" placeholder="Type customer name, first name, email, or mobile..." autocomplete="off">
+                        </div>
+                    </div>
                     <div class="row">
                         <div class="col-md-3">
                             <div class="mb-3">
@@ -375,24 +387,52 @@ class="active"
                             $('#first_name, #last_name, #country_code, #phone_number, #mobile').val('').prop('readonly', false).removeClass('bg-light');
                         }
                     });
-                    $("#email").autocomplete({
-                        source:"{!!URL::route('post.newticket.autofill')!!}",
-                        minLength:1,
-                        select:function(evt, ui) {
-                            // Existing user: their saved details are used for the ticket and the server
-                            // ignores edits to them, so show them read-only instead of editable-but-ignored.
-                            var f = this.form;
-                            var fill = function (name, value) {
-                                // Only lock what the user actually has; an empty field stays editable so
-                                // required-field validation (e.g. mobile) can still be satisfied.
-                                if (value) { f[name].value = value; $(f[name]).prop('readonly', true).addClass('bg-light'); }
-                            };
-                            fill('first_name', ui.item.first_name);
-                            fill('last_name', ui.item.last_name);
-                            fill('country_code', ui.item.country_code);
-                            fill('phone_number', ui.item.phone_number);
-                            fill('mobile', ui.item.mobile);
-                            existingUserEmail = ui.item.email;
+                    var applySelectedUser = function (f, item) {
+                        var fill = function (name, value) {
+                            if (value && f[name]) {
+                                f[name].value = value;
+                                $(f[name]).prop('readonly', true).addClass('bg-light');
+                            }
+                        };
+                        $('#first_name, #last_name, #country_code, #phone_number, #mobile').val('').prop('readonly', false).removeClass('bg-light');
+                        if (item.email && f['email']) {
+                            f['email'].value = item.email;
+                        }
+                        fill('first_name', item.first_name);
+                        fill('last_name', item.last_name);
+                        fill('country_code', item.country_code);
+                        fill('phone_number', item.phone_number);
+                        fill('mobile', item.mobile);
+                        existingUserEmail = item.email;
+
+                        if (item.country) {
+                            var targetCountry = String(item.country).trim().toLowerCase();
+                            $('#response select').each(function () {
+                                var selName = String($(this).attr('name') || '').toLowerCase();
+                                if (selName.indexOf('country') !== -1) {
+                                    var $sel = $(this);
+                                    $sel.find('option').each(function () {
+                                        var optVal = String($(this).val() || '').trim().toLowerCase();
+                                        var optTxt = String($(this).text() || '').trim().toLowerCase();
+                                        if (optVal === targetCountry || optTxt === targetCountry) {
+                                            $sel.val($(this).val()).trigger('change');
+                                            return false;
+                                        }
+                                    });
+                                }
+                            });
+                        }
+                    };
+
+                    $("#user_search, #email, #first_name").autocomplete({
+                        source: "{!!URL::route('post.newticket.autofill')!!}",
+                        minLength: 1,
+                        select: function (evt, ui) {
+                            evt.preventDefault();
+                            applySelectedUser(this.form, ui.item);
+                            if (this.id === 'user_search') {
+                                $(this).val(ui.item.first_name ? (ui.item.first_name + ' ' + (ui.item.last_name || '')).trim() : ui.item.email);
+                            }
                         }
                     });
                 });
