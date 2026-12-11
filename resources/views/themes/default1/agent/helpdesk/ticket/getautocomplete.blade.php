@@ -25,12 +25,19 @@ $json = [];
 foreach ($users as $user) {
     $fullName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) ?: $user->user_name;
     $roleTag = $user->role && $user->role !== 'user' ? ' [' . ucfirst($user->role) . ']' : '';
+    $resolvedCountry = $user->country;
+    if (empty($resolvedCountry) && !empty($user->country_code)) {
+        $codeClean = ltrim(trim((string) $user->country_code), '+');
+        if ($codeClean !== '') {
+            $resolvedCountry = \App\Model\helpdesk\Utility\CountryCode::where('phonecode', '=', $codeClean)->value('name');
+        }
+    }
     $parts = ['Name: ' . $fullName . $roleTag, 'Email: <' . $user->email . '>'];
     if (!empty($user->mobile)) {
         $parts[] = 'Mobile: ' . $user->mobile;
     }
-    if (!empty($user->country)) {
-        $parts[] = 'Country: ' . $user->country;
+    if (!empty($resolvedCountry)) {
+        $parts[] = 'Country: ' . $resolvedCountry;
     }
 
     $json[] = [
@@ -43,7 +50,7 @@ foreach ($users as $user) {
         'country_code' => $user->country_code,
         'mobile'       => $user->mobile,
         'phone_number' => $user->phone_number,
-        'country'      => $user->country,
+        'country'      => $resolvedCountry,
     ];
 }
 

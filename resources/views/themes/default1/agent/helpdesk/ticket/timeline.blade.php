@@ -1162,7 +1162,7 @@ if ($thread->title != "") {
                         <div id="assign_body">
                             <div class="mb-3">
                                 <label class="form-label fw-bold">Department</label>
-                                <select class="form-control" name="dept_id">
+                                <select class="form-control" name="dept_id" id="assign_dept_select">
                                     <?php $allDepts = App\Model\helpdesk\Agent\Department::orderBy('name')->get(); ?>
                                     @foreach($allDepts as $dpt)
                                         <option value="{{ $dpt->id }}" {{ (int) $tickets->dept_id === (int) $dpt->id ? 'selected' : '' }}>{{ $dpt->name }}</option>
@@ -1179,7 +1179,7 @@ if ($thread->title != "") {
                                 <option value="unassigned">-- Unassigned (Route to Selected Department) --</option>
                                 <optgroup label="Agents ( {!! $count_assign !!} )">
                                     @foreach($assign as $user)
-                                    <option value="user_{{$user->id}}" {{ (int) $tickets->assigned_to === (int) $user->id ? 'selected' : '' }}>
+                                    <option value="user_{{$user->id}}" data-dept="{{ $user->primary_dpt }}" {{ (int) $tickets->assigned_to === (int) $user->id ? 'selected' : '' }}>
                                         {{$user->first_name." ".$user->last_name}}{{ $user->primary_dpt && isset($deptMap[$user->primary_dpt]) ? ' (' . $deptMap[$user->primary_dpt] . ')' : '' }}
                                     </option>
                                     @endforeach
@@ -2363,6 +2363,26 @@ echo $ticket_data->title;
            $('#reply_content').summernote('pasteHTML', response);
         }
     }
+
+    $('#assign{{$tickets->id}}').on('shown.bs.modal', function () {
+        filterAssignAgentsByDept();
+    });
+
+    function filterAssignAgentsByDept() {
+        var deptId = String($('#assign_dept_select').val() || '');
+        var $select = $('#asssign');
+        $select.find('optgroup option').each(function () {
+            var optDept = String($(this).data('dept') || '');
+            var match = !deptId || optDept === deptId;
+            $(this).prop('disabled', !match).toggle(match);
+        });
+        var $selected = $select.find('option:selected');
+        if ($selected.length && $selected.prop('disabled')) {
+            $select.val('unassigned');
+        }
+    }
+
+    $(document).on('change', '#assign_dept_select', filterAssignAgentsByDept);
 
     // Change Due Date datepicker & quick hour presets
     $('#changeDueDate').on('shown.bs.modal', function () {

@@ -326,6 +326,7 @@ Route::middleware('web')->group(function () {
         Route::get('user-agen1', [Agent\helpdesk\DashboardController::class, 'userChartData']);
         Route::post('user-chart-range', [Agent\helpdesk\DashboardController::class, 'userChartData'])->name('post.user.chart');
         Route::resource('user', Agent\helpdesk\UserController::class); /* User router is used to control the CRUD of user */
+        Route::post('user/quick-store', [Agent\helpdesk\UserController::class, 'quickStore'])->name('user.quick-store');
         Route::get('user-export', [Agent\helpdesk\UserController::class, 'getExportUser'])->name('user.export'); /* User router is used to control the CRUD of user */
         Route::post('user-export', [Agent\helpdesk\UserController::class, 'exportUser'])->name('user.export.post'); /* User router is used to control the CRUD of user */
 

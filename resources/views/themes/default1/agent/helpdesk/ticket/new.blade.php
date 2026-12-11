@@ -101,6 +101,14 @@ class="active"
                             <label for="user_search"><i class="fa-solid fa-magnifying-glass"></i> Search Existing User (Name / Email / Mobile)</label>
                             <input type="text" id="user_search" class="form-control" placeholder="Type customer name, first name, email, or mobile..." autocomplete="off">
                         </div>
+                        <div class="col-md-6 d-flex align-items-end gap-2">
+                            <button type="button" class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#quickAddUserModal">
+                                <i class="fa-solid fa-user-plus"></i> Add New User
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" id="clear_user_selection">
+                                <i class="fa-solid fa-eraser"></i> Clear
+                            </button>
+                        </div>
                     </div>
                     <div class="row">
                         <div class="col-md-4">
@@ -185,19 +193,16 @@ class="active"
             <div class="card-body">
                 <!-- ticket options -->
                 <div class="mb-3">
-                    <div class="row mb-3">
-                        <div class="col-md-6">
-                            <label for="user_search"><i class="fa-solid fa-magnifying-glass"></i> Search Existing User (Name / Email / Mobile)</label>
-                            <input type="text" id="user_search" class="form-control" placeholder="Type customer name, first name, email, or mobile..." autocomplete="off">
-                        </div>
-                    </div>
                     <div class="row">
                         <div class="col-md-3">
                             <div class="mb-3">
                                 <label>{!! Lang::get('lang.help_topic') !!}:</label>
-                                <!-- helptopic -->
-                                <?php $helptopic = App\Model\helpdesk\Manage\Help_topic::where('status', '=', 1)->select('topic', 'id')->get(); ?>
-                                {!! html()->select('helptopic', ['Helptopic'=>$helptopic->pluck('topic','id')->toArray()], null)->class('form-control select')->id('selectid') !!}
+                                <?php $helptopicsList = App\Model\helpdesk\Manage\Help_topic::where('status', '=', 1)->select('topic', 'id', 'department')->get(); ?>
+                                <select name="helptopic" id="selectid" class="form-control select">
+                                    @foreach($helptopicsList as $ht)
+                                    <option value="{{ $ht->id }}" data-dept="{{ $ht->department }}">{{ $ht->topic }}</option>
+                                    @endforeach
+                                </select>
                             </div>
                         </div>
                         <div class="col-md-3">
@@ -220,15 +225,25 @@ class="active"
                             <!-- assign to -->
                             <div class="mb-3">
                                 <label>{!! Lang::get('lang.assign_to') !!}:</label>
-                                <?php $agents = App\User::where('role', '!=', 'user')->where('active', '=', 1)->orderBy('first_name')->get(); ?>
-                                {!! html()->select('assignto', [''=>'Select an Agent (or Auto by Country)','Agents'=>$agents->pluck('first_name','id')->toArray()], null)->class('form-control select') !!}
+                                <?php
+                                    $agents = App\User::where('role', '!=', 'user')->where('active', '=', 1)->orderBy('first_name')->get();
+                                    $departments = App\Model\helpdesk\Agent\Department::orderBy('name')->get();
+                                    $deptNamesMap = $departments->pluck('name', 'id');
+                                ?>
+                                <select name="assignto" id="newticket_assignto" class="form-control select">
+                                    <option value="">Select an Agent (or Auto by Country)</option>
+                                    @foreach($agents as $ag)
+                                    <option value="{{ $ag->id }}" data-dept="{{ $ag->primary_dpt }}">
+                                        {{ trim($ag->first_name . ' ' . $ag->last_name) ?: $ag->user_name }}{{ $ag->primary_dpt && isset($deptNamesMap[$ag->primary_dpt]) ? ' (' . $deptNamesMap[$ag->primary_dpt] . ')' : '' }}
+                                    </option>
+                                    @endforeach
+                                </select>
                             </div>
                         </div>
                         <div class="col-md-3">
                             <div class="mb-3">
                                 <label>Department:</label>
-                                <?php $departments = App\Model\helpdesk\Agent\Department::orderBy('name')->get(); ?>
-                                <select name="dept_id" class="form-control">
+                                <select name="dept_id" id="newticket_dept_id" class="form-control">
                                     <option value="">-- Default (From Help Topic) --</option>
                                     @foreach($departments as $dpt)
                                     <option value="{{ $dpt->id }}">{{ $dpt->name }}</option>
@@ -406,23 +421,93 @@ class="active"
                         existingUserEmail = item.email;
 
                         if (item.country) {
-                            var targetCountry = String(item.country).trim().toLowerCase();
-                            $('#response select').each(function () {
-                                var selName = String($(this).attr('name') || '').toLowerCase();
-                                if (selName.indexOf('country') !== -1) {
-                                    var $sel = $(this);
-                                    $sel.find('option').each(function () {
-                                        var optVal = String($(this).val() || '').trim().toLowerCase();
-                                        var optTxt = String($(this).text() || '').trim().toLowerCase();
-                                        if (optVal === targetCountry || optTxt === targetCountry) {
-                                            $sel.val($(this).val()).trigger('change');
-                                            return false;
-                                        }
-                                    });
-                                }
-                            });
+                            window.selectedUserCountry = item.country;
+                            selectCountryInCustomForm(item.country);
                         }
                     };
+
+                    function selectCountryInCustomForm(countryName) {
+                        if (!countryName) return;
+                        var targetCountry = String(countryName).trim().toLowerCase();
+                        $('#response select').each(function () {
+                            var selName = String($(this).attr('name') || '').toLowerCase();
+                            if (selName.indexOf('country') !== -1) {
+                                var $sel = $(this);
+                                $sel.find('option').each(function () {
+                                    var optVal = String($(this).val() || '').trim().toLowerCase();
+                                    var optTxt = String($(this).text() || '').trim().toLowerCase();
+                                    if (optVal === targetCountry || optTxt === targetCountry) {
+                                        $sel.val($(this).val()).trigger('change');
+                                        return false;
+                                    }
+                                });
+                            }
+                        });
+                    }
+
+                    function filterNewTicketAgentsByDept() {
+                        var deptId = String($('#newticket_dept_id').val() || '');
+                        if (!deptId) {
+                            deptId = String($('#selectid option:selected').data('dept') || '');
+                        }
+                        var $assignto = $('#newticket_assignto');
+                        $assignto.find('option').each(function () {
+                            if (!$(this).val()) return;
+                            var optDept = String($(this).data('dept') || '');
+                            var match = !deptId || optDept === deptId;
+                            $(this).prop('disabled', !match).toggle(match);
+                        });
+                        if ($assignto.find('option:selected').prop('disabled')) {
+                            $assignto.val('');
+                        }
+                    }
+
+                    $('#newticket_dept_id').on('change', filterNewTicketAgentsByDept);
+                    $('#selectid').on('change', function () {
+                        var topicDept = String($(this).find('option:selected').data('dept') || '');
+                        if (topicDept) {
+                            $('#newticket_dept_id').val(topicDept);
+                        }
+                        filterNewTicketAgentsByDept();
+                    });
+                    filterNewTicketAgentsByDept();
+
+                    $('#clear_user_selection').on('click', function () {
+                        existingUserEmail = null;
+                        window.selectedUserCountry = null;
+                        $('#user_search, #email, #first_name, #last_name, #phone_number, #mobile').val('').prop('readonly', false).removeClass('bg-light');
+                    });
+
+                    $('#quickAddUserForm').on('submit', function (e) {
+                        e.preventDefault();
+                        $('#quickUserAlert').empty();
+                        $('#quickUserSubmitBtn').prop('disabled', true);
+                        $.ajax({
+                            type: 'POST',
+                            url: "{{ route('user.quick-store') }}",
+                            data: $(this).serialize(),
+                            success: function (res) {
+                                $('#quickUserSubmitBtn').prop('disabled', false);
+                                if (res && res.user) {
+                                    var formEl = document.getElementById('form');
+                                    applySelectedUser(formEl, res.user);
+                                    $('#user_search').val((res.user.first_name + ' ' + (res.user.last_name || '')).trim());
+                                    $('#quickAddUserModal').modal('hide');
+                                    $('#quickAddUserForm')[0].reset();
+                                }
+                            },
+                            error: function (xhr) {
+                                $('#quickUserSubmitBtn').prop('disabled', false);
+                                var msg = 'Unable to create user.';
+                                if (xhr.responseJSON && xhr.responseJSON.errors) {
+                                    msg = Object.values(xhr.responseJSON.errors).map(function (v) { return v[0]; }).join('<br>');
+                                } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                                    msg = xhr.responseJSON.message;
+                                }
+                                $('#quickUserAlert').html('<div class="alert alert-danger py-2">' + msg + '</div>');
+                            }
+                        });
+                    });
 
                     $("#user_search, #email, #first_name").autocomplete({
                         source: "{!!URL::route('post.newticket.autofill')!!}",
@@ -456,6 +541,72 @@ class="active"
         });
     });
 </script>
+
+<!-- Quick Add New User Modal -->
+<div class="modal fade" id="quickAddUserModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="quickAddUserForm">
+                @csrf
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fa-solid fa-user-plus"></i> Add New User</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="quickUserAlert"></div>
+                    <div class="row g-2">
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label">First Name <span class="text-danger">*</span></label>
+                            <input type="text" name="first_name" class="form-control" required>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label">Last Name</label>
+                            <input type="text" name="last_name" class="form-control">
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Email <span class="text-danger">*</span></label>
+                        <input type="email" name="email" class="form-control" required>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label">Country</label>
+                            <?php $quickCountries = App\Model\helpdesk\Utility\CountryCode::orderBy('name')->get(['name', 'phonecode']); ?>
+                            <select name="country" id="quick_user_country" class="form-control" onchange="var c=this.options[this.selectedIndex].getAttribute('data-code'); if(c) document.getElementById('quick_user_code').value=c;">
+                                <option value="">-- Select Country --</option>
+                                @foreach($quickCountries as $qc)
+                                <option value="{{ $qc->name }}" data-code="{{ $qc->phonecode }}">{{ $qc->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-2 mb-2">
+                            <label class="form-label">Code</label>
+                            <input type="text" name="country_code" id="quick_user_code" class="form-control" value="91">
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <label class="form-label">Mobile</label>
+                            <input type="text" name="mobile" class="form-control">
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Organization</label>
+                        <?php $quickOrgs = App\Model\helpdesk\Agent_panel\Organization::orderBy('name')->get(['id', 'name']); ?>
+                        <select name="org_id" class="form-control">
+                            <option value="">-- Optional --</option>
+                            @foreach($quickOrgs as $qo)
+                            <option value="{{ $qo->id }}">{{ $qo->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-success" id="quickUserSubmitBtn">Create &amp; Select User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
 @stop
 

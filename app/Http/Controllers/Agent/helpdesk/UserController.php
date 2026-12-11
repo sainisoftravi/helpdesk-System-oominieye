@@ -1093,4 +1093,58 @@ class UserController extends Controller
             echo "<option value='user_$user->id'>".$user->name().'</option>';
         }
     }
+
+    /**
+     * Quick-create a customer/user via AJAX from the Agent /newticket page.
+     */
+    public function quickStore(Request $request)
+    {
+        $data = $request->validate([
+            'first_name'   => 'required|string|max:120',
+            'last_name'    => 'nullable|string|max:120',
+            'email'        => 'required|email|max:191|unique:users,email',
+            'country'      => 'nullable|string|max:120',
+            'country_code' => 'nullable|string|max:20',
+            'mobile'       => 'nullable|string|max:30',
+            'phone_number' => 'nullable|string|max:30',
+            'org_id'       => 'nullable|exists:organization,id',
+        ]);
+
+        $phoneCode = ltrim(trim((string) ($data['country_code'] ?? '')), '+');
+        if ($phoneCode === '' && !empty($data['country'])) {
+            $phoneCode = (string) (CountryCode::where('name', '=', $data['country'])->value('phonecode') ?? '');
+        }
+
+        $user = new User();
+        $user->first_name = $data['first_name'];
+        $user->last_name = $data['last_name'] ?? '';
+        $user->email = $data['email'];
+        $user->user_name = $data['email'];
+        $user->country = $data['country'] ?? null;
+        $user->country_code = $phoneCode ?: '91';
+        $user->mobile = !empty($data['mobile']) ? $data['mobile'] : null;
+        $user->phone_number = (string) ($data['phone_number'] ?? '');
+        $user->password = Hash::make($this->generateRandomString());
+        $user->role = 'user';
+        $user->active = 1;
+        $user->save();
+
+        if (!empty($data['org_id'])) {
+            $this->storeUserOrgRelation($user->id, $data['org_id']);
+        }
+
+        return response()->json([
+            'user' => [
+                'id'           => $user->id,
+                'email'        => $user->email,
+                'user_name'    => $user->user_name,
+                'first_name'   => $user->first_name,
+                'last_name'    => $user->last_name,
+                'country_code' => $user->country_code,
+                'mobile'       => $user->mobile,
+                'phone_number' => $user->phone_number,
+                'country'      => $user->country,
+            ],
+        ]);
+    }
 }
