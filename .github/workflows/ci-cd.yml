@@ -13,12 +13,13 @@ env:
   NAMESPACE: helpdesk
 
 jobs:
-  detect-changes:
-    name: Detect Changed Tiers
-    runs-on: [self-hosted, Linux, X64]
-    outputs:
-      frontend: ${{ steps.filter.outputs.frontend }}
-      backend: ${{ steps.filter.outputs.backend }}
+  build-and-deploy:
+    name: Build & Deploy (${{ matrix.cluster }})
+    strategy:
+      fail-fast: false
+      matrix:
+        cluster: [uae, chennai]
+    runs-on: [self-hosted, Linux, X64, ${{ matrix.cluster }}]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -33,7 +34,7 @@ jobs:
             CTR="sudo k3s ctr"
           fi
 
-          # Always build if triggered manually or if image is missing in k3s
+          # Always build if triggered manually or if image is missing in this cluster's k3s
           BUILD_FRONTEND="false"
           BUILD_BACKEND="false"
 
@@ -64,18 +65,10 @@ jobs:
 
           echo "frontend=${BUILD_FRONTEND}" >> "$GITHUB_OUTPUT"
           echo "backend=${BUILD_BACKEND}" >> "$GITHUB_OUTPUT"
-          echo "Build plan -> frontend=${BUILD_FRONTEND}, backend=${BUILD_BACKEND}"
-
-  build-frontend:
-    name: Build & Import Frontend (Nginx)
-    needs: detect-changes
-    if: needs.detect-changes.outputs.frontend == 'true'
-    runs-on: [self-hosted, Linux, X64]
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+          echo "[${{ matrix.cluster }}] Build plan -> frontend=${BUILD_FRONTEND}, backend=${BUILD_BACKEND}"
 
       - name: Build Frontend Docker image
+        if: steps.filter.outputs.frontend == 'true'
         run: |
           docker build -f Dockerfile.frontend \
             -t "${FRONTEND_IMAGE}:${IMAGE_TAG}" \
@@ -83,6 +76,7 @@ jobs:
             .
 
       - name: Import Frontend image into k3s (k8s.io namespace)
+        if: steps.filter.outputs.frontend == 'true'
         run: |
           if k3s ctr version >/dev/null 2>&1; then
             docker save "${FRONTEND_IMAGE}:${IMAGE_TAG}" "${FRONTEND_IMAGE}:latest" | k3s ctr -n k8s.io images import -
@@ -90,16 +84,8 @@ jobs:
             docker save "${FRONTEND_IMAGE}:${IMAGE_TAG}" "${FRONTEND_IMAGE}:latest" | sudo k3s ctr -n k8s.io images import -
           fi
 
-  build-backend:
-    name: Build & Import Backend (PHP-FPM)
-    needs: detect-changes
-    if: needs.detect-changes.outputs.backend == 'true'
-    runs-on: [self-hosted, Linux, X64]
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
       - name: Build Backend Docker image
+        if: steps.filter.outputs.backend == 'true'
         run: |
           docker build -f Dockerfile.backend \
             -t "${BACKEND_IMAGE}:${IMAGE_TAG}" \
@@ -107,21 +93,13 @@ jobs:
             .
 
       - name: Import Backend image into k3s (k8s.io namespace)
+        if: steps.filter.outputs.backend == 'true'
         run: |
           if k3s ctr version >/dev/null 2>&1; then
             docker save "${BACKEND_IMAGE}:${IMAGE_TAG}" "${BACKEND_IMAGE}:latest" | k3s ctr -n k8s.io images import -
           else
             docker save "${BACKEND_IMAGE}:${IMAGE_TAG}" "${BACKEND_IMAGE}:latest" | sudo k3s ctr -n k8s.io images import -
           fi
-
-  deploy:
-    name: Deploy Updated Tiers to k3s
-    needs: [detect-changes, build-frontend, build-backend]
-    if: always() && (needs.build-frontend.result == 'success' || needs.build-frontend.result == 'skipped') && (needs.build-backend.result == 'success' || needs.build-backend.result == 'skipped')
-    runs-on: [self-hosted, Linux, X64]
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
 
       - name: Ensure namespace & secrets exist, then apply k8s manifests
         run: |
@@ -152,17 +130,17 @@ jobs:
 
           $KUBECTL apply -k k8s/
 
-          if [ "${{ needs.detect-changes.outputs.frontend }}" = "true" ]; then
+          if [ "${{ steps.filter.outputs.frontend }}" = "true" ]; then
             $KUBECTL set image deployment/helpdesk-frontend frontend="${FRONTEND_IMAGE}:${IMAGE_TAG}" -n "${NAMESPACE}"
           fi
 
-          if [ "${{ needs.detect-changes.outputs.backend }}" = "true" ]; then
+          if [ "${{ steps.filter.outputs.backend }}" = "true" ]; then
             $KUBECTL set image deployment/helpdesk-backend backend="${BACKEND_IMAGE}:${IMAGE_TAG}" -n "${NAMESPACE}"
             $KUBECTL set image deployment/helpdesk-worker worker="${BACKEND_IMAGE}:${IMAGE_TAG}" -n "${NAMESPACE}"
             $KUBECTL set image deployment/helpdesk-scheduler scheduler="${BACKEND_IMAGE}:${IMAGE_TAG}" -n "${NAMESPACE}"
           fi
 
-          if [ "${{ needs.detect-changes.outputs.backend }}" = "true" ]; then
+          if [ "${{ steps.filter.outputs.backend }}" = "true" ]; then
             $KUBECTL rollout status deployment/helpdesk-backend -n "${NAMESPACE}" --timeout=180s
             $KUBECTL rollout status deployment/helpdesk-worker -n "${NAMESPACE}" --timeout=180s
             $KUBECTL rollout status deployment/helpdesk-scheduler -n "${NAMESPACE}" --timeout=180s
@@ -170,7 +148,7 @@ jobs:
             $KUBECTL exec -n "${NAMESPACE}" deployment/helpdesk-backend -- php artisan optimize:clear
           fi
 
-          if [ "${{ needs.detect-changes.outputs.frontend }}" = "true" ]; then
+          if [ "${{ steps.filter.outputs.frontend }}" = "true" ]; then
             $KUBECTL rollout status deployment/helpdesk-frontend -n "${NAMESPACE}" --timeout=120s
           fi
 
