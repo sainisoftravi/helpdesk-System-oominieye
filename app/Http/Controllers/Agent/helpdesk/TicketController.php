@@ -3574,7 +3574,7 @@ class TicketController extends Controller
      */
     public function inbox_ticket_list()
     {
-        return view('themes.default1.agent.helpdesk.ticket.inbox');
+        return redirect()->route('tickets-view');
     }
 
     /**

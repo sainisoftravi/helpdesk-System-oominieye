@@ -18,3 +18,10 @@ patches:
       - op: replace
         path: /data/DB_PORT
         value: "30306"
+      # Enable local read replica for instant reads once MySQL GTID replication (UAE -> Chennai) is active:
+      # - op: replace
+      #   path: /data/DB_READ_HOST
+      #   value: "helpdesk-mysql"
+      # - op: replace
+      #   path: /data/DB_READ_PORT
+      #   value: "3306"

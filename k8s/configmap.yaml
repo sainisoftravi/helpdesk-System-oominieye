@@ -15,6 +15,8 @@ data:
   DB_INSTALL: "1"
   DB_HOST: "helpdesk-mysql"
   DB_PORT: "3306"
+  DB_READ_HOST: ""
+  DB_READ_PORT: ""
   DB_DATABASE: "helpdesk"
   CACHE_DRIVER: "redis"
   SESSION_DRIVER: "redis"

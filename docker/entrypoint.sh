@@ -30,6 +30,16 @@ if [ -f storage/app/.env ]; then
     [ -n "${APP_URL:-}" ] && sed -i "s|^APP_URL=.*|APP_URL=${APP_URL}|" storage/app/.env
     [ -n "${DB_HOST:-}" ] && sed -i "s|^DB_HOST=.*|DB_HOST=${DB_HOST}|" storage/app/.env
     [ -n "${DB_PORT:-}" ] && sed -i "s|^DB_PORT=.*|DB_PORT=${DB_PORT}|" storage/app/.env
+    if grep -q '^DB_READ_HOST=' storage/app/.env; then
+        sed -i "s|^DB_READ_HOST=.*|DB_READ_HOST=${DB_READ_HOST:-}|" storage/app/.env
+    else
+        echo "DB_READ_HOST=${DB_READ_HOST:-}" >> storage/app/.env
+    fi
+    if grep -q '^DB_READ_PORT=' storage/app/.env; then
+        sed -i "s|^DB_READ_PORT=.*|DB_READ_PORT=${DB_READ_PORT:-}|" storage/app/.env
+    else
+        echo "DB_READ_PORT=${DB_READ_PORT:-}" >> storage/app/.env
+    fi
     ln -sf /var/www/html/storage/app/.env /var/www/html/.env
 elif [ "${DB_INSTALL:-}" = "1" ]; then
     RESOLVED_APP_KEY="${APP_KEY:-}"
