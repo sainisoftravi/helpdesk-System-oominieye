@@ -11,7 +11,7 @@ patches:
     patch: |-
       - op: replace
         path: /data/APP_URL
-        value: "https://oomnieye-helpdesk.in.labstackops.top"
+        value: "https://oomnieye-helpdesk-in.labstackops.top"
       - op: replace
         path: /data/DB_HOST
         value: "100.124.103.28"
