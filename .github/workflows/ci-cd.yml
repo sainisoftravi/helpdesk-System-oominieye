@@ -140,7 +140,11 @@ jobs:
           $KUBECTL delete deployment helpdesk-web -n "${NAMESPACE}" --ignore-not-found
           $KUBECTL delete cronjob helpdesk-scheduler -n "${NAMESPACE}" --ignore-not-found
 
-          $KUBECTL apply -k k8s/
+          if [ -d "k8s/overlays/${{ matrix.cluster }}" ]; then
+            $KUBECTL apply -k "k8s/overlays/${{ matrix.cluster }}/"
+          else
+            $KUBECTL apply -k k8s/
+          fi
 
           if [ "${{ steps.filter.outputs.frontend }}" = "true" ]; then
             $KUBECTL set image deployment/helpdesk-frontend frontend="${FRONTEND_IMAGE}:${IMAGE_TAG}" -n "${NAMESPACE}"

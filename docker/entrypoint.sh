@@ -27,6 +27,9 @@ chmod -R 775 storage bootstrap/cache public/uploads public/lb-faveo/media/compan
 
 # Persist .env across pod restarts via PVC, or auto-generate when DB_INSTALL=1
 if [ -f storage/app/.env ]; then
+    [ -n "${APP_URL:-}" ] && sed -i "s|^APP_URL=.*|APP_URL=${APP_URL}|" storage/app/.env
+    [ -n "${DB_HOST:-}" ] && sed -i "s|^DB_HOST=.*|DB_HOST=${DB_HOST}|" storage/app/.env
+    [ -n "${DB_PORT:-}" ] && sed -i "s|^DB_PORT=.*|DB_PORT=${DB_PORT}|" storage/app/.env
     ln -sf /var/www/html/storage/app/.env /var/www/html/.env
 elif [ "${DB_INSTALL:-}" = "1" ]; then
     RESOLVED_APP_KEY="${APP_KEY:-}"
