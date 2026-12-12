@@ -140,10 +140,14 @@ jobs:
           $KUBECTL delete deployment helpdesk-web -n "${NAMESPACE}" --ignore-not-found
           $KUBECTL delete cronjob helpdesk-scheduler -n "${NAMESPACE}" --ignore-not-found
 
-          if [ -d "k8s/overlays/${{ matrix.cluster }}" ]; then
-            $KUBECTL apply -k "k8s/overlays/${{ matrix.cluster }}/"
+          if [ -d "k8s-overlays/${{ matrix.cluster }}" ]; then
+            $KUBECTL apply -k "k8s-overlays/${{ matrix.cluster }}/"
           else
             $KUBECTL apply -k k8s/
+          fi
+
+          if [ "${{ steps.filter.outputs.backend }}" != "true" ] && git diff --name-only HEAD~1 HEAD 2>/dev/null | grep -qE '^k8s'; then
+            $KUBECTL rollout restart deployment/helpdesk-backend deployment/helpdesk-worker deployment/helpdesk-scheduler -n "${NAMESPACE}"
           fi
 
           if [ "${{ steps.filter.outputs.frontend }}" = "true" ]; then
