@@ -98,10 +98,11 @@ class UserController extends Controller
         $settings = $settings->first();
         $pagination = $settings->pagination;
         $search = $request->input('s');
-        $result = $article->where(function ($query) use ($search) {
-            $query->where('name', 'LIKE', '%'.$search.'%')
-                ->orWhere('slug', 'LIKE', '%'.$search.'%')
-                ->orWhere('description', 'LIKE', '%'.$search.'%');
+        $escapedSearch = addcslashes((string) $search, '%_\\');
+        $result = $article->where(function ($query) use ($escapedSearch) {
+            $query->where('name', 'LIKE', '%'.$escapedSearch.'%')
+                ->orWhere('slug', 'LIKE', '%'.$escapedSearch.'%')
+                ->orWhere('description', 'LIKE', '%'.$escapedSearch.'%');
         })->where('type', '1');
         // same visibility as the article list: guests and users only see public articles
         if ($this->viewerIsGuestOrCustomer()) {
