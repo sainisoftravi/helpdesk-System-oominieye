@@ -23,8 +23,8 @@
                     <td style="padding:20px 24px; border-bottom:3px solid #1e3a8a; background:#ffffff;">
                         <table width="100%" cellpadding="0" cellspacing="0">
                             <tr>
-                                <td style="vertical-align:middle;">
-                                    <img src="{{ $logoUrl }}" alt="Company Logo" style="max-height:52px; width:auto; display:block;">
+                                <td width="80" style="vertical-align:middle; width:80px;">
+                                    <img src="{{ $logoUrl }}" alt="Company Logo" width="60" height="60" style="width:60px; height:60px; max-width:60px; max-height:60px; object-fit:contain; display:block;">
                                 </td>
                                 <td align="right" style="vertical-align:middle;">
                                     <div style="font-size:19px; font-weight:700; color:#1e3a8a; margin:0;">{{ $reportTitle ?? 'Ticket Status & User-Wise Report' }}</div>
