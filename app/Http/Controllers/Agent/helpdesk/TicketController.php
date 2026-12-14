@@ -1939,7 +1939,14 @@ class TicketController extends Controller
                         return response('Please select an agent from the new department to transfer this ticket.', 422);
                     }
                     $targetParts = explode('_', $UserEmail);
-                    $targetUser = isset($targetParts[1]) ? User::where('email', '=', $targetParts[1])->first() : null;
+                    $targetUser = null;
+                    if ($targetParts[0] === 'user' && isset($targetParts[1])) {
+                        $targetUser = User::find((int) $targetParts[1]);
+                    } elseif (is_numeric($UserEmail)) {
+                        $targetUser = User::find((int) $UserEmail);
+                    } elseif (isset($targetParts[1])) {
+                        $targetUser = User::where('email', '=', $targetParts[1])->first();
+                    }
                     if (!$targetUser || ((int) $targetUser->primary_dpt !== (int) $newDept->id && (int) $newDept->manager !== (int) $targetUser->id)) {
                         return response('Selected agent must belong to the target department (' . $newDept->name . ').', 422);
                     }
