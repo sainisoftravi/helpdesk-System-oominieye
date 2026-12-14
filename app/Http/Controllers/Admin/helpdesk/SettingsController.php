@@ -456,11 +456,61 @@ class SettingsController extends Controller
             $work->save();
             $this->saveConditions();
 
+            // Save Daily / Weekly Ticket Summary Report settings
+            \App\Http\Controllers\Agent\helpdesk\NotificationController::saveReportSetting('ticket_report_daily_enabled', $request->boolean('ticket_report_daily_enabled') ? '1' : '0');
+            \App\Http\Controllers\Agent\helpdesk\NotificationController::saveReportSetting('ticket_report_daily_time', trim((string) ($request->input('ticket_report_daily_time') ?: '09:00')));
+            \App\Http\Controllers\Agent\helpdesk\NotificationController::saveReportSetting('ticket_report_weekly_enabled', $request->boolean('ticket_report_weekly_enabled') ? '1' : '0');
+            \App\Http\Controllers\Agent\helpdesk\NotificationController::saveReportSetting('ticket_report_weekly_day', (string) $request->input('ticket_report_weekly_day', '1'));
+            \App\Http\Controllers\Agent\helpdesk\NotificationController::saveReportSetting('ticket_report_weekly_time', trim((string) ($request->input('ticket_report_weekly_time') ?: '09:00')));
+            \App\Http\Controllers\Agent\helpdesk\NotificationController::saveReportSetting('ticket_report_send_dept_leads', $request->boolean('ticket_report_send_dept_leads') ? '1' : '0');
+
+            $recEmails = $request->input('report_rec_email', []);
+            $recDepts = $request->input('report_rec_dept', []);
+            $recFreqs = $request->input('report_rec_freq', []);
+            $recipients = [];
+            if (is_array($recEmails)) {
+                foreach ($recEmails as $idx => $em) {
+                    $em = trim((string) $em);
+                    if ($em !== '' && filter_var($em, FILTER_VALIDATE_EMAIL)) {
+                        $recipients[] = [
+                            'email'         => $em,
+                            'department_id' => $recDepts[$idx] ?? 'all',
+                            'frequency'     => in_array(($recFreqs[$idx] ?? 'daily'), ['daily', 'weekly', 'both'], true) ? $recFreqs[$idx] : 'daily',
+                        ];
+                    }
+                }
+            }
+            \App\Http\Controllers\Agent\helpdesk\NotificationController::saveReportSetting('ticket_report_recipients', json_encode($recipients));
+
             /* redirect to Index page with Success Message */
             return redirect('job-scheduler')->with('success', Lang::get('lang.job-scheduler-success'));
         } catch (Exception $e) {
             /* redirect to Index page with Fails Message */
             return redirect('job-scheduler')->with('fails', Lang::get('lang.job-scheduler-error').'<li>'.$e->getMessage().'</li>');
+        }
+    }
+
+    /**
+     * Send an immediate test Ticket Status & User-Wise Summary email.
+     */
+    public function sendTestSummaryReport(\Illuminate\Http\Request $request)
+    {
+        try {
+            $toEmail = trim((string) $request->input('test_email')) ?: (\Auth::user()->email ?? '');
+            if ($toEmail === '' || !filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
+                return response()->json(['ok' => false, 'message' => 'Please enter a valid test email address.'], 422);
+            }
+            $mode = $request->input('mode') === 'weekly' ? 'weekly' : 'daily';
+            $mail = new \App\Http\Controllers\Common\PhpMailController();
+            $notifier = new \App\Http\Controllers\Agent\helpdesk\NotificationController($mail);
+            $sent = $notifier->sendConfiguredReports($mode, $toEmail);
+
+            return response()->json([
+                'ok'      => $sent > 0,
+                'message' => $sent > 0 ? ('Test ' . $mode . ' summary report sent to ' . $toEmail) : 'Failed to send test report. Check mail settings.',
+            ]);
+        } catch (Exception $e) {
+            return response()->json(['ok' => false, 'message' => $e->getMessage()], 500);
         }
     }
 

@@ -219,6 +219,15 @@ class="nav-link active"
                     @endforeach
                 </select>
             </div>
+            <div class="col-sm-4 mb-3 d-flex align-items-end">
+                <div class="form-check mb-2">
+                    <input type="checkbox" class="form-check-input" id="mute_ticket_alerts" name="mute_ticket_alerts" value="1" {{ old('mute_ticket_alerts', !empty($user->mute_ticket_alerts)) ? 'checked' : '' }}>
+                    <label class="form-check-label" for="mute_ticket_alerts">
+                        <strong>Mute Ticket &amp; Reply Email Alerts</strong>
+                        <small class="d-block text-muted">Executive / Director Mode: receives only own created ticket alerts &amp; summary reports.</small>
+                    </label>
+                </div>
+            </div>
         </div>
         @endif
 

@@ -179,6 +179,37 @@ class = "nav-item active"
                                 <div class="invalid-feedback d-block">{{ $errors->first('help_topic') }}</div>
                             @endif
                         </div>
+                        <?php
+                            $teamCountries = App\Model\helpdesk\Agent\Teams::where('status', '=', 1)
+                                ->whereNotNull('country')
+                                ->where('country', '!=', '')
+                                ->pluck('country')
+                                ->toArray();
+                            $agentCountries = App\User::where('role', '!=', 'user')
+                                ->where('active', '=', 1)
+                                ->whereNotNull('country')
+                                ->where('country', '!=', '')
+                                ->pluck('country')
+                                ->toArray();
+                            $activeCountries = [];
+                            foreach (array_merge($teamCountries, $agentCountries) as $cName) {
+                                $clean = trim((string) $cName);
+                                if ($clean !== '') {
+                                    $activeCountries[strtolower($clean)] = ucwords(strtolower($clean));
+                                }
+                            }
+                            asort($activeCountries);
+                            $defaultUserCountry = Auth::user() ? trim((string) (Auth::user()->country ?? '')) : '';
+                        ?>
+                        <div class="col-md-12 mb-3">
+                            <label for="ticket_country">Country <small class="text-muted">(Leave default to route to your enrolled country team)</small></label>
+                            <select name="ticket_country" id="ticket_country" class="form-control">
+                                <option value="">-- Default Country{{ $defaultUserCountry !== '' ? ' (' . $defaultUserCountry . ')' : ' (Auto)' }} --</option>
+                                @foreach($activeCountries as $countryOpt)
+                                    <option value="{{ $countryOpt }}" {{ old('ticket_country') === $countryOpt ? 'selected' : '' }}>{{ $countryOpt }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                         <!-- priority -->
                          <?php
                          $Priority = App\Model\helpdesk\Settings\CommonSettings::select('status')->where('option_name','=', 'user_priority')->first();

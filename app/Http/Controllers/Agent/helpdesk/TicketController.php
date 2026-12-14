@@ -1821,9 +1821,14 @@ class TicketController extends Controller
         $department = Department::find($deptId);
         $managerId = $department ? (int) $department->manager : 0;
 
-        $staff = User::whereIn('role', ['admin', 'agent'])
-            ->where('active', '=', 1)
-            ->where(function ($q) use ($deptId, $managerId) {
+        $staffQuery = User::whereIn('role', ['admin', 'agent'])
+            ->where('active', '=', 1);
+        if (\Schema::hasColumn('users', 'mute_ticket_alerts')) {
+            $staffQuery->where(function ($q) {
+                $q->whereNull('mute_ticket_alerts')->orWhere('mute_ticket_alerts', '=', 0);
+            });
+        }
+        $staff = $staffQuery->where(function ($q) use ($deptId, $managerId) {
                 $q->where('primary_dpt', '=', $deptId);
                 if ($managerId > 0) {
                     $q->orWhere('id', '=', $managerId);

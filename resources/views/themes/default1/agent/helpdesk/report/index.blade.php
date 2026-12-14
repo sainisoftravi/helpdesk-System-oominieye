@@ -243,10 +243,16 @@ class="active"
     </div>
 </div><!-- /.box -->
 
+<style>
+    #user-wise-table { font-size: 1rem; }
+    #user-wise-table thead th { font-size: 1rem; font-weight: 700; padding: 12px 10px; }
+    #user-wise-table tbody td { font-size: 1rem; padding: 11px 10px; }
+    #user-wise-table .badge { font-size: 0.95rem; padding: 0.42em 0.75em; min-width: 28px; }
+</style>
 <div class="card card-light mb-3">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <h3 class="card-title mb-0"><i class="fa-solid fa-users"></i> User-Wise Ticket Report</h3>
-        <small class="text-muted" id="summary-filter-label"></small>
+        <h3 class="card-title mb-0" style="font-size: 1.15rem;"><i class="fa-solid fa-users"></i> User-Wise Ticket Report</h3>
+        <span class="text-muted" id="summary-filter-label" style="font-size: 0.95rem;"></span>
     </div>
     <div class="card-body table-responsive">
         <table class="table table-bordered table-hover align-middle mb-0" id="user-wise-table">

@@ -14,7 +14,7 @@ class SendReport extends Command
      *
      * @var string
      */
-    protected $signature = 'report:send';
+    protected $signature = 'report:send {--mode=legacy : legacy or auto}';
 
     /**
      * The console command description.
@@ -45,7 +45,9 @@ class SendReport extends Command
                 $mail = new PhpMailController();
                 $mail->setQueue();
                 $this_report = new NotificationController($mail);
-                $report = $this_report->send_notification();
+                $report = ($this->option('mode') === 'auto')
+                    ? $this_report->sendDueScheduledReports()
+                    : $this_report->send_notification();
 
                 if ($report !== 0) {
                     loging('sending-mail-report', 'Report has send', 'info');

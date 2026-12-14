@@ -307,10 +307,20 @@ class ReportController extends Controller
         $startAt = $this->parseReportDate($startRaw, true) ?? Carbon::now('Asia/Kolkata')->subDays(29)->startOfDay();
         $endAt = $this->parseReportDate($endRaw, false) ?? Carbon::now('Asia/Kolkata')->endOfDay();
 
+        return self::computeSummaryData($deptId, $helpTopicId, $filterUserId, $startAt, $endAt);
+    }
+
+    /**
+     * Compute Ticket Status KPIs and User-Wise Breakdown for web reports, PDFs, and scheduled emails.
+     */
+    public static function computeSummaryData($deptId = 'all', $helpTopicId = 'all', $filterUserId = 'all', ?Carbon $startAt = null, ?Carbon $endAt = null): array
+    {
+        $startAt = $startAt ?? Carbon::now('Asia/Kolkata')->subDays(29)->startOfDay();
+        $endAt = $endAt ?? Carbon::now('Asia/Kolkata')->endOfDay();
+
         $openStatusIds = getStatusArray('open');
         $closedStatusIds = getStatusArray('closed');
         $inProgressStatusIds = Ticket_Status::where('state', 'open')->where('id', '>', 1)->pluck('id')->toArray();
-        $now = Carbon::now();
 
         $baseQuery = function () use ($deptId, $helpTopicId, $filterUserId) {
             $q = Tickets::query();

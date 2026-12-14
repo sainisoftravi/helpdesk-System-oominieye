@@ -170,6 +170,7 @@ Route::middleware('web')->group(function () {
         Route::get('job-scheduler', [Admin\helpdesk\SettingsController::class, 'getSchedular'])->name('get.job.scheder'); //to get ob scheduler form page
 
         Route::patch('post-scheduler', [Admin\helpdesk\SettingsController::class, 'postSchedular'])->name('post.job.scheduler'); //to update job scheduler
+        Route::post('job-scheduler/test-report', [Admin\helpdesk\SettingsController::class, 'sendTestSummaryReport'])->name('admin.report.test-send');
         Route::get('agent-profile-page/{id}', [Admin\helpdesk\AgentController::class, 'agent_profile'])->name('agent.profile.page');
         Route::get('getcompany', [Admin\helpdesk\SettingsController::class, 'getcompany'])->name('getcompany'); // direct to company setting page
 

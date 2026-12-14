@@ -44,6 +44,7 @@ class Kernel extends ConsoleKernel
             // during maintenance mode, which is exactly when it is needed.
             $schedule->command('update:finalize')->everyFiveMinutes()->evenInMaintenanceMode()->withoutOverlapping();
             $schedule->command('projects:run-triggers')->everyFifteenMinutes()->withoutOverlapping();
+            $schedule->command('report:send --mode=auto')->everyFiveMinutes()->withoutOverlapping();
 
             $this->execute($schedule, 'fetching');
             $this->execute($schedule, 'notification');

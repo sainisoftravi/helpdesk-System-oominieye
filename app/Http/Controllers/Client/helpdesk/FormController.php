@@ -240,6 +240,9 @@ class FormController extends Controller
             if (User::isBannedEmail($email) || ($authUser instanceof User && $authUser->isBanned())) {
                 return Redirect::back()->withInput($request->except('password'))->with('fails', Lang::get('lang.email-is-banned'));
             }
+            if ($request->filled('ticket_country')) {
+                $form_extras['ticket_country'] = trim((string) $request->input('ticket_country'));
+            }
             event(new \App\Events\ClientTicketFormPost($form_extras, $email, $source));
             $result = $this->TicketWorkflowController->workflow($email, $name, $subject, $details, $phone, $phonecode, $mobile_number, $helptopic, $sla, $priority, $source, $collaborator, $department, $assignto, $team_assign, $status, $form_extras, $auto_response);
             // dd($result);

@@ -2,25 +2,21 @@
 
 namespace App\Http\Controllers\Agent\helpdesk;
 
-//  controllers
 use App\Http\Controllers\Common\PhpMailController;
-//  Model
 use App\Http\Controllers\Controller;
 use App\Model\helpdesk\Agent\Department;
-use App\Model\helpdesk\Agent\Teams;
 use App\Model\helpdesk\Settings\Company;
 use App\Model\helpdesk\Settings\Email;
 use App\Model\helpdesk\Utility\Log_notification;
+use App\Model\MailJob\Condition;
 use App\User;
-use View;
-
-// classes
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\View;
 
 /**
  * NotificationController
- * This controller is used to send daily notifications.
- *
- * @author      Ladybird <info@ladybirdweb.com>
+ * Sends Daily & Weekly Ticket Status & User-Wise Summary Reports via email.
  */
 class NotificationController extends Controller
 {
@@ -30,193 +26,187 @@ class NotificationController extends Controller
     }
 
     /**
-     *  This function is for sending daily report/notification about the system.
-     * */
+     * Triggered by legacy notification cron (`report:send`).
+     */
     public function send_notification()
     {
-        //        dd('sdckjdsc');
-        //fetching email settings
         $email = Email::where('id', '=', '1')->first();
-        //dd('yes');
-        $send = 0;
-        $date = [0];
-        // dd($date);
-        // checking if the daily notification is enabled or not
-        if ($email->notification_cron == 1) {
-            // checking if current date is equal to the last entered daily notification log
-            $notification = Log_notification::where('log', '=', 'NOT-1')->orderBy('id', 'DESC')->first();
-            if ($notification) {
-                $date = explode(' ', $notification->created_at);
-            }
-            // if (date('Y-m-d') !== $date[0]) {
-            // creating a daily notification log
-
-            $company = $this->company();
-            // Send notification details to admin
-            $send += $this->send_notification_to_admin($company);
-            // Send notification details to team lead
-            $send += $this->send_notification_to_team_lead($company);
-            // Send notification details to manager of a department
-            $send += $this->send_notification_to_manager($company);
-            // Send notification details to all the agents
-            $send += $this->send_notification_to_agent($company);
-            //}
-            Log_notification::create(['log' => 'NOT-1']);
+        if (!$email || (int) $email->notification_cron !== 1) {
+            return 0;
         }
+
+        $condition = (new Condition())->getConditionValue('notification');
+        $mode = (($condition['condition'] ?? '') === 'weekly') ? 'weekly' : 'daily';
+
+        $send = $this->sendConfiguredReports($mode);
+        Log_notification::create(['log' => 'NOT-1']);
 
         return $send;
     }
 
     /**
-     *  Admin Notification/Report.
-     *
-     *  @param company
-     *
-     * @return mail
-     * */
-    public function send_notification_to_admin($company)
-    {
-        // get all admin users
-        $users = User::where('role', '=', 'admin')->get();
-        foreach ($users as $user) {
-            // Send notification details to admin
-            $email = $user->email;
-            $user_name = $user->first_name.' '.$user->last_name;
-            $view = View::make('emails.notifications.admin', ['company' => $company, 'name' => $user_name]);
-            $contents = $view->render();
-            $from = $this->PhpMailController->mailfrom('1', '0');
-            $to = [
-                'name'  => $user_name,
-                'email' => $email,
-            ];
-            $message = [
-                'subject'  => 'Daily Report',
-                'scenario' => null,
-                'body'     => $contents,
-            ];
-
-            return $this->PhpMailController->sendEmail($from, $to, $message);
-        }
-    }
-
-    /**
-     *  Department Manager Notification/Report.
-     *
-     * @return mail
-     * */
-    public function send_notification_to_manager($company)
-    {
-        // get all department managers
-        $depts = Department::all();
-        foreach ($depts as $dept) {
-            if (isset($dept->manager)) {
-                $dept_name = $dept->name;
-                $users = User::where('id', '=', $dept->manager)->get();
-                foreach ($users as $user) {
-                    // Send notification details to manager of a department
-                    $email = $user->email;
-                    $user_name = $user->first_name.' '.$user->last_name;
-                    $view = View::make('emails.notifications.manager', ['company' => $company, 'name' => $user_name]);
-                    $contents = $view->render();
-                    $from = $this->PhpMailController->mailfrom('1', '0');
-                    $to = [
-                        'name'  => $user_name,
-                        'email' => $email,
-                    ];
-                    $message = [
-                        'subject'  => 'Daily Report',
-                        'scenario' => null,
-                        'body'     => $contents,
-                    ];
-
-                    return $this->PhpMailController->sendEmail($from, $to, $message);
-                }
-            }
-        }
-    }
-
-    /**
-     *  Team Lead Notification/Report.
-     *
-     * @return mail
-     * */
-    public function send_notification_to_team_lead($company)
-    {
-        // get all Team leads
-        $teams = Teams::all();
-        foreach ($teams as $team) {
-            if (isset($team->team_lead)) {
-                $team_name = $team->name;
-                $users = User::where('id', '=', $team->team_lead)->get();
-                foreach ($users as $user) {
-                    // Send notification details to team lead
-                    $email = $user->email;
-                    $user_name = $user->first_name.' '.$user->last_name;
-                    $view = View::make('emails.notifications.lead', ['company' => $company, 'name' => $user_name, 'team_id' => $team->id]);
-                    $contents = $view->render();
-                    $from = $this->PhpMailController->mailfrom('1', '0');
-                    $to = [
-                        'name'  => $user_name,
-                        'email' => $email,
-                    ];
-                    $message = [
-                        'subject'  => 'Daily Report',
-                        'scenario' => null,
-                        'body'     => $contents,
-                    ];
-
-                    return $this->PhpMailController->sendEmail($from, $to, $message);
-                }
-            }
-        }
-    }
-
-    /**
-     *  Agent Notification/Report.
-     *
-     * @return mail
-     * */
-    public function send_notification_to_agent($company)
-    {
-        // get all agents users
-        $users = User::where('role', '=', 'agent')->get();
-        foreach ($users as $user) {
-            // Send notification details to all the agents
-            $email = $user->email;
-            $user_name = $user->first_name.' '.$user->last_name;
-            $view = View::make('emails.notifications.agent', ['company' => $company, 'name' => $user_name, 'user_id' => $user->id]);
-            $contents = $view->render();
-            $from = $this->PhpMailController->mailfrom('1', '0');
-            $to = [
-                'name'  => $user_name,
-                'email' => $email,
-            ];
-            $message = [
-                'subject'  => 'Daily Report',
-                'scenario' => null,
-                'body'     => $contents,
-            ];
-
-            return $this->PhpMailController->sendEmail($from, $to, $message);
-        }
-    }
-
-    /**
-     * Fetching company name.
-     *
-     * @return type variable
+     * Triggered every 15 minutes (`report:send --mode=auto`) to evaluate configured Daily and Weekly schedules in IST.
      */
-    public function company()
+    public function sendDueScheduledReports(): int
     {
-        // fetching comapny model
-        $company = Company::Where('id', '=', '1')->first();
-        // fetching company name
-        if ($company->company_name == null) {
-            $company = 'Support Center';
-        } else {
-            $company = $company->company_name;
+        $settings = self::getReportSettings();
+        $nowIst = Carbon::now('Asia/Kolkata');
+        $todayStr = $nowIst->format('Y-m-d');
+        $currentTime = $nowIst->format('H:i');
+        $currentDow = (string) $nowIst->dayOfWeek;
+        $sentTotal = 0;
+
+        if ($settings['daily_enabled'] === '1' && $currentTime >= $settings['daily_time'] && $settings['last_daily_date'] !== $todayStr) {
+            $sentTotal += $this->sendConfiguredReports('daily');
+            self::saveReportSetting('ticket_report_last_daily_date', $todayStr);
         }
 
-        return $company;
+        if ($settings['weekly_enabled'] === '1' && (string) $settings['weekly_day'] === $currentDow && $currentTime >= $settings['weekly_time'] && $settings['last_weekly_date'] !== $todayStr) {
+            $sentTotal += $this->sendConfiguredReports('weekly');
+            self::saveReportSetting('ticket_report_last_weekly_date', $todayStr);
+        }
+
+        return $sentTotal;
+    }
+
+    /**
+     * Build and email branded Ticket Status & User-Wise Summary Reports for the given mode ('daily' or 'weekly').
+     */
+    public function sendConfiguredReports(string $mode = 'daily', ?string $testEmail = null): int
+    {
+        $company = Company::where('id', '=', '1')->first();
+        $nowIst = Carbon::now('Asia/Kolkata');
+        $endAt = $nowIst->copy()->endOfDay();
+        $startAt = ($mode === 'weekly')
+            ? $nowIst->copy()->subDays(6)->startOfDay()
+            : $nowIst->copy()->startOfDay();
+        $reportTitle = ($mode === 'weekly')
+            ? 'Weekly Ticket Status & User-Wise Report'
+            : 'Daily Ticket Status & User-Wise Report';
+
+        if (!empty($testEmail)) {
+            $report = ReportController::computeSummaryData('all', 'all', 'all', $startAt, $endAt);
+            return $this->deliverReportEmail($company, $testEmail, 'Admin', $reportTitle, $report);
+        }
+
+        $settings = self::getReportSettings();
+        $sent = 0;
+        $deliveredKeys = [];
+
+        $sendOnce = function (string $toEmail, string $toName, $deptId) use ($company, $reportTitle, $startAt, $endAt, &$sent, &$deliveredKeys) {
+            $cleanEmail = strtolower(trim($toEmail));
+            $scopeKey = $cleanEmail . '|' . (string) $deptId;
+            if ($cleanEmail === '' || isset($deliveredKeys[$scopeKey])) {
+                return;
+            }
+            $deliveredKeys[$scopeKey] = true;
+            $report = ReportController::computeSummaryData($deptId, 'all', 'all', $startAt, $endAt);
+            $sent += $this->deliverReportEmail($company, $toEmail, $toName, $reportTitle, $report);
+        };
+
+        // 1. Admins & Super Admins (All Departments)
+        $admins = User::whereIn('role', ['super_admin', 'admin'])->where('active', '=', 1)->get();
+        foreach ($admins as $admin) {
+            if (!empty($admin->email)) {
+                $name = trim($admin->first_name . ' ' . $admin->last_name) ?: $admin->user_name;
+                $sendOnce($admin->email, $name, 'all');
+            }
+        }
+
+        // 2. Department Leads / Managers (optional checkbox in Admin Cron)
+        if ($settings['send_dept_leads'] === '1') {
+            $depts = Department::all();
+            foreach ($depts as $dept) {
+                if (!empty($dept->manager)) {
+                    $lead = User::where('id', '=', $dept->manager)->where('active', '=', 1)->first();
+                    if ($lead && !empty($lead->email)) {
+                        $leadName = trim($lead->first_name . ' ' . $lead->last_name) ?: $lead->user_name;
+                        $sendOnce($lead->email, $leadName, (int) $dept->id);
+                    }
+                }
+            }
+        }
+
+        // 3. External & Custom Recipients configured in Admin Cron
+        foreach ($settings['recipients'] as $rec) {
+            $email = trim((string) ($rec['email'] ?? ''));
+            $freq = $rec['frequency'] ?? 'daily';
+            $deptId = $rec['department_id'] ?? 'all';
+            if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                continue;
+            }
+            if ($freq !== 'both' && $freq !== $mode) {
+                continue;
+            }
+            $sendOnce($email, $email, $deptId);
+        }
+
+        return $sent;
+    }
+
+    private function deliverReportEmail($company, string $toEmail, string $toName, string $reportTitle, array $report): int
+    {
+        try {
+            $contents = View::make('emails.notifications.ticket-summary-report', [
+                'company'       => $company,
+                'recipientName' => $toName,
+                'reportTitle'   => $reportTitle,
+                'report'        => $report,
+            ])->render();
+
+            $from = $this->PhpMailController->mailfrom('1', '0');
+            $to = ['name' => $toName, 'email' => $toEmail];
+            $message = [
+                'subject'  => $reportTitle . ' (' . ($report['filters']['department'] ?? 'All Departments') . ')',
+                'scenario' => null,
+                'body'     => $contents,
+            ];
+
+            $res = $this->PhpMailController->sendEmail($from, $to, $message);
+            return $res ? 1 : 0;
+        } catch (\Throwable $e) {
+            \Log::warning('Failed sending summary report email: ' . $e->getMessage());
+            return 0;
+        }
+    }
+
+    public static function getReportSettings(): array
+    {
+        $keys = [
+            'ticket_report_daily_enabled',
+            'ticket_report_daily_time',
+            'ticket_report_weekly_enabled',
+            'ticket_report_weekly_day',
+            'ticket_report_weekly_time',
+            'ticket_report_send_dept_leads',
+            'ticket_report_recipients',
+            'ticket_report_last_daily_date',
+            'ticket_report_last_weekly_date',
+        ];
+        $rows = DB::table('project_settings')->whereIn('setting_key', $keys)->pluck('setting_value', 'setting_key')->toArray();
+        $recipients = json_decode((string) ($rows['ticket_report_recipients'] ?? '[]'), true);
+        if (!is_array($recipients)) {
+            $recipients = [];
+        }
+
+        return [
+            'daily_enabled'    => (string) ($rows['ticket_report_daily_enabled'] ?? '0'),
+            'daily_time'       => (string) ($rows['ticket_report_daily_time'] ?? '09:00'),
+            'weekly_enabled'   => (string) ($rows['ticket_report_weekly_enabled'] ?? '0'),
+            'weekly_day'       => (string) ($rows['ticket_report_weekly_day'] ?? '1'),
+            'weekly_time'      => (string) ($rows['ticket_report_weekly_time'] ?? '09:00'),
+            'send_dept_leads'  => (string) ($rows['ticket_report_send_dept_leads'] ?? '0'),
+            'recipients'       => $recipients,
+            'last_daily_date'  => (string) ($rows['ticket_report_last_daily_date'] ?? ''),
+            'last_weekly_date' => (string) ($rows['ticket_report_last_weekly_date'] ?? ''),
+        ];
+    }
+
+    public static function saveReportSetting(string $key, string $value): void
+    {
+        DB::table('project_settings')->updateOrInsert(
+            ['setting_key' => $key],
+            ['setting_value' => $value, 'updated_at' => now(), 'created_at' => now()]
+        );
     }
 }

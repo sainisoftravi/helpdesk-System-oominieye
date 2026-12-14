@@ -136,12 +136,151 @@
         </div>
         </div>
 
+        <?php
+            $repCfg = \App\Http\Controllers\Agent\helpdesk\NotificationController::getReportSettings();
+            $allDepts = \App\Model\helpdesk\Agent\Department::orderBy('name')->get();
+            $daysOfWeek = ['0' => 'Sunday', '1' => 'Monday', '2' => 'Tuesday', '3' => 'Wednesday', '4' => 'Thursday', '5' => 'Friday', '6' => 'Saturday'];
+        ?>
+        <hr class="my-3">
+        <div class="card card-outline card-primary mb-0">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h5 class="card-title mb-0"><i class="fa-solid fa-chart-pie"></i> Daily &amp; Weekly Ticket Summary Report (Branded Email)</h5>
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                    <input type="email" id="test_report_email" class="form-control form-control-sm" style="width:220px;" placeholder="Test email (default: yours)" value="{{ Auth::user()->email ?? '' }}">
+                    <button type="button" id="send_test_report_btn" class="btn btn-sm btn-outline-primary">
+                        <i class="fa-solid fa-paper-plane"></i> Send Test Report Now
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="test_report_alert" class="mb-2"></div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="ticket_report_daily_enabled" name="ticket_report_daily_enabled" value="1" {{ $repCfg['daily_enabled'] === '1' ? 'checked' : '' }}>
+                            <label class="form-check-label fw-bold" for="ticket_report_daily_enabled">Enable Daily Summary Report</label>
+                        </div>
+                        <div class="mt-2">
+                            <label class="form-label mb-1">Daily Send Time (IST)</label>
+                            <input type="time" name="ticket_report_daily_time" class="form-control form-control-sm" value="{{ $repCfg['daily_time'] }}">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="ticket_report_weekly_enabled" name="ticket_report_weekly_enabled" value="1" {{ $repCfg['weekly_enabled'] === '1' ? 'checked' : '' }}>
+                            <label class="form-check-label fw-bold" for="ticket_report_weekly_enabled">Enable Weekly Summary Report</label>
+                        </div>
+                        <div class="row g-2 mt-1">
+                            <div class="col-7">
+                                <label class="form-label mb-1">Day</label>
+                                <select name="ticket_report_weekly_day" class="form-select form-select-sm">
+                                    @foreach($daysOfWeek as $dKey => $dLabel)
+                                        <option value="{{ $dKey }}" {{ (string) $repCfg['weekly_day'] === (string) $dKey ? 'selected' : '' }}>{{ $dLabel }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label mb-1">Time (IST)</label>
+                                <input type="time" name="ticket_report_weekly_time" class="form-control form-control-sm" value="{{ $repCfg['weekly_time'] }}">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-check mt-1">
+                            <input type="checkbox" class="form-check-input" id="ticket_report_send_dept_leads" name="ticket_report_send_dept_leads" value="1" {{ $repCfg['send_dept_leads'] === '1' ? 'checked' : '' }}>
+                            <label class="form-check-label fw-bold" for="ticket_report_send_dept_leads">Send to Department Leads / Managers</label>
+                            <small class="d-block text-muted">Each Department Lead receives only their own department's summary &amp; agent breakdown.</small>
+                        </div>
+                    </div>
+                </div>
+
+                <label class="form-label fw-bold">External &amp; Custom Recipients</label>
+                <table class="table table-bordered table-sm align-middle mb-2" id="report-recipients-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Email Address</th>
+                            <th>Department Scope</th>
+                            <th>Frequency</th>
+                            <th style="width:70px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($repCfg['recipients'] as $rec)
+                        <tr>
+                            <td><input type="email" name="report_rec_email[]" class="form-control form-control-sm" value="{{ $rec['email'] ?? '' }}" placeholder="name@company.com"></td>
+                            <td>
+                                <select name="report_rec_dept[]" class="form-select form-select-sm">
+                                    <option value="all" {{ ($rec['department_id'] ?? 'all') === 'all' ? 'selected' : '' }}>All Departments</option>
+                                    @foreach($allDepts as $d)
+                                        <option value="{{ $d->id }}" {{ (string) ($rec['department_id'] ?? '') === (string) $d->id ? 'selected' : '' }}>{{ $d->name }}</option>
+                                    @endforeach
+                                </select>
+                            </td>
+                            <td>
+                                <select name="report_rec_freq[]" class="form-select form-select-sm">
+                                    <option value="daily" {{ ($rec['frequency'] ?? 'daily') === 'daily' ? 'selected' : '' }}>Daily</option>
+                                    <option value="weekly" {{ ($rec['frequency'] ?? '') === 'weekly' ? 'selected' : '' }}>Weekly</option>
+                                    <option value="both" {{ ($rec['frequency'] ?? '') === 'both' ? 'selected' : '' }}>Both (Daily + Weekly)</option>
+                                </select>
+                            </td>
+                            <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger remove-rec-row"><i class="fa-solid fa-trash"></i></button></td>
+                        </tr>
+                        @empty
+                        @endforelse
+                    </tbody>
+                </table>
+                <button type="button" id="add-report-recipient" class="btn btn-sm btn-outline-success">
+                    <i class="fa-solid fa-plus"></i> Add External Recipient
+                </button>
+            </div>
+        </div>
+
     </div>
     <div class="card-footer">
         {!! html()->submit(Lang::get('lang.submit'))->class('btn btn-primary') !!}
     </div>
 </div>
+{!! html()->form()->close() !!}
 <script>
+    $(document).ready(function () {
+        var deptOptionsHtml = '<option value="all">All Departments</option>@foreach($allDepts as $d)<option value="{{ $d->id }}">{{ e($d->name) }}</option>@endforeach';
+        $('#add-report-recipient').on('click', function () {
+            var row = '<tr>' +
+                '<td><input type="email" name="report_rec_email[]" class="form-control form-control-sm" placeholder="name@company.com"></td>' +
+                '<td><select name="report_rec_dept[]" class="form-select form-select-sm">' + deptOptionsHtml + '</select></td>' +
+                '<td><select name="report_rec_freq[]" class="form-select form-select-sm"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="both">Both (Daily + Weekly)</option></select></td>' +
+                '<td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger remove-rec-row"><i class="fa-solid fa-trash"></i></button></td>' +
+                '</tr>';
+            $('#report-recipients-table tbody').append(row);
+        });
+        $(document).on('click', '.remove-rec-row', function () {
+            $(this).closest('tr').remove();
+        });
+        $('#send_test_report_btn').on('click', function () {
+            var $btn = $(this);
+            $btn.prop('disabled', true);
+            $('#test_report_alert').empty();
+            $.ajax({
+                type: 'POST',
+                url: "{{ route('admin.report.test-send') }}",
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    test_email: $('#test_report_email').val(),
+                    mode: $('#ticket_report_weekly_enabled').is(':checked') && !$('#ticket_report_daily_enabled').is(':checked') ? 'weekly' : 'daily'
+                },
+                success: function (res) {
+                    $btn.prop('disabled', false);
+                    var cls = (res && res.ok) ? 'alert-success' : 'alert-warning';
+                    $('#test_report_alert').html('<div class="alert ' + cls + ' py-2 mb-0">' + (res.message || 'Done') + '</div>');
+                },
+                error: function (xhr) {
+                    $btn.prop('disabled', false);
+                    var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Error sending test report.';
+                    $('#test_report_alert').html('<div class="alert alert-danger py-2 mb-0">' + msg + '</div>');
+                }
+            });
+        });
+    });
     $(document).ready(function () {
         var checked = $("#email_fetching").is(':checked');
         check(checked, 'email_fetching');

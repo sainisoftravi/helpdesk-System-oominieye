@@ -136,6 +136,7 @@ class AgentController extends Controller
         $user->primary_dpt = $request->primary_department;
         $user->agent_tzone = $request->agent_time_zone;
         $user->country = $request->input('country') ?: null;
+        $user->mute_ticket_alerts = $request->boolean('mute_ticket_alerts') ? 1 : 0;
         $user->work_shift_id = $request->input('work_shift_id') ?: null;
         $user->project_role = $request->input('project_role') === 'project_admin' ? 'project_admin' : 'project_member';
         $reqRole = $request->input('role');
@@ -265,6 +266,7 @@ class AgentController extends Controller
             $user->primary_dpt = $request->primary_department;
             $user->agent_tzone = $request->agent_time_zone;
             $user->country = $request->input('country') ?: null;
+            $user->mute_ticket_alerts = $request->boolean('mute_ticket_alerts') ? 1 : 0;
             $user->work_shift_id = $request->input('work_shift_id') ?: null;
             $user->project_role = $request->input('project_role') === 'project_admin' ? 'project_admin' : 'project_member';
 
