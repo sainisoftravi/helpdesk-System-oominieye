@@ -99,9 +99,8 @@
                                 <td style="border:1px solid #e5e7eb; background:#f8fafc; padding:8px 3px;"><div style="font-size:16px; font-weight:700; color:#0284c7;">{{ $dc['in_progress'] ?? 0 }}</div><div style="font-size:9px; color:#6b7280; font-weight:700;">IN PROGRESS</div></td>
                                 <td style="border:1px solid #e5e7eb; background:#f8fafc; padding:8px 3px;"><div style="font-size:16px; font-weight:700; color:#dc2626;">{{ $dc['overdue'] ?? 0 }}</div><div style="font-size:9px; color:#6b7280; font-weight:700;">OVERDUE</div></td>
                                 <td style="border:1px solid #e5e7eb; background:#f8fafc; padding:8px 3px;"><div style="font-size:16px; font-weight:700; color:#d97706;">{{ $dc['due_today'] ?? 0 }}</div><div style="font-size:9px; color:#6b7280; font-weight:700;">DUE TODAY</div></td>
-                                <td style="border:1px solid #e5e7eb; background:#f8fafc; padding:8px 3px;"><div style="font-size:16px; font-weight:700; color:#111827;">{{ $dc['created'] ?? 0 }}</div><div style="font-size:9px; color:#6b7280; font-weight:700;">CREATED</div></td>
-                                <td style="border:1px solid #e5e7eb; background:#f8fafc; padding:8px 3px;"><div style="font-size:16px; font-weight:700; color:#ea580c;">{{ $dc['reopened'] ?? 0 }}</div><div style="font-size:9px; color:#6b7280; font-weight:700;">REOPENED</div></td>
                                 <td style="border:1px solid #e5e7eb; background:#f8fafc; padding:8px 3px;"><div style="font-size:16px; font-weight:700; color:#16a34a;">{{ $dc['closed'] ?? 0 }}</div><div style="font-size:9px; color:#6b7280; font-weight:700;">CLOSED</div></td>
+                                <td style="border:1px solid #e5e7eb; background:#f8fafc; padding:8px 3px;"><div style="font-size:16px; font-weight:700; color:#111827;">{{ $dc['total'] ?? 0 }}</div><div style="font-size:9px; color:#6b7280; font-weight:700;">TOTAL</div></td>
                             </tr>
                         </table>
                         <table width="100%" cellpadding="7" cellspacing="0" style="border-collapse:collapse; font-size:12px;">

@@ -374,4 +374,19 @@ class AgentController extends Controller
         // return random string
         return $randomString;
     }
+
+    /**
+     * Unlock a locked Agent / Admin / Super Admin account.
+     */
+    public function unlock($id)
+    {
+        $target = User::findOrFail($id);
+        $actor = Auth::user();
+        if ($target->isSuperAdmin() && (!$actor || !$actor->isSuperAdmin())) {
+            return redirect()->back()->with('fails', 'Only a Super Admin can unlock a Super Admin account.');
+        }
+        $target->unlockLoginAttempts();
+
+        return redirect()->back()->with('success', ($target->first_name ?: $target->user_name) . ' has been unlocked and can log in now.');
+    }
 }

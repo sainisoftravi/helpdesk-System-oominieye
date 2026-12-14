@@ -126,6 +126,7 @@ Route::middleware('web')->group(function () {
         });
         Route::get('getshow/{id}', [Admin\helpdesk\TeamController::class, 'getshow'])->name('teams.getshow.list');
         Route::resource('agents', Admin\helpdesk\AgentController::class); // in agents module, for CRUD
+        Route::post('agents/{id}/unlock', [Admin\helpdesk\AgentController::class, 'unlock'])->name('agents.unlock');
 
         Route::resource('emails', Admin\helpdesk\EmailsController::class); // in emails module, for CRUD
         Route::get('emails-list', [Admin\helpdesk\EmailsController::class, 'getEmailList'])->name('emails.list'); // datatable AJAX endpoint
@@ -389,6 +390,7 @@ Route::middleware('web')->group(function () {
         Route::get('thread/auto/{id}', [Agent\helpdesk\TicketController::class, 'autosearch']);
         Route::get('auto', [Agent\helpdesk\TicketController::class, 'autosearch2']);
         Route::patch('search-user', [Agent\helpdesk\TicketController::class, 'usersearch']);
+        Route::post('user/{id}/unlock', [Agent\helpdesk\UserController::class, 'unlock'])->name('user.unlock');
         Route::patch('add-user', [Agent\helpdesk\TicketController::class, 'useradd']);
         Route::post('remove-user', [Agent\helpdesk\TicketController::class, 'userremove']);
         Route::post('select_all', [Agent\helpdesk\TicketController::class, 'select_all'])->name('select_all');
@@ -497,6 +499,7 @@ Route::middleware('web')->group(function () {
          *=======================================================================
          */
         Route::get('/ticket/inbox', [Agent\helpdesk\TicketController::class, 'inbox_ticket_list'])->name('inbox.ticket'); /*  Get Inbox Ticket */
+        Route::post('ticket/change-requester/{id}', [Agent\helpdesk\TicketController::class, 'changeRequester'])->name('ticket.change-requester');
 
         Route::get('/ticket/get-inbox', [Agent\helpdesk\TicketController::class, 'get_inbox'])->name('get.inbox.ticket');  /* Get tickets in datatable */
         Route::get('/ticket/open', [Agent\helpdesk\TicketController::class, 'open_ticket_list'])->name('open.ticket'); /*  Get Open Ticket */

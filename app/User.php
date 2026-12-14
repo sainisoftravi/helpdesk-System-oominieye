@@ -250,4 +250,43 @@ class User extends Model implements AuthenticatableContract, CanResetPasswordCon
         return static::where('email', '=', trim($email))->where('ban', '=', 1)
             ->whereNotIn('role', ['agent', 'admin'])->exists();
     }
+
+    /**
+     * Whether this user/agent/admin currently has an active login lockout.
+     */
+    public function isLoginLocked(): bool
+    {
+        $security = \App\Model\helpdesk\Settings\Security::whereId('1')->first();
+        if (!$security) {
+            return false;
+        }
+        $threshold = (int) $security->backlist_threshold;
+        $lockoutPeriod = max((int) $security->lockout_period, 0);
+        if ($threshold < 1 || $lockoutPeriod < 1) {
+            return false;
+        }
+        $identifiers = array_values(array_filter([$this->email, $this->user_name]));
+        if (empty($identifiers)) {
+            return false;
+        }
+
+        return \App\Model\helpdesk\Utility\AttemptLock::where('context', '=', 'account_login')
+            ->whereIn('identifier', $identifiers)
+            ->where('count', '>', $threshold)
+            ->where('expires_at', '>', now())
+            ->exists();
+    }
+
+    /**
+     * Clear any active failed-login lockouts for this account.
+     */
+    public function unlockLoginAttempts(): void
+    {
+        $identifiers = array_values(array_filter([$this->email, $this->user_name]));
+        if (!empty($identifiers)) {
+            \App\Model\helpdesk\Utility\AttemptLock::where('context', '=', 'account_login')
+                ->whereIn('identifier', $identifiers)
+                ->delete();
+        }
+    }
 }

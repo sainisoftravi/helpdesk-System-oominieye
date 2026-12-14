@@ -183,6 +183,9 @@ class UserController extends Controller
                             } else {
                                 $stat = '<button class="btn btn-danger btn-xs">Inactive</button>';
                             }
+                            if ($model->isLoginLocked()) {
+                                $stat .= ' <span class="badge bg-danger">Locked</span>';
+                            }
 
                             return $stat;
                         })
@@ -200,8 +203,12 @@ class UserController extends Controller
                         })
                         /* column actions */
                         ->addColumn('Actions', function ($model) {
+                            $unlockHtml = '';
+                            if ($model->isLoginLocked()) {
+                                $unlockHtml = ' <form method="POST" action="'.route('user.unlock', $model->id).'" style="display:inline-block;">'.csrf_field().'<button type="submit" class="btn btn-success btn-xs"><i class="fa-solid fa-unlock"></i> Unlock</button></form>';
+                            }
                             if ($model->is_delete == 0) {
-                                return '<a href="'.route('user.edit', $model->id).'" class="btn btn-warning btn-xs">'.\Lang::get('lang.edit').'</a>&nbsp; <a href="'.route('user.show', $model->id).'" class="btn btn-primary btn-xs">'.\Lang::get('lang.view').'</a>';
+                                return '<a href="'.route('user.edit', $model->id).'" class="btn btn-warning btn-xs">'.\Lang::get('lang.edit').'</a>&nbsp; <a href="'.route('user.show', $model->id).'" class="btn btn-primary btn-xs">'.\Lang::get('lang.view').'</a>'.$unlockHtml;
                             } else {
                                 if (Auth::user()->role == 'admin') {
                                     // @if(Auth::user()->role == 'admin')
@@ -1146,5 +1153,16 @@ class UserController extends Controller
                 'country'      => $user->country,
             ],
         ]);
+    }
+
+    /**
+     * Unlock a locked end-user or agent account from the User Directory.
+     */
+    public function unlock($id)
+    {
+        $target = User::findOrFail($id);
+        $target->unlockLoginAttempts();
+
+        return redirect()->back()->with('success', ($target->first_name ?: $target->user_name) . ' has been unlocked and can log in now.');
     }
 }

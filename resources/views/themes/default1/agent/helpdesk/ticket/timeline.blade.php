@@ -309,16 +309,23 @@ if ($thread->title != "") {
                         <tr>
                             <td><b>Requester (Client):</b></td>
                             <td>
-                                @if($user)
-                                    <a href="{!! URL('user/'.$user->id) !!}" class="text-decoration-none">
-                                        {{ trim($user->first_name . ' ' . $user->last_name) ?: $user->user_name }}
-                                    </a>
-                                    @if(!empty($user->email))
-                                        <small class="text-muted d-block">{{ $user->email }}</small>
-                                    @endif
-                                @else
-                                    -
-                                @endif
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <div>
+                                        @if($user)
+                                            <a href="{!! URL('user/'.$user->id) !!}" class="text-decoration-none">
+                                                {{ trim($user->first_name . ' ' . $user->last_name) ?: $user->user_name }}
+                                            </a>
+                                            @if(!empty($user->email))
+                                                <small class="text-muted d-block">{{ $user->email }}</small>
+                                            @endif
+                                        @else
+                                            -
+                                        @endif
+                                    </div>
+                                    <button type="button" class="btn btn-outline-secondary btn-xs" data-bs-toggle="modal" data-bs-target="#changeRequesterModal">
+                                        <i class="fa-solid fa-user-pen"></i> Change
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                         @if($user->ban > 0)  <tr><td class="text-orange"><i class="fa-solid fa-warning"></i><b>
@@ -1169,6 +1176,7 @@ if ($thread->title != "") {
                                     @endforeach
                                 </select>
                             </div>
+                            <div id="assign_transfer_error" class="alert alert-danger py-2 d-none"></div>
                             <p>{!! Lang::get('lang.whome_do_you_want_to_assign_ticket') !!}?</p>
                             <select id="asssign" class="form-control" name="assign_to">
                                 <?php
@@ -1747,6 +1755,14 @@ if ($thread->title != "") {
     });
 // Assign a ticket
             $('#form1').on('submit', function() {
+    var currentDeptId = '{{ (int) $tickets->dept_id }}';
+    var selectedDeptId = String($('#assign_dept_select').val() || '');
+    var selectedAgent = String($('#asssign').val() || '');
+    $('#assign_transfer_error').addClass('d-none').text('');
+    if (selectedDeptId && selectedDeptId !== currentDeptId && (!selectedAgent || selectedAgent === 'unassigned')) {
+        $('#assign_transfer_error').removeClass('d-none').text('Please select an agent from the new department to transfer this ticket.');
+        return false;
+    }
     $.ajax({
     type: "POST",
             url: "../ticket/assign/{{ $tickets->id }}",
@@ -1758,6 +1774,11 @@ if ($thread->title != "") {
             },
             success: function(response) {
             location.reload();
+            },
+            error: function(xhr) {
+                $("#assign_loader").addClass('d-none');
+                $("#assign_body").removeClass('d-none');
+                $('#assign_transfer_error').removeClass('d-none').text(xhr.responseText || 'Unable to assign/transfer ticket.');
             }
     })
             return false;
@@ -2466,6 +2487,74 @@ echo $ticket_data->title;
 
     $('#changeDueDate').on('hidden.bs.modal', function () {
         $('#dueDateAlert').empty();
+    });
+</script>
+
+<!-- Change Requester (Client) Modal -->
+<div class="modal fade" id="changeRequesterModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fa-solid fa-user-pen"></i> Change Requester (Client)</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="changeRequesterForm">
+                @csrf
+                <div class="modal-body">
+                    <div id="changeRequesterAlert"></div>
+                    <div class="mb-3">
+                        <label for="change_requester_search" class="form-label fw-bold">Search Correct User (Name / Email / Mobile)</label>
+                        <input type="text" id="change_requester_search" class="form-control" placeholder="Type name, email, or mobile..." autocomplete="off">
+                        <input type="hidden" name="requester_email" id="change_requester_email" value="">
+                        <small id="change_requester_selected" class="text-success d-block mt-1"></small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" id="changeRequesterSubmitBtn">Update Requester</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(function () {
+        $("#change_requester_search").autocomplete({
+            source: "{!! URL::route('post.newticket.autofill') !!}",
+            minLength: 1,
+            appendTo: "#changeRequesterModal",
+            select: function (evt, ui) {
+                evt.preventDefault();
+                var label = (ui.item.first_name ? (ui.item.first_name + ' ' + (ui.item.last_name || '')).trim() : ui.item.email) + ' (' + ui.item.email + ')';
+                $("#change_requester_search").val(label);
+                $("#change_requester_email").val(ui.item.email);
+                $("#change_requester_selected").text("Selected: " + label);
+            }
+        });
+
+        $("#changeRequesterForm").on("submit", function (e) {
+            e.preventDefault();
+            $("#changeRequesterAlert").empty();
+            if (!$("#change_requester_email").val()) {
+                $("#changeRequesterAlert").html("<div class='alert alert-warning py-2'>Please pick a user from the search suggestions.</div>");
+                return false;
+            }
+            $("#changeRequesterSubmitBtn").prop("disabled", true);
+            $.ajax({
+                type: "POST",
+                url: "{{ route('ticket.change-requester', $tickets->id) }}",
+                data: $(this).serialize(),
+                success: function () {
+                    location.reload();
+                },
+                error: function (xhr) {
+                    $("#changeRequesterSubmitBtn").prop("disabled", false);
+                    var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : "Unable to update requester.";
+                    $("#changeRequesterAlert").html("<div class='alert alert-danger py-2'>" + msg + "</div>");
+                }
+            });
+        });
     });
 </script>
 @stop

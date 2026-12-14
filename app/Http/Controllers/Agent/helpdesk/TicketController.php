@@ -1935,6 +1935,15 @@ class TicketController extends Controller
                 $oldDept = Department::find($ticket->dept_id);
                 $newDept = Department::find((int) $newDeptId);
                 if ($newDept) {
+                    if ($UserEmail === '' || $UserEmail === 'unassigned') {
+                        return response('Please select an agent from the new department to transfer this ticket.', 422);
+                    }
+                    $targetParts = explode('_', $UserEmail);
+                    $targetUser = isset($targetParts[1]) ? User::where('email', '=', $targetParts[1])->first() : null;
+                    if (!$targetUser || ((int) $targetUser->primary_dpt !== (int) $newDept->id && (int) $newDept->manager !== (int) $targetUser->id)) {
+                        return response('Selected agent must belong to the target department (' . $newDept->name . ').', 422);
+                    }
+
                     $ticket->dept_id = $newDept->id;
                     $ticket->save();
 
@@ -1945,24 +1954,6 @@ class TicketController extends Controller
                     $deptThread->is_internal = 1;
                     $deptThread->body = 'Department changed from ' . ($oldDept ? $oldDept->name : 'None') . ' to ' . $newDept->name . ' by ' . $actorName;
                     $deptThread->save();
-
-                    if ($UserEmail === 'unassigned') {
-                        $ticket->assigned_to = 0;
-                        $ticket->save();
-                        $firstThread = Ticket_Thread::where('ticket_id', '=', $id)->orderBy('id')->first();
-                        $deptRecipients = $this->getDepartmentAlertRecipients($newDept->id);
-                        foreach ($deptRecipients as $rec) {
-                            try {
-                                $this->PhpMailController->sendmail(
-                                    $this->PhpMailController->mailfrom('0', $newDept->id),
-                                    ['name' => $rec['to_user'], 'email' => $rec['to_email']],
-                                    ['subject' => ($firstThread ? $firstThread->title : 'Ticket') . '[#' . $ticket->ticket_number . ']', 'scenario' => 'assign-ticket'],
-                                    ['ticket_number' => $ticket->ticket_number, 'agent' => $rec['to_user'], 'ticket_link' => route('ticket.thread', $id)]
-                                );
-                            } catch (\Throwable $e) {
-                            }
-                        }
-                    }
                 }
             }
 
@@ -3577,6 +3568,37 @@ class TicketController extends Controller
      *
      * @return type response
      */
+    public function changeRequester($id, Request $request)
+    {
+        $ticket = $this->authorizeTicketAccess($id);
+        if (!$ticket) {
+            return response()->json(['ok' => false, 'message' => 'Unauthorized'], 403);
+        }
+
+        $email = trim((string) $request->input('requester_email'));
+        $newUser = $email !== '' ? User::where('email', '=', $email)->where('active', '=', 1)->first() : null;
+        if (!$newUser) {
+            return response()->json(['ok' => false, 'message' => 'Please select a valid active user from the search list.'], 422);
+        }
+
+        $oldUser = User::find($ticket->user_id);
+        $oldLabel = $oldUser ? (trim($oldUser->first_name . ' ' . $oldUser->last_name) ?: $oldUser->user_name) . ' (' . $oldUser->email . ')' : 'Unknown';
+        $newLabel = (trim($newUser->first_name . ' ' . $newUser->last_name) ?: $newUser->user_name) . ' (' . $newUser->email . ')';
+
+        $ticket->user_id = $newUser->id;
+        $ticket->save();
+
+        $actorName = trim(Auth::user()->first_name . ' ' . Auth::user()->last_name) ?: Auth::user()->user_name;
+        $thread = new Ticket_Thread();
+        $thread->ticket_id = $ticket->id;
+        $thread->user_id = Auth::user()->id;
+        $thread->is_internal = 1;
+        $thread->body = 'Requester changed from ' . $oldLabel . ' to ' . $newLabel . ' by ' . $actorName;
+        $thread->save();
+
+        return response()->json(['ok' => true]);
+    }
+
     public function inbox_ticket_list()
     {
         return redirect()->route('tickets-view');

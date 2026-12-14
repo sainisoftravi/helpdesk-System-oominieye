@@ -379,7 +379,9 @@ class ReportController extends Controller
             $uInProg = !empty($inProgressStatusIds) ? $aq()->whereIn('status', $inProgressStatusIds)->count() : 0;
             $uOverdue = scopeTicketsOverdue($aq()->whereIn('status', $openStatusIds))->count();
             $uDueToday = scopeTicketsDueToday($aq()->whereIn('status', $openStatusIds))->count();
-            $uClosed = $aq()->whereIn('status', $closedStatusIds)->count();
+            $uClosed = $aq()->whereIn('status', $closedStatusIds)
+                ->whereBetween('closed_at', [$startAt->format('Y-m-d H:i:s'), $endAt->format('Y-m-d H:i:s')])
+                ->count();
             $uTotal = $uOpen + $uInProg + $uClosed;
 
             $userRows[] = [
@@ -402,7 +404,9 @@ class ReportController extends Controller
             $unInProg = !empty($inProgressStatusIds) ? $uq()->whereIn('status', $inProgressStatusIds)->count() : 0;
             $unOverdue = scopeTicketsOverdue($uq()->whereIn('status', $openStatusIds))->count();
             $unDueToday = scopeTicketsDueToday($uq()->whereIn('status', $openStatusIds))->count();
-            $unClosed = $uq()->whereIn('status', $closedStatusIds)->count();
+            $unClosed = $uq()->whereIn('status', $closedStatusIds)
+                ->whereBetween('closed_at', [$startAt->format('Y-m-d H:i:s'), $endAt->format('Y-m-d H:i:s')])
+                ->count();
             $unTotal = $unOpen + $unInProg + $unClosed;
             if ($unTotal > 0 || $filterUserId === 'unassigned') {
                 $userRows[] = [
@@ -449,10 +453,14 @@ class ReportController extends Controller
                 'closed'      => $dBase()->whereIn('status', $closedStatusIds)->whereBetween('closed_at', [$startAt->format('Y-m-d H:i:s'), $endAt->format('Y-m-d H:i:s')])->count(),
                 'reopened'    => $dBase()->whereBetween('reopened_at', [$startAt->format('Y-m-d H:i:s'), $endAt->format('Y-m-d H:i:s')])->count(),
             ];
+            $dCounts['total'] = $dCounts['open'] + $dCounts['in_progress'] + $dCounts['closed'];
 
             $dUserRows = [];
+            $deptAgentIds = $dBase()->where('assigned_to', '>', 0)->distinct()->pluck('assigned_to')->toArray();
             foreach ($agents as $agent) {
-                if ((int) $agent->primary_dpt !== $dId) {
+                $isHome = ((int) $agent->primary_dpt === $dId);
+                $hasTicketsHere = in_array((int) $agent->id, array_map('intval', $deptAgentIds), true);
+                if (!$isHome && !$hasTicketsHere) {
                     continue;
                 }
                 $aq = fn () => $dBase()->where('assigned_to', '=', $agent->id);
@@ -460,8 +468,13 @@ class ReportController extends Controller
                 $uInProg = !empty($inProgressStatusIds) ? $aq()->whereIn('status', $inProgressStatusIds)->count() : 0;
                 $uOverdue = scopeTicketsOverdue($aq()->whereIn('status', $openStatusIds))->count();
                 $uDueToday = scopeTicketsDueToday($aq()->whereIn('status', $openStatusIds))->count();
-                $uClosed = $aq()->whereIn('status', $closedStatusIds)->count();
+                $uClosed = $aq()->whereIn('status', $closedStatusIds)
+                    ->whereBetween('closed_at', [$startAt->format('Y-m-d H:i:s'), $endAt->format('Y-m-d H:i:s')])
+                    ->count();
                 $uTotal = $uOpen + $uInProg + $uClosed;
+                if (!$isHome && $uTotal === 0) {
+                    continue;
+                }
                 $dUserRows[] = [
                     'name'        => trim($agent->first_name . ' ' . $agent->last_name) ?: $agent->user_name,
                     'department'  => $dObj->name,

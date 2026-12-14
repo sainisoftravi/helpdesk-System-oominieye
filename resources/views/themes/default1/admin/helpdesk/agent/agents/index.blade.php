@@ -152,6 +152,9 @@ class="nav-link active"
                     @else
                     <span style="color:red">{!! Lang::get('lang.inactive') !!}</span>
                     @endif
+                    @if($use->isLoginLocked())
+                    <span class="badge bg-danger ms-1">Locked</span>
+                    @endif
                     <?php
                     $group = App\Model\helpdesk\Agent\Groups::whereId($use->assign_group)->first();
                     $department = App\Model\helpdesk\Agent\Department::whereId($use->primary_dpt)->first();
@@ -179,13 +182,23 @@ class="nav-link active"
                     @php
                         $canDeleteAgent = (int) $use->id !== (int) Auth::id()
                             && ($use->role === 'agent' || Auth::user()?->isSuperAdmin());
+                        $isLockedAgent = $use->isLoginLocked();
+                        $canUnlockAgent = $isLockedAgent && (!$use->isSuperAdmin() || Auth::user()?->isSuperAdmin());
                     @endphp
-                    {!! html()->form('DELETE', route('agents.destroy', [$use->id]))->open() !!}
-                    <a href="{{route('agents.edit', $use->id)}}" class="btn btn-primary btn-xs"><i class="fa-solid fa-pen-to-square"> </i> {!! Lang::get('lang.edit') !!} </a>
-                    @if($canDeleteAgent)
-                    {!! html()->button(' <i class="fa-solid fa-trash"> </i> ' . Lang::get('lang.delete'))->class('btn btn-danger btn-xs')->attributes(['type' => 'submit', 'onclick' => 'return confirm("Permanently delete this agent? This cannot be undone.")']) !!}
-                    @endif
-                    {!! html()->closeModelForm() !!}
+                    <div class="d-inline-flex align-items-center gap-1">
+                        <a href="{{route('agents.edit', $use->id)}}" class="btn btn-primary btn-xs"><i class="fa-solid fa-pen-to-square"> </i> {!! Lang::get('lang.edit') !!} </a>
+                        @if($canUnlockAgent)
+                        <form method="POST" action="{{ route('agents.unlock', [$use->id]) }}" class="d-inline">
+                            @csrf
+                            <button type="submit" class="btn btn-success btn-xs"><i class="fa-solid fa-unlock"></i> Unlock</button>
+                        </form>
+                        @endif
+                        @if($canDeleteAgent)
+                        {!! html()->form('DELETE', route('agents.destroy', [$use->id]))->attributes(['class' => 'd-inline'])->open() !!}
+                        {!! html()->button(' <i class="fa-solid fa-trash"> </i> ' . Lang::get('lang.delete'))->class('btn btn-danger btn-xs')->attributes(['type' => 'submit', 'onclick' => 'return confirm("Permanently delete this agent? This cannot be undone.")']) !!}
+                        {!! html()->closeModelForm() !!}
+                        @endif
+                    </div>
                 </td>
             </tr>
             @endif
