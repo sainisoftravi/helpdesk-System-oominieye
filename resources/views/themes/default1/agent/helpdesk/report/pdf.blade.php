@@ -181,12 +181,24 @@
         </tr>
     </table>
 
-    <div class="section-title">User-Wise Ticket Breakdown</div>
+    @foreach(($summary['department_sections'] ?? []) as $deptSec)
+    @php $dc = $deptSec['counts'] ?? []; @endphp
+    <div class="section-title">{{ $deptSec['department_name'] }} &mdash; Status &amp; User-Wise Breakdown</div>
+    <table class="kpi-table">
+        <tr>
+            <td><div class="kpi-num c-open">{{ $dc['open'] ?? 0 }}</div><div class="kpi-lbl">Open</div></td>
+            <td><div class="kpi-num c-prog">{{ $dc['in_progress'] ?? 0 }}</div><div class="kpi-lbl">IN Progress</div></td>
+            <td><div class="kpi-num c-over">{{ $dc['overdue'] ?? 0 }}</div><div class="kpi-lbl">Overdue</div></td>
+            <td><div class="kpi-num c-due">{{ $dc['due_today'] ?? 0 }}</div><div class="kpi-lbl">Due Today</div></td>
+            <td><div class="kpi-num">{{ $dc['created'] ?? 0 }}</div><div class="kpi-lbl">Created</div></td>
+            <td><div class="kpi-num c-due">{{ $dc['reopened'] ?? 0 }}</div><div class="kpi-lbl">Reopened</div></td>
+            <td><div class="kpi-num c-cls">{{ $dc['closed'] ?? 0 }}</div><div class="kpi-lbl">Closed</div></td>
+        </tr>
+    </table>
     <table class="data-table">
         <thead>
             <tr>
                 <th>Agent / User</th>
-                <th>Department</th>
                 <th class="num">Open</th>
                 <th class="num">IN Progress</th>
                 <th class="num">Overdue</th>
@@ -196,10 +208,9 @@
             </tr>
         </thead>
         <tbody>
-            @forelse(($summary['user_rows'] ?? []) as $row)
+            @forelse(($deptSec['user_rows'] ?? []) as $row)
             <tr>
                 <td><strong>{{ $row['name'] }}</strong></td>
-                <td>{{ $row['department'] }}</td>
                 <td class="num c-open"><strong>{{ $row['open'] }}</strong></td>
                 <td class="num c-prog"><strong>{{ $row['in_progress'] }}</strong></td>
                 <td class="num c-over"><strong>{{ $row['overdue'] }}</strong></td>
@@ -209,11 +220,12 @@
             </tr>
             @empty
             <tr>
-                <td colspan="8" style="text-align: center; color: #64748b;">No agent ticket data found for selected filters.</td>
+                <td colspan="7" style="text-align: center; color: #64748b;">No agent ticket data found in this department.</td>
             </tr>
             @endforelse
         </tbody>
     </table>
+    @endforeach
 
     @if(!empty($table_datas) && is_array($table_datas))
     <div class="section-title">Daily Activity (Selected Help Topic)</div>

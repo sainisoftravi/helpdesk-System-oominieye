@@ -141,6 +141,7 @@ class="nav-link active"
                                         <option value="subject">{!! Lang::get('lang.subject') !!}</option>
                                         <option value="message">{!! Lang::get('lang.message') !!}/{!! Lang::get('lang.body') !!}</option>
                                         <option value="country">Country</option>
+                                        <option value="help_topic">Help topic</option>
                                     </select>
                                 </td>
                                 <td>
@@ -324,6 +325,7 @@ class="nav-link active"
                     '<option value="subject">{{ Lang::get("lang.subject") }}</option>' +
                     '<option value="message">{{ Lang::get("lang.message") }}/{{ Lang::get("lang.body") }}</option>' +
                     '<option value="country">Country</option>' +
+                    '<option value="help_topic">Help topic</option>' +
                     '</select>' +
                     '</td>' +
                     '<td>' +

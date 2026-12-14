@@ -244,34 +244,23 @@ class="active"
 </div><!-- /.box -->
 
 <style>
-    #user-wise-table { font-size: 1rem; }
-    #user-wise-table thead th { font-size: 1rem; font-weight: 700; padding: 12px 10px; }
-    #user-wise-table tbody td { font-size: 1rem; padding: 11px 10px; }
-    #user-wise-table .badge { font-size: 0.95rem; padding: 0.42em 0.75em; min-width: 28px; }
+    .dept-user-table, #user-wise-table { font-size: 1rem; }
+    .dept-user-table thead th, #user-wise-table thead th { font-size: 1rem; font-weight: 700; padding: 12px 10px; }
+    .dept-user-table tbody td, #user-wise-table tbody td { font-size: 1rem; padding: 11px 10px; }
+    .dept-user-table .badge, #user-wise-table .badge { font-size: 0.95rem; padding: 0.42em 0.75em; min-width: 28px; }
+    .dept-kpi-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .dept-kpi-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 6px; text-align: center; }
+    .dept-kpi-val { font-size: 1.35rem; font-weight: 700; line-height: 1.1; }
+    .dept-kpi-lbl { font-size: 0.78rem; color: #64748b; text-transform: uppercase; font-weight: 700; margin-top: 3px; }
+    @media (max-width: 767px) { .dept-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
-<div class="card card-light mb-3">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h3 class="card-title mb-0" style="font-size: 1.15rem;"><i class="fa-solid fa-users"></i> User-Wise Ticket Report</h3>
-        <span class="text-muted" id="summary-filter-label" style="font-size: 0.95rem;"></span>
-    </div>
-    <div class="card-body table-responsive">
-        <table class="table table-bordered table-hover align-middle mb-0" id="user-wise-table">
-            <thead>
-                <tr>
-                    <th>Agent / User</th>
-                    <th>Department</th>
-                    <th class="text-center">Open</th>
-                    <th class="text-center">IN Progress</th>
-                    <th class="text-center">Overdue</th>
-                    <th class="text-center">Due Today</th>
-                    <th class="text-center">Closed</th>
-                    <th class="text-center">Total</th>
-                </tr>
-            </thead>
-            <tbody id="user-wise-tbody">
-                <tr><td colspan="8" class="text-center text-muted py-3">Loading user-wise report...</td></tr>
-            </tbody>
-        </table>
+<div id="department-sections-container" class="mb-3">
+    <div class="card card-light mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h3 class="card-title mb-0" style="font-size: 1.15rem;"><i class="fa-solid fa-users"></i> Department &amp; User-Wise Ticket Report</h3>
+            <span class="text-muted" id="summary-filter-label" style="font-size: 0.95rem;"></span>
+        </div>
+        <div class="card-body text-center text-muted py-3">Loading department &amp; user-wise report...</div>
     </div>
 </div>
 
@@ -742,24 +731,59 @@ class="active"
                                         );
                                     }
 
-                                    var tbody = $('#user-wise-tbody');
-                                    tbody.empty();
-                                    if (!res.user_rows || res.user_rows.length === 0) {
-                                        tbody.append('<tr><td colspan="8" class="text-center text-muted py-3">No matching agents or tickets found.</td></tr>');
+                                    var $container = $('#department-sections-container');
+                                    $container.empty();
+                                    var sections = (res.department_sections && res.department_sections.length) ? res.department_sections : [];
+                                    if (sections.length === 0) {
+                                        $container.append('<div class="card card-light mb-3"><div class="card-body text-center text-muted py-3">No matching departments or agents found.</div></div>');
                                         return;
                                     }
-                                    res.user_rows.forEach(function (r) {
-                                        tbody.append(
-                                            '<tr>' +
-                                                '<td class="fw-semibold">' + $('<div>').text(r.name).html() + '</td>' +
-                                                '<td>' + $('<div>').text(r.department).html() + '</td>' +
-                                                '<td class="text-center"><span class="badge bg-primary">' + r.open + '</span></td>' +
-                                                '<td class="text-center"><span class="badge bg-info text-dark">' + r.in_progress + '</span></td>' +
-                                                '<td class="text-center"><span class="badge bg-danger">' + r.overdue + '</span></td>' +
-                                                '<td class="text-center"><span class="badge bg-warning text-dark">' + r.due_today + '</span></td>' +
-                                                '<td class="text-center"><span class="badge bg-success">' + r.closed + '</span></td>' +
-                                                '<td class="text-center fw-bold">' + r.total + '</td>' +
-                                            '</tr>'
+                                    var filterTxt = res.filters ? (res.filters.department + ' | ' + res.filters.user + ' | ' + res.filters.start_date + ' - ' + res.filters.end_date) : '';
+                                    sections.forEach(function (sec) {
+                                        var dc = sec.counts || {};
+                                        var kpiHtml =
+                                            '<div class="dept-kpi-strip">' +
+                                                '<div class="dept-kpi-box"><div class="dept-kpi-val text-primary">' + (dc.open || 0) + '</div><div class="dept-kpi-lbl">Open</div></div>' +
+                                                '<div class="dept-kpi-box"><div class="dept-kpi-val text-info">' + (dc.in_progress || 0) + '</div><div class="dept-kpi-lbl">IN Progress</div></div>' +
+                                                '<div class="dept-kpi-box"><div class="dept-kpi-val text-danger">' + (dc.overdue || 0) + '</div><div class="dept-kpi-lbl">Overdue</div></div>' +
+                                                '<div class="dept-kpi-box"><div class="dept-kpi-val text-warning">' + (dc.due_today || 0) + '</div><div class="dept-kpi-lbl">Due Today</div></div>' +
+                                                '<div class="dept-kpi-box"><div class="dept-kpi-val text-dark">' + (dc.created || 0) + '</div><div class="dept-kpi-lbl">Created</div></div>' +
+                                                '<div class="dept-kpi-box"><div class="dept-kpi-val text-orange">' + (dc.reopened || 0) + '</div><div class="dept-kpi-lbl">Reopened</div></div>' +
+                                                '<div class="dept-kpi-box"><div class="dept-kpi-val text-success">' + (dc.closed || 0) + '</div><div class="dept-kpi-lbl">Closed</div></div>' +
+                                            '</div>';
+                                        var rowsHtml = '';
+                                        if (!sec.user_rows || sec.user_rows.length === 0) {
+                                            rowsHtml = '<tr><td colspan="7" class="text-center text-muted py-2">No agents in this department.</td></tr>';
+                                        } else {
+                                            sec.user_rows.forEach(function (r) {
+                                                rowsHtml +=
+                                                    '<tr>' +
+                                                        '<td class="fw-semibold">' + $('<div>').text(r.name).html() + '</td>' +
+                                                        '<td class="text-center"><span class="badge bg-primary">' + r.open + '</span></td>' +
+                                                        '<td class="text-center"><span class="badge bg-info text-dark">' + r.in_progress + '</span></td>' +
+                                                        '<td class="text-center"><span class="badge bg-danger">' + r.overdue + '</span></td>' +
+                                                        '<td class="text-center"><span class="badge bg-warning text-dark">' + r.due_today + '</span></td>' +
+                                                        '<td class="text-center"><span class="badge bg-success">' + r.closed + '</span></td>' +
+                                                        '<td class="text-center fw-bold">' + r.total + '</td>' +
+                                                    '</tr>';
+                                            });
+                                        }
+                                        $container.append(
+                                            '<div class="card card-light mb-3">' +
+                                                '<div class="card-header d-flex justify-content-between align-items-center">' +
+                                                    '<h3 class="card-title mb-0" style="font-size:1.15rem;"><i class="fa-solid fa-building"></i> ' + $('<div>').text(sec.department_name).html() + '</h3>' +
+                                                    '<span class="text-muted" style="font-size:0.9rem;">' + $('<div>').text(filterTxt).html() + '</span>' +
+                                                '</div>' +
+                                                '<div class="card-body">' +
+                                                    kpiHtml +
+                                                    '<div class="table-responsive">' +
+                                                        '<table class="table table-bordered table-hover align-middle mb-0 dept-user-table">' +
+                                                            '<thead><tr><th>Agent / User</th><th class="text-center">Open</th><th class="text-center">IN Progress</th><th class="text-center">Overdue</th><th class="text-center">Due Today</th><th class="text-center">Closed</th><th class="text-center">Total</th></tr></thead>' +
+                                                            '<tbody>' + rowsHtml + '</tbody>' +
+                                                        '</table>' +
+                                                    '</div>' +
+                                                '</div>' +
+                                            '</div>'
                                         );
                                     });
                                 });

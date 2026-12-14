@@ -202,9 +202,9 @@ class = "nav-item active"
                             $defaultUserCountry = Auth::user() ? trim((string) (Auth::user()->country ?? '')) : '';
                         ?>
                         <div class="col-md-12 mb-3">
-                            <label for="ticket_country">Country <small class="text-muted">(Leave default to route to your enrolled country team)</small></label>
+                            <label for="ticket_country">Country</label>
                             <select name="ticket_country" id="ticket_country" class="form-control">
-                                <option value="">-- Default Country{{ $defaultUserCountry !== '' ? ' (' . $defaultUserCountry . ')' : ' (Auto)' }} --</option>
+                                <option value="">-- Select Country --</option>
                                 @foreach($activeCountries as $countryOpt)
                                     <option value="{{ $countryOpt }}" {{ old('ticket_country') === $countryOpt ? 'selected' : '' }}>{{ $countryOpt }}</option>
                                 @endforeach

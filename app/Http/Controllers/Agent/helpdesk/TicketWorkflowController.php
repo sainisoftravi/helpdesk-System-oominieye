@@ -48,7 +48,8 @@ class TicketWorkflowController extends Controller
     {
         // the agent panel joins first and last name with '%$%', match rules against the readable name
         $resolvedCountry = $this->resolveCountryForWorkflow($fromaddress, $phonecode, $form_data);
-        $contact_details = ['email' => $fromaddress, 'email_name' => str_replace('%$%', ' ', $fromname), 'subject' => $subject, 'message' => $body, 'country' => $resolvedCountry];
+        $helpTopicName = !empty($helptopic) ? (string) (Help_topic::where('id', '=', (int) $helptopic)->value('topic') ?: '') : '';
+        $contact_details = ['email' => $fromaddress, 'email_name' => str_replace('%$%', ' ', $fromname), 'subject' => $subject, 'message' => $body, 'country' => $resolvedCountry, 'help_topic' => $helpTopicName];
         $ticket_settings_details = ['help_topic' => $helptopic, 'sla' => $sla, 'priority' => $priority, 'source' => $source, 'dept' => $dept, 'assign' => $assign, 'team' => $team_assign, 'status' => $ticket_status, 'reject' => false];
         $channel = $this->channelForSource($source);
         // a banned address cannot open or reply to tickets by email, web form or API; an agent creating
@@ -67,14 +68,22 @@ class TicketWorkflowController extends Controller
             $workflows = WorkflowName::where('target', '=', $target)->where('status', '=', '1')->orderBy('order', 'asc')->get();
             foreach ($workflows as $workflow) {
                 $worklfow_rules = WorkflowRules::where('workflow_id', '=', $workflow->id)->get();
+                if ($worklfow_rules->isEmpty()) {
+                    continue;
+                }
+                $allMatched = true;
                 foreach ($worklfow_rules as $worklfow_rule) {
-                    // matching_scenario is one of email, email_name, subject or message
                     if (!array_key_exists($worklfow_rule->matching_scenario, $contact_details)) {
-                        continue;
+                        $allMatched = false;
+                        break;
                     }
-                    if ($this->checkRuleCondition($contact_details[$worklfow_rule->matching_scenario], $worklfow_rule->matching_relation, $worklfow_rule->matching_value) == true) {
-                        $ticket_settings_details = $this->applyActionCondition($workflow->id, $ticket_settings_details);
+                    if ($this->checkRuleCondition($contact_details[$worklfow_rule->matching_scenario], $worklfow_rule->matching_relation, $worklfow_rule->matching_value) !== true) {
+                        $allMatched = false;
+                        break;
                     }
+                }
+                if ($allMatched) {
+                    $ticket_settings_details = $this->applyActionCondition($workflow->id, $ticket_settings_details);
                 }
             }
         }
@@ -201,11 +210,16 @@ class TicketWorkflowController extends Controller
      */
     public function checkEqual($statement, $to_check)
     {
-        if ($statement == $to_check) {
-            return true;
-        } else {
-            return false;
-        }
+        $a = strtolower(trim((string) $statement));
+        $b = strtolower(trim((string) $to_check));
+        $aliases = [
+            'united arab emirates' => 'uae',
+            'saudi arabia'         => 'saudi',
+        ];
+        $aNorm = $aliases[$a] ?? $a;
+        $bNorm = $aliases[$b] ?? $b;
+
+        return $a === $b || $aNorm === $bNorm;
     }
 
     /**
@@ -218,11 +232,7 @@ class TicketWorkflowController extends Controller
      */
     public function checkNotEqual($statement, $to_check)
     {
-        if ($statement != $to_check) {
-            return true;
-        } else {
-            return false;
-        }
+        return !$this->checkEqual($statement, $to_check);
     }
 
     /**

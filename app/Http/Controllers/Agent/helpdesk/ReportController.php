@@ -430,6 +430,84 @@ class ReportController extends Controller
             $userLabel = $uObj ? (trim($uObj->first_name . ' ' . $uObj->last_name) ?: $uObj->user_name) : 'Selected';
         }
 
+        $targetDepts = (!empty($deptId) && $deptId !== 'all')
+            ? Department::where('id', '=', (int) $deptId)->orderBy('name')->get()
+            : Department::orderBy('name')->get();
+
+        $departmentSections = [];
+        foreach ($targetDepts as $dObj) {
+            $dId = (int) $dObj->id;
+            $dBase = function () use ($baseQuery, $dId) {
+                return $baseQuery()->where('dept_id', '=', $dId);
+            };
+            $dCounts = [
+                'open'        => $dBase()->where('status', '=', 1)->count(),
+                'in_progress' => !empty($inProgressStatusIds) ? $dBase()->whereIn('status', $inProgressStatusIds)->count() : 0,
+                'overdue'     => scopeTicketsOverdue($dBase()->whereIn('status', $openStatusIds))->count(),
+                'due_today'   => scopeTicketsDueToday($dBase()->whereIn('status', $openStatusIds))->count(),
+                'created'     => $dBase()->whereBetween('created_at', [$startAt->format('Y-m-d H:i:s'), $endAt->format('Y-m-d H:i:s')])->count(),
+                'closed'      => $dBase()->whereIn('status', $closedStatusIds)->whereBetween('closed_at', [$startAt->format('Y-m-d H:i:s'), $endAt->format('Y-m-d H:i:s')])->count(),
+                'reopened'    => $dBase()->whereBetween('reopened_at', [$startAt->format('Y-m-d H:i:s'), $endAt->format('Y-m-d H:i:s')])->count(),
+            ];
+
+            $dUserRows = [];
+            foreach ($agents as $agent) {
+                if ((int) $agent->primary_dpt !== $dId) {
+                    continue;
+                }
+                $aq = fn () => $dBase()->where('assigned_to', '=', $agent->id);
+                $uOpen = $aq()->where('status', '=', 1)->count();
+                $uInProg = !empty($inProgressStatusIds) ? $aq()->whereIn('status', $inProgressStatusIds)->count() : 0;
+                $uOverdue = scopeTicketsOverdue($aq()->whereIn('status', $openStatusIds))->count();
+                $uDueToday = scopeTicketsDueToday($aq()->whereIn('status', $openStatusIds))->count();
+                $uClosed = $aq()->whereIn('status', $closedStatusIds)->count();
+                $uTotal = $uOpen + $uInProg + $uClosed;
+                $dUserRows[] = [
+                    'name'        => trim($agent->first_name . ' ' . $agent->last_name) ?: $agent->user_name,
+                    'department'  => $dObj->name,
+                    'open'        => $uOpen,
+                    'in_progress' => $uInProg,
+                    'overdue'     => $uOverdue,
+                    'due_today'   => $uDueToday,
+                    'closed'      => $uClosed,
+                    'total'       => $uTotal,
+                ];
+            }
+
+            if (empty($filterUserId) || $filterUserId === 'all' || $filterUserId === 'unassigned') {
+                $duq = fn () => $dBase()->where(function ($q) {
+                    $q->where('assigned_to', '=', 0)->orWhereNull('assigned_to');
+                });
+                $duOpen = $duq()->where('status', '=', 1)->count();
+                $duInProg = !empty($inProgressStatusIds) ? $duq()->whereIn('status', $inProgressStatusIds)->count() : 0;
+                $duOverdue = scopeTicketsOverdue($duq()->whereIn('status', $openStatusIds))->count();
+                $duDueToday = scopeTicketsDueToday($duq()->whereIn('status', $openStatusIds))->count();
+                $duClosed = $duq()->whereIn('status', $closedStatusIds)->count();
+                $duTotal = $duOpen + $duInProg + $duClosed;
+                if ($duTotal > 0 || $filterUserId === 'unassigned') {
+                    $dUserRows[] = [
+                        'name'        => 'Unassigned',
+                        'department'  => $dObj->name,
+                        'open'        => $duOpen,
+                        'in_progress' => $duInProg,
+                        'overdue'     => $duOverdue,
+                        'due_today'   => $duDueToday,
+                        'closed'      => $duClosed,
+                        'total'       => $duTotal,
+                    ];
+                }
+            }
+
+            if (count($dUserRows) > 0 || array_sum($dCounts) > 0) {
+                $departmentSections[] = [
+                    'department_id'   => $dId,
+                    'department_name' => $dObj->name,
+                    'counts'          => $dCounts,
+                    'user_rows'       => $dUserRows,
+                ];
+            }
+        }
+
         return [
             'filters' => [
                 'department'  => $deptLabel,
@@ -448,7 +526,8 @@ class ReportController extends Controller
                 'closed'      => $closedCount,
                 'reopened'    => $reopenedCount,
             ],
-            'user_rows' => $userRows,
+            'user_rows'           => $userRows,
+            'department_sections' => $departmentSections,
         ];
     }
 

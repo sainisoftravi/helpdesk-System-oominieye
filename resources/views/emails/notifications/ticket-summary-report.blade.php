@@ -87,15 +87,27 @@
                     </td>
                 </tr>
 
-                <!-- User-Wise Ticket Breakdown -->
+                <!-- Department-Wise Status & User Breakdown -->
+                @foreach(($report['department_sections'] ?? []) as $deptSec)
+                <?php $dc = $deptSec['counts'] ?? []; ?>
                 <tr>
-                    <td style="padding:10px 24px 20px 24px;">
-                        <div style="font-size:14px; font-weight:700; color:#1e3a8a; border-left:4px solid #1e3a8a; padding-left:8px; margin-bottom:10px;">User-Wise Ticket Breakdown</div>
+                    <td style="padding:10px 24px 16px 24px;">
+                        <div style="font-size:14px; font-weight:700; color:#1e3a8a; border-left:4px solid #1e3a8a; padding-left:8px; margin-bottom:8px;">{{ $deptSec['department_name'] }} &mdash; Status &amp; User-Wise Breakdown</div>
+                        <table width="100%" cellpadding="5" cellspacing="0" style="border-collapse:collapse; text-align:center; margin-bottom:10px;">
+                            <tr>
+                                <td style="border:1px solid #e5e7eb; background:#f8fafc; padding:8px 3px;"><div style="font-size:16px; font-weight:700; color:#2563eb;">{{ $dc['open'] ?? 0 }}</div><div style="font-size:9px; color:#6b7280; font-weight:700;">OPEN</div></td>
+                                <td style="border:1px solid #e5e7eb; background:#f8fafc; padding:8px 3px;"><div style="font-size:16px; font-weight:700; color:#0284c7;">{{ $dc['in_progress'] ?? 0 }}</div><div style="font-size:9px; color:#6b7280; font-weight:700;">IN PROGRESS</div></td>
+                                <td style="border:1px solid #e5e7eb; background:#f8fafc; padding:8px 3px;"><div style="font-size:16px; font-weight:700; color:#dc2626;">{{ $dc['overdue'] ?? 0 }}</div><div style="font-size:9px; color:#6b7280; font-weight:700;">OVERDUE</div></td>
+                                <td style="border:1px solid #e5e7eb; background:#f8fafc; padding:8px 3px;"><div style="font-size:16px; font-weight:700; color:#d97706;">{{ $dc['due_today'] ?? 0 }}</div><div style="font-size:9px; color:#6b7280; font-weight:700;">DUE TODAY</div></td>
+                                <td style="border:1px solid #e5e7eb; background:#f8fafc; padding:8px 3px;"><div style="font-size:16px; font-weight:700; color:#111827;">{{ $dc['created'] ?? 0 }}</div><div style="font-size:9px; color:#6b7280; font-weight:700;">CREATED</div></td>
+                                <td style="border:1px solid #e5e7eb; background:#f8fafc; padding:8px 3px;"><div style="font-size:16px; font-weight:700; color:#ea580c;">{{ $dc['reopened'] ?? 0 }}</div><div style="font-size:9px; color:#6b7280; font-weight:700;">REOPENED</div></td>
+                                <td style="border:1px solid #e5e7eb; background:#f8fafc; padding:8px 3px;"><div style="font-size:16px; font-weight:700; color:#16a34a;">{{ $dc['closed'] ?? 0 }}</div><div style="font-size:9px; color:#6b7280; font-weight:700;">CLOSED</div></td>
+                            </tr>
+                        </table>
                         <table width="100%" cellpadding="7" cellspacing="0" style="border-collapse:collapse; font-size:12px;">
                             <thead>
                                 <tr style="background:#1e3a8a; color:#ffffff; text-align:left;">
                                     <th style="border:1px solid #1e3a8a;">Agent / User</th>
-                                    <th style="border:1px solid #1e3a8a;">Department</th>
                                     <th align="center" style="border:1px solid #1e3a8a;">Open</th>
                                     <th align="center" style="border:1px solid #1e3a8a;">IN Progress</th>
                                     <th align="center" style="border:1px solid #1e3a8a;">Overdue</th>
@@ -105,10 +117,9 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @forelse($userRows as $idx => $row)
+                                @forelse(($deptSec['user_rows'] ?? []) as $idx => $row)
                                     <tr style="background:{{ $idx % 2 === 1 ? '#f8fafc' : '#ffffff' }};">
                                         <td style="border:1px solid #e5e7eb; font-weight:600;">{{ $row['name'] }}</td>
-                                        <td style="border:1px solid #e5e7eb;">{{ $row['department'] }}</td>
                                         <td align="center" style="border:1px solid #e5e7eb; font-weight:700; color:#2563eb;">{{ $row['open'] }}</td>
                                         <td align="center" style="border:1px solid #e5e7eb; font-weight:700; color:#0284c7;">{{ $row['in_progress'] }}</td>
                                         <td align="center" style="border:1px solid #e5e7eb; font-weight:700; color:#dc2626;">{{ $row['overdue'] }}</td>
@@ -118,13 +129,14 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="8" align="center" style="border:1px solid #e5e7eb; color:#6b7280; padding:12px;">No agent ticket activity in this scope.</td>
+                                        <td colspan="7" align="center" style="border:1px solid #e5e7eb; color:#6b7280; padding:12px;">No agent ticket activity in this department.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
                         </table>
                     </td>
                 </tr>
+                @endforeach
 
                 <!-- Footer -->
                 <tr>
