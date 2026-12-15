@@ -39,7 +39,7 @@ class CheckRoleAgent
             return redirect()->guest('auth/login');
         }
 
-        if ($request->user()->role == 'agent' || $request->user()->role == 'admin') {
+        if (in_array($request->user()->role, ['agent', 'admin', 'director'], true)) {
             return $next($request);
         }
 

@@ -227,6 +227,14 @@ function scopeTicketsVisibleToAgent($query, $user = null)
     if (!$user || $user->role === 'admin') {
         return $query;
     }
+    if ($user->role === 'director') {
+        $deptIds = method_exists($user, 'directorDepartmentIds') ? $user->directorDepartmentIds() : [];
+        if (!empty($deptIds)) {
+            return $query->whereIn('tickets.dept_id', $deptIds);
+        }
+
+        return $query;
+    }
     if ($user->role !== 'agent') {
         return $query->where('tickets.id', '=', null);
     }

@@ -136,7 +136,7 @@ class AuthController extends Controller
         //dd($settings->status);
         event(new \App\Events\FormRegisterEvent());
         if (Auth::user()) {
-            if (Auth::user()->role == 'admin' || Auth::user()->role == 'agent') {
+            if (in_array(Auth::user()->role, ['admin', 'agent', 'director'], true)) {
                 return \Redirect::route('dashboard');
             } elseif (Auth::user()->role == 'user') {
                 // return view('auth.register');
@@ -279,7 +279,7 @@ class AuthController extends Controller
         $directory = base_path();
         if (isInstall()) {
             if (Auth::user()) {
-                if (Auth::user()->role == 'admin' || Auth::user()->role == 'agent') {
+                if (in_array(Auth::user()->role, ['admin', 'agent', 'director'], true)) {
                     return \Redirect::route('dashboard');
                 } elseif (Auth::user()->role == 'user') {
                     return \Redirect::route('home');

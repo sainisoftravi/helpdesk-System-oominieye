@@ -273,7 +273,7 @@ class="nav-item d-none d-sm-inline-block active"
 			<tr>
 				<th>{{trans('lang.department')}}</th>
 				@forelse($statuses as $status)
-				 <th>{{trans('lang.'.strtolower($status))}}</th>
+				 <th>{{ Lang::has('lang.' . strtolower($status)) ? Lang::get('lang.' . strtolower($status)) : (Lang::has('lang.' . str_replace(' ', '_', strtolower($status))) ? Lang::get('lang.' . str_replace(' ', '_', strtolower($status))) : $status) }}</th>
 				@empty 
 				
 				@endforelse

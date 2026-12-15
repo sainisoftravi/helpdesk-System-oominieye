@@ -126,7 +126,7 @@ class AgentController extends Controller
             }
         }
         // fixing the user role to agent
-        $user->fill($request->except(['group', 'primary_department', 'agent_time_zone', 'mobile']))->save();
+        $user->fill($request->except(['group', 'primary_department', 'agent_time_zone', 'mobile', 'director_dept_ids']))->save();
         if ($request->get('mobile')) {
             $user->mobile = $request->get('mobile');
         } else {
@@ -143,10 +143,16 @@ class AgentController extends Controller
         if ($reqRole === 'super_admin' && Auth::user()?->isSuperAdmin()) {
             $user->role = 'admin';
             $user->is_super_admin = true;
+        } elseif ($reqRole === 'director') {
+            $user->role = 'director';
+            $user->is_super_admin = false;
+            $user->mute_ticket_alerts = 1;
         } else {
             $user->role = $reqRole === 'admin' ? 'admin' : 'agent';
             $user->is_super_admin = false;
         }
+        $dirDepts = array_values(array_unique(array_filter(array_map('intval', (array) $request->input('director_dept_ids', [])), fn ($v) => $v > 0)));
+        $user->director_dept_ids = ($user->role === 'director' && !empty($dirDepts)) ? json_encode($dirDepts) : null;
         // generate password and has immediately to store
         $password = $this->generateRandomString();
         $user->password = Hash::make($password);
@@ -261,7 +267,7 @@ class AgentController extends Controller
                 $user->country_code = $request->input('country_code');
             }
             $user->mobile = ($request->input('mobile') == '') ? null : $request->input('mobile');
-            $user->fill($request->except('daylight_save', 'limit_access', 'directory_listing', 'vocation_mode', 'assign_team', 'mobile', 'role', 'new_password', 'new_password_confirmation'));
+            $user->fill($request->except('daylight_save', 'limit_access', 'directory_listing', 'vocation_mode', 'assign_team', 'mobile', 'role', 'new_password', 'new_password_confirmation', 'director_dept_ids'));
             $user->assign_group = $request->group;
             $user->primary_dpt = $request->primary_department;
             $user->agent_tzone = $request->agent_time_zone;
@@ -279,14 +285,25 @@ class AgentController extends Controller
                 } elseif ($reqRole === 'admin') {
                     $user->role = 'admin';
                     $user->is_super_admin = false;
+                } elseif ($reqRole === 'director') {
+                    $user->role = 'director';
+                    $user->is_super_admin = false;
                 } else {
                     $user->role = 'agent';
                     $user->is_super_admin = false;
                 }
             } elseif ($user->role !== 'admin') {
-                $user->role = $reqRole === 'admin' ? 'admin' : 'agent';
+                if ($reqRole === 'admin') {
+                    $user->role = 'admin';
+                } elseif ($reqRole === 'director') {
+                    $user->role = 'director';
+                } else {
+                    $user->role = 'agent';
+                }
                 $user->is_super_admin = false;
             }
+            $dirDepts = array_values(array_unique(array_filter(array_map('intval', (array) $request->input('director_dept_ids', [])), fn ($v) => $v > 0)));
+            $user->director_dept_ids = ($user->role === 'director' && !empty($dirDepts)) ? json_encode($dirDepts) : null;
 
             if ($request->filled('new_password')) {
                 $canResetPassword = ($actor && $actor->isSuperAdmin())

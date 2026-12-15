@@ -64,10 +64,15 @@ class="active"
                         <label for="report_department" class="form-label mb-1">Department</label>
                         <?php
                             $reportUser = Auth::user();
-                            $reportDepts = App\Model\helpdesk\Agent\Department::orderBy('name')->get(['id', 'name']);
+                            $dirDepts = ($reportUser && $reportUser->isDirector()) ? $reportUser->directorDepartmentIds() : [];
+                            $reportDeptsQuery = App\Model\helpdesk\Agent\Department::orderBy('name');
+                            if (!empty($dirDepts)) {
+                                $reportDeptsQuery->whereIn('id', $dirDepts);
+                            }
+                            $reportDepts = $reportDeptsQuery->get(['id', 'name']);
                         ?>
                         <select name="department_id" id="report_department" class="form-select form-select-sm" {{ ($reportUser && $reportUser->role === 'agent') ? 'disabled' : '' }}>
-                            @if(!$reportUser || $reportUser->role === 'admin')
+                            @if(!$reportUser || in_array($reportUser->role, ['admin', 'director'], true))
                             <option value="all">All Departments</option>
                             @endif
                             @foreach($reportDepts as $dept)

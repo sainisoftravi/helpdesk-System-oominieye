@@ -1180,7 +1180,7 @@ if ($thread->title != "") {
                             <p>{!! Lang::get('lang.whome_do_you_want_to_assign_ticket') !!}?</p>
                             <select id="asssign" class="form-control" name="assign_to">
                                 <?php
-                                $assign = App\User::where('role', '!=', 'user')->where('active', '=', '1')->orderBy('first_name')->get();
+                                $assign = App\User::whereNotIn('role', ['user', 'director'])->where('active', '=', '1')->orderBy('first_name')->get();
                                 $count_assign = count($assign);
                                 $deptMap = $allDepts->pluck('name', 'id');
                                 ?>

@@ -76,24 +76,27 @@ class DashboardController extends Controller
         }
         $startStr = date('Y-m-d 00:00:00', $date1);
         $endStr = date('Y-m-d 23:59:59', $date2);
+        $authUser = \Auth::user();
+        $dirDeptIds = ($authUser && $authUser->isDirector()) ? $authUser->directorDepartmentIds() : [];
 
-        $createdByDate = \DB::table('tickets')
+        $createdQ = \DB::table('tickets')
             ->select(\DB::raw('DATE(created_at) as d'), \DB::raw('COUNT(*) as cnt'))
-            ->whereBetween('created_at', [$startStr, $endStr])
-            ->groupBy(\DB::raw('DATE(created_at)'))
-            ->pluck('cnt', 'd');
-
-        $closedByDate = \DB::table('tickets')
+            ->whereBetween('created_at', [$startStr, $endStr]);
+        $closedQ = \DB::table('tickets')
             ->select(\DB::raw('DATE(closed_at) as d'), \DB::raw('COUNT(*) as cnt'))
-            ->whereBetween('closed_at', [$startStr, $endStr])
-            ->groupBy(\DB::raw('DATE(closed_at)'))
-            ->pluck('cnt', 'd');
-
-        $reopenedByDate = \DB::table('tickets')
+            ->whereBetween('closed_at', [$startStr, $endStr]);
+        $reopenedQ = \DB::table('tickets')
             ->select(\DB::raw('DATE(reopened_at) as d'), \DB::raw('COUNT(*) as cnt'))
-            ->whereBetween('reopened_at', [$startStr, $endStr])
-            ->groupBy(\DB::raw('DATE(reopened_at)'))
-            ->pluck('cnt', 'd');
+            ->whereBetween('reopened_at', [$startStr, $endStr]);
+        if (!empty($dirDeptIds)) {
+            $createdQ->whereIn('dept_id', $dirDeptIds);
+            $closedQ->whereIn('dept_id', $dirDeptIds);
+            $reopenedQ->whereIn('dept_id', $dirDeptIds);
+        }
+
+        $createdByDate = $createdQ->groupBy(\DB::raw('DATE(created_at)'))->pluck('cnt', 'd');
+        $closedByDate = $closedQ->groupBy(\DB::raw('DATE(closed_at)'))->pluck('cnt', 'd');
+        $reopenedByDate = $reopenedQ->groupBy(\DB::raw('DATE(reopened_at)'))->pluck('cnt', 'd');
 
         $rows = [];
         for ($i = $date1; $i <= $date2; $i = $i + 86400) {

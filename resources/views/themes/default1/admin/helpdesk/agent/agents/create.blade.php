@@ -221,18 +221,47 @@ class="nav-link active"
                     {!! html()->label(Lang::get('lang.role'), 'role') !!}
                     <div class="row">
                         @if(Auth::user()?->isSuperAdmin())
-                        <div class="col-sm-4">
+                        <div class="col-sm-3">
                             <input type="radio" name="role" value="super_admin" {{ old('role') === 'super_admin' ? 'checked' : '' }}> Super Admin
                         </div>
                         @endif
-                        <div class="col-sm-4">
+                        <div class="col-sm-3">
                             <input type="radio" name="role" value="admin" {{ old('role') === 'admin' ? 'checked' : '' }}> {{Lang::get('lang.admin')}}
                         </div>
-                        <div class="col-sm-4">
+                        <div class="col-sm-3">
                             <input type="radio" name="role" value="agent" {{ old('role', 'agent') === 'agent' ? 'checked' : '' }}> {{Lang::get('lang.agent')}}
+                        </div>
+                        <div class="col-sm-3">
+                            <input type="radio" name="role" value="director" {{ old('role') === 'director' ? 'checked' : '' }}> Director
                         </div>
                     </div>
                 </div>
+                <!-- Visible Departments for Director -->
+                <div class="mb-3 {{ old('role') === 'director' ? '' : 'd-none' }}" id="director_departments_box">
+                    <label class="fw-bold">Visible Departments (Director)</label>
+                    <small class="d-block text-muted mb-1">Select which departments this Director can see on Dashboard, Tickets &amp; Reports. Leave all unchecked to show all departments.</small>
+                    <div class="border rounded p-2" style="max-height: 140px; overflow-y: auto;">
+                        @foreach($departments as $dept)
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="dir_dept_{{ $dept->id }}" name="director_dept_ids[]" value="{{ $dept->id }}" {{ in_array((string) $dept->id, array_map('strval', (array) old('director_dept_ids', [])), true) ? 'checked' : '' }}>
+                            <label class="form-check-label" for="dir_dept_{{ $dept->id }}">{{ $dept->name }}</label>
+                        </div>
+                        @endforeach
+                    </div>
+                </div>
+                <script>
+                    document.addEventListener('DOMContentLoaded', function () {
+                        var box = document.getElementById('director_departments_box');
+                        var muteCb = document.getElementById('mute_ticket_alerts');
+                        document.querySelectorAll('input[name="role"]').forEach(function (radio) {
+                            radio.addEventListener('change', function () {
+                                var isDir = this.value === 'director' && this.checked;
+                                if (box) box.classList.toggle('d-none', !isDir);
+                                if (isDir && muteCb) muteCb.checked = true;
+                            });
+                        });
+                    });
+                </script>
                 <!-- Gender -->
                 <div class="mb-3 {{ $errors->has('gender') ? 'has-error' : '' }}">
                     {!! html()->label(Lang::get('lang.gender'), 'gender') !!}

@@ -96,8 +96,14 @@ class AgentLayout
     {
         $array = [];
         $tickets = $this->tickets;
-        if (\Auth::user()->role == 'agent') {
-            $tickets = $tickets->where('tickets.dept_id', '=', \Auth::user()->primary_dpt);
+        $authUser = \Auth::user();
+        if ($authUser && $authUser->role == 'agent') {
+            $tickets = $tickets->where('tickets.dept_id', '=', $authUser->primary_dpt);
+        } elseif ($authUser && $authUser->role == 'director') {
+            $dirDepts = $authUser->directorDepartmentIds();
+            if (!empty($dirDepts)) {
+                $tickets = $tickets->whereIn('tickets.dept_id', $dirDepts);
+            }
         }
         $tickets = $tickets
                 ->leftJoin('department as dep', 'tickets.dept_id', '=', 'dep.id')
@@ -117,7 +123,7 @@ class AgentLayout
     public function myTicket()
     {
         $ticket = $this->tickets();
-        if ($this->auth->role == 'admin' || $this->auth->role == 'agent') {
+        if (in_array($this->auth->role, ['admin', 'agent', 'director'], true)) {
             return $ticket->where('assigned_to', $this->auth->id)
                     ->whereIn('status', getStatusArray('open'));
         }
@@ -127,6 +133,15 @@ class AgentLayout
     {
         $ticket = $this->tickets();
         if ($this->auth->role == 'admin') {
+            return $this->whereUnassigned($ticket)
+                    ->whereIn('status', getStatusArray('open'))
+                    ->select('id');
+        } elseif ($this->auth->role == 'director') {
+            $dirDepts = $this->auth->directorDepartmentIds();
+            if (!empty($dirDepts)) {
+                $ticket = $ticket->whereIn('dept_id', $dirDepts);
+            }
+
             return $this->whereUnassigned($ticket)
                     ->whereIn('status', getStatusArray('open'))
                     ->select('id');
@@ -141,10 +156,8 @@ class AgentLayout
     public function followupTicket()
     {
         $ticket = $this->tickets();
-        if ($this->auth->role == 'admin') {
-            return $ticket->whereIn('status', getStatusArray('open'))->where('follow_up', '1')->select('id');
-        } elseif ($this->auth->role == 'agent') {
-            return $ticket->whereIn('status', getStatusArray('open'))->where('follow_up', '1')->select('id');
+        if (in_array($this->auth->role, ['admin', 'agent', 'director'], true)) {
+            return scopeTicketsVisibleToAgent($ticket->whereIn('status', getStatusArray('open'))->where('follow_up', '1'), $this->auth)->select('id');
         }
     }
 

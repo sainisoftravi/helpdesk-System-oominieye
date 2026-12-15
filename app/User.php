@@ -38,6 +38,32 @@ class User extends Model implements AuthenticatableContract, CanResetPasswordCon
         return $this->role === 'admin' && (bool) $this->is_super_admin;
     }
 
+    public function isDirector(): bool
+    {
+        return $this->role === 'director';
+    }
+
+    /**
+     * Department IDs visible to a director.
+     * Empty array means all departments are visible.
+     *
+     * @return array<int>
+     */
+    public function directorDepartmentIds(): array
+    {
+        if (!$this->isDirector() || empty($this->director_dept_ids)) {
+            return [];
+        }
+        $decoded = is_array($this->director_dept_ids)
+            ? $this->director_dept_ids
+            : json_decode((string) $this->director_dept_ids, true);
+        if (!is_array($decoded)) {
+            return [];
+        }
+
+        return array_values(array_unique(array_filter(array_map('intval', $decoded), fn ($id) => $id > 0)));
+    }
+
     public function isProjectAdmin(): bool
     {
         return $this->project_role === 'project_admin';

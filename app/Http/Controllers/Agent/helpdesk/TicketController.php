@@ -312,6 +312,14 @@ class TicketController extends Controller
         if ($user->role == 'admin') {
             return $ticket;
         }
+        if ($user->role == 'director') {
+            $dirDepts = $user->directorDepartmentIds();
+            if (empty($dirDepts) || in_array((int) $ticket->dept_id, $dirDepts, true)) {
+                return $ticket;
+            }
+
+            return null;
+        }
         // An agent reaches a ticket through their own department, or because it is
         // assigned to them directly.
         //
@@ -1315,7 +1323,7 @@ class TicketController extends Controller
 
                     if ($user_name->role == 'user') {
                         $username = $user_name->user_name;
-                    } elseif ($user_name->role == 'agent' or $user_name->role == 'admin') {
+                    } elseif (in_array($user_name->role, ['agent', 'admin', 'director'], true)) {
                         $username = $user_name->first_name.' '.$user_name->last_name;
                     }
 

@@ -296,8 +296,14 @@ class ReportController extends Controller
     {
         $user = Auth::user();
         $deptId = $request->input('department_id');
+        $allowedDeptIds = [];
         if ($user && $user->role === 'agent') {
             $deptId = $user->primary_dpt;
+        } elseif ($user && $user->isDirector()) {
+            $allowedDeptIds = $user->directorDepartmentIds();
+            if (!empty($allowedDeptIds) && !empty($deptId) && $deptId !== 'all' && !in_array((int) $deptId, $allowedDeptIds, true)) {
+                $deptId = 'all';
+            }
         }
         $helpTopicId = $request->input('help_topic_id');
         $filterUserId = $request->input('user_id');
@@ -307,13 +313,13 @@ class ReportController extends Controller
         $startAt = $this->parseReportDate($startRaw, true) ?? Carbon::now('Asia/Kolkata')->subDays(29)->startOfDay();
         $endAt = $this->parseReportDate($endRaw, false) ?? Carbon::now('Asia/Kolkata')->endOfDay();
 
-        return self::computeSummaryData($deptId, $helpTopicId, $filterUserId, $startAt, $endAt);
+        return self::computeSummaryData($deptId, $helpTopicId, $filterUserId, $startAt, $endAt, $allowedDeptIds);
     }
 
     /**
      * Compute Ticket Status KPIs and User-Wise Breakdown for web reports, PDFs, and scheduled emails.
      */
-    public static function computeSummaryData($deptId = 'all', $helpTopicId = 'all', $filterUserId = 'all', ?Carbon $startAt = null, ?Carbon $endAt = null): array
+    public static function computeSummaryData($deptId = 'all', $helpTopicId = 'all', $filterUserId = 'all', ?Carbon $startAt = null, ?Carbon $endAt = null, array $allowedDeptIds = []): array
     {
         $startAt = $startAt ?? Carbon::now('Asia/Kolkata')->subDays(29)->startOfDay();
         $endAt = $endAt ?? Carbon::now('Asia/Kolkata')->endOfDay();
@@ -322,8 +328,11 @@ class ReportController extends Controller
         $closedStatusIds = getStatusArray('closed');
         $inProgressStatusIds = Ticket_Status::where('state', 'open')->where('id', '>', 1)->pluck('id')->toArray();
 
-        $baseQuery = function () use ($deptId, $helpTopicId, $filterUserId) {
+        $baseQuery = function () use ($deptId, $helpTopicId, $filterUserId, $allowedDeptIds) {
             $q = Tickets::query();
+            if (!empty($allowedDeptIds)) {
+                $q->whereIn('dept_id', $allowedDeptIds);
+            }
             if (!empty($deptId) && $deptId !== 'all') {
                 $q->where('dept_id', '=', (int) $deptId);
             }
@@ -434,9 +443,14 @@ class ReportController extends Controller
             $userLabel = $uObj ? (trim($uObj->first_name . ' ' . $uObj->last_name) ?: $uObj->user_name) : 'Selected';
         }
 
-        $targetDepts = (!empty($deptId) && $deptId !== 'all')
-            ? Department::where('id', '=', (int) $deptId)->orderBy('name')->get()
-            : Department::orderBy('name')->get();
+        $targetDeptsQuery = Department::orderBy('name');
+        if (!empty($allowedDeptIds)) {
+            $targetDeptsQuery->whereIn('id', $allowedDeptIds);
+        }
+        if (!empty($deptId) && $deptId !== 'all') {
+            $targetDeptsQuery->where('id', '=', (int) $deptId);
+        }
+        $targetDepts = $targetDeptsQuery->get();
 
         $departmentSections = [];
         foreach ($targetDepts as $dObj) {
