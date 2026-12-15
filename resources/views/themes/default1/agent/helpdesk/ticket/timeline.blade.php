@@ -641,7 +641,7 @@ if ($thread->title != "") {
                                     <?php
                                     } else {
                                         if($conversation->user_id != null) {
-                                            if ($role->role == 'agent' || $role->role == 'admin') {
+                                            if (in_array($role->role, ['agent', 'admin', 'director'], true)) {
                                                 ?>
                                                 <i class="timeline-icon fa-solid fa-reply-all text-bg-warning" title="<?= Lang::get('lang.posted_by_support_team') ?>"></i>
                                             <?php } elseif ($role->role == 'user') { ?>
@@ -662,7 +662,7 @@ if ($thread->title != "") {
                                             $color = '#A19CFF';
                                             // echo $color; 
                                         } else {
-                                            if ($role->role == 'agent' || $role->role == 'admin') {
+                                            if (in_array($role->role, ['agent', 'admin', 'director'], true)) {
                                                 $color = '#F9B03B';
                                             } elseif ($role->role == 'user') {
                                                 $color = '#38D8FF';
@@ -1305,7 +1305,7 @@ if ($thread->title != "") {
                     <div id="alert11" class="alert alert-dismissible modal-collaborator-row">
                         <meta name="_token" content="{{ csrf_token() }}"/>
                         <button id="dismiss11" type="button" class="btn-close" data-bs-dismiss="alert" onclick="remove_collaborator({!! $ccc->id !!})" aria-hidden="true"></button>
-                        @if($collab_user->role == 'agent' || $collab_user->role == 'admin')
+                        @if(in_array($collab_user->role, ['agent', 'admin', 'director'], true))
                         <i class="icon fa-solid fa-user"></i>{!! $collab_user->first_name . " " . $collab_user->last_name !!}
                         @elseif($collab_user->role == 'user')
                         <i class="icon fa-solid fa-user"></i>{!! $collab_user->user_name !!}

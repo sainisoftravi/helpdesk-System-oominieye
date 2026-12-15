@@ -261,7 +261,8 @@ class TicketController extends Controller
      */
     public function thread($id)
     {
-        if (Auth::user()->role == 'agent' || Auth::user()->role == 'admin') {
+        $tickets = null;
+        if (in_array(Auth::user()->role, ['agent', 'admin', 'director'], true)) {
             // Same rule as every other per-ticket handler; also copes with a
             // missing ticket or a missing primary department instead of erroring.
             $tickets = $this->authorizeTicketAccess($id);
@@ -375,6 +376,11 @@ class TicketController extends Controller
         }
         if ($user->role == 'admin') {
             return $query;
+        }
+        if ($user->role == 'director') {
+            $dirDepts = $user->directorDepartmentIds();
+
+            return !empty($dirDepts) ? $query->whereIn('dept_id', $dirDepts) : $query;
         }
         if ($user->role != 'agent') {
             return $query->whereRaw('1 = 0');
