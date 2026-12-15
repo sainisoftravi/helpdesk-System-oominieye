@@ -1080,21 +1080,28 @@ class SettingsController extends Controller
 
     public function checkCurrentFormat($current, $format)
     {
-        $check = true;
-        $array_current = str_split($current);
-        $array_format = str_split($format);
+        $array_current = str_split((string) $current);
+        $array_format = str_split((string) $format);
         $count_current = count($array_current);
         $count_format = count($array_format);
-        if ($count_current === $count_format) {
+        if ($count_current !== $count_format) {
             return false;
         }
         for ($i = 0; $i < $count_current; $i++) {
-            if ($array_current[$i] !== $array_format[$i]) {
+            if ($array_format[$i] === '#') {
+                if (!ctype_digit($array_current[$i])) {
+                    return false;
+                }
+            } elseif ($array_format[$i] === '$') {
+                if (!ctype_alpha($array_current[$i])) {
+                    return false;
+                }
+            } elseif ($array_current[$i] !== $array_format[$i]) {
                 return false;
             }
         }
 
-        return $check;
+        return true;
     }
 
     public function nthTicketNumber($current, $type, $format, $force = false)

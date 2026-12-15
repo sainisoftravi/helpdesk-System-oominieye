@@ -279,6 +279,7 @@ class PhpMailController extends Controller
 
     public function setQueue()
     {
+        $configuredDefault = \Config::get('queue.default');
         $short = 'database';
         $field = [
             'driver' => 'database',
@@ -289,9 +290,16 @@ class PhpMailController extends Controller
         $queue = new \App\Model\MailJob\QueueService();
         $active_queue = $queue->where('status', 1)->first();
         if ($active_queue) {
+            // Do not let the seeder's default 'sync' queue override an async
+            // QUEUE_CONNECTION (e.g. 'database' or 'redis') configured in env.
+            if ($active_queue->short_name === 'sync' && !empty($configuredDefault) && $configuredDefault !== 'sync') {
+                return;
+            }
             $short = $active_queue->short_name;
             $fields = new \App\Model\MailJob\FaveoQueue();
             $field = $fields->where('service_id', $active_queue->id)->pluck('value', 'key')->toArray();
+        } elseif (!empty($configuredDefault) && $configuredDefault !== 'sync') {
+            return;
         }
         $this->setQueueConfig($short, $field);
     }
