@@ -247,12 +247,12 @@ class="nav-link active"
                 </div>
             </div>
             <div class="col-sm-3 mb-3">
-                <label for="vacation_start_date">Vacation Start Date</label>
-                <input type="date" name="vacation_start_date" id="vacation_start_date" class="form-control" value="{{ old('vacation_start_date', $user->vacation_start_date) }}">
+                <label for="vacation_start_date">Vacation Start (Date &amp; Time)</label>
+                <input type="datetime-local" name="vacation_start_date" id="vacation_start_date" class="form-control" value="{{ old('vacation_start_date', $user->vacation_start_date ? \Carbon\Carbon::parse($user->vacation_start_date)->format('Y-m-d\TH:i') : '') }}">
             </div>
             <div class="col-sm-3 mb-3">
-                <label for="vacation_end_date">Vacation End Date</label>
-                <input type="date" name="vacation_end_date" id="vacation_end_date" class="form-control" value="{{ old('vacation_end_date', $user->vacation_end_date) }}">
+                <label for="vacation_end_date">Vacation End (Date &amp; Time)</label>
+                <input type="datetime-local" name="vacation_end_date" id="vacation_end_date" class="form-control" value="{{ old('vacation_end_date', $user->vacation_end_date ? \Carbon\Carbon::parse($user->vacation_end_date)->format('Y-m-d\TH:i') : '') }}">
             </div>
             <div class="col-sm-3 mb-3">
                 <label for="backup_agent_id">Backup Agent (When on Leave)</label>
@@ -360,6 +360,17 @@ class="nav-link active"
                         </div>
                     </div>
                 </div>
+                @if(Auth::user()?->isSuperAdmin())
+                <div class="mb-3">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="can_view_team_activity" name="can_view_team_activity" value="1" {{ old('can_view_team_activity', !empty($user->can_view_team_activity)) ? 'checked' : '' }}>
+                        <label class="form-check-label" for="can_view_team_activity">
+                            <strong>Allow Team Activity / Login Monitor</strong>
+                            <small class="d-block text-muted">Super Admin Only: grants access to view agent Online/Offline/Last Login.</small>
+                        </label>
+                    </div>
+                </div>
+                @endif
                 @if(Auth::user()?->isSuperAdmin() || $user->role === 'agent' || (int) $user->id === (int) Auth::id())
                 <!-- Change Password -->
                 <div class="mb-3 border rounded p-2 bg-light">

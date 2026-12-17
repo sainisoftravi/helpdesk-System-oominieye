@@ -69,20 +69,28 @@ class User extends Model implements AuthenticatableContract, CanResetPasswordCon
         if (!empty($this->vacation_mode)) {
             return true;
         }
-        $today = \Carbon\Carbon::now('Asia/Kolkata')->toDateString();
-        $start = !empty($this->vacation_start_date) ? (string) $this->vacation_start_date : null;
-        $end = !empty($this->vacation_end_date) ? (string) $this->vacation_end_date : null;
+        $now = \Carbon\Carbon::now('Asia/Kolkata');
+        $start = !empty($this->vacation_start_date) ? \Carbon\Carbon::parse((string) $this->vacation_start_date, 'Asia/Kolkata') : null;
+        $end = !empty($this->vacation_end_date) ? \Carbon\Carbon::parse((string) $this->vacation_end_date, 'Asia/Kolkata') : null;
+        if ($end && strlen((string) $this->vacation_end_date) <= 10) {
+            $end = $end->endOfDay();
+        }
         if ($start && $end) {
-            return $today >= $start && $today <= $end;
+            return $now->betweenIncluded($start, $end);
         }
         if ($start && !$end) {
-            return $today >= $start;
+            return $now->gte($start);
         }
         if (!$start && $end) {
-            return $today <= $end;
+            return $now->lte($end);
         }
 
         return false;
+    }
+
+    public function canViewTeamActivity(): bool
+    {
+        return $this->isSuperAdmin() || !empty($this->can_view_team_activity);
     }
 
     public function isOnline(): bool

@@ -130,6 +130,42 @@
                         {!! html()->textarea('agent_sign', null)->class('form-control') !!}
                     </div>
 
+                    <div class="border rounded p-3 mb-3 bg-light">
+                        <div class="fw-bold mb-2"><i class="fa-solid fa-plane-departure"></i> Leave / Vacation &amp; Auto-Assign Backup</div>
+                        <div class="row g-2">
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input type="checkbox" class="form-check-input" id="profile_vacation_mode" name="vacation_mode" value="1" {{ old('vacation_mode', !empty($user->vacation_mode)) ? 'checked' : '' }}>
+                                    <label class="form-check-label fw-semibold" for="profile_vacation_mode">On Leave / Vacation Mode</label>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label for="profile_vacation_start" class="form-label mb-1">Vacation Start (Date &amp; Time)</label>
+                                <input type="datetime-local" name="vacation_start_date" id="profile_vacation_start" class="form-control form-control-sm" value="{{ old('vacation_start_date', $user->vacation_start_date ? \Carbon\Carbon::parse($user->vacation_start_date)->format('Y-m-d\TH:i') : '') }}">
+                            </div>
+                            <div class="col-sm-6">
+                                <label for="profile_vacation_end" class="form-label mb-1">Vacation End (Date &amp; Time)</label>
+                                <input type="datetime-local" name="vacation_end_date" id="profile_vacation_end" class="form-control form-control-sm" value="{{ old('vacation_end_date', $user->vacation_end_date ? \Carbon\Carbon::parse($user->vacation_end_date)->format('Y-m-d\TH:i') : '') }}">
+                            </div>
+                            <div class="col-12">
+                                <label for="profile_backup_agent" class="form-label mb-1">Backup Agent (When on Leave)</label>
+                                <?php $profileBackups = App\User::whereIn('role', ['agent', 'admin'])->where('active', 1)->where('id', '!=', $user->id)->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'user_name']); ?>
+                                <select name="backup_agent_id" id="profile_backup_agent" class="form-select form-select-sm">
+                                    <option value="">-- Team / Unassigned Fallback --</option>
+                                    @foreach($profileBackups as $ba)
+                                    <option value="{{ $ba->id }}" {{ (string) old('backup_agent_id', $user->backup_agent_id) === (string) $ba->id ? 'selected' : '' }}>{{ trim($ba->first_name . ' ' . $ba->last_name) ?: $ba->user_name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input type="checkbox" class="form-check-input" id="profile_reassign_open" name="reassign_open_tickets" value="1">
+                                    <label class="form-check-label small text-muted" for="profile_reassign_open">Also move my current Open / IN Progress tickets to Backup Agent (or Unassigned)</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="mb-3 mb-3 {{ $errors->has('profile_pic') ? 'has-error' : '' }}">
                         {!! html()->label(Lang::get('lang.profile_pic'), 'profile_pic') !!}
                         <div>

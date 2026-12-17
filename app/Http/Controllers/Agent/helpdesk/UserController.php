@@ -772,9 +772,20 @@ class UserController extends Controller
                 }
                 $user->country_code = $request->country_code;
             }
-            $user->fill($request->except('profile_pic', 'mobile', 'active', 'role', 'is_delete', 'ban'));
+            $user->fill($request->except('profile_pic', 'mobile', 'active', 'role', 'is_delete', 'ban', 'can_view_team_activity', 'vacation_mode', 'vacation_start_date', 'vacation_end_date', 'backup_agent_id'));
             $user->gender = $request->input('gender');
+            $user->vacation_mode = $request->boolean('vacation_mode') ? 1 : 0;
+            $user->vacation_start_date = $request->filled('vacation_start_date') ? \Carbon\Carbon::parse($request->input('vacation_start_date'))->format('Y-m-d H:i:s') : null;
+            $user->vacation_end_date = $request->filled('vacation_end_date') ? \Carbon\Carbon::parse($request->input('vacation_end_date'))->format('Y-m-d H:i:s') : null;
+            $user->backup_agent_id = $request->filled('backup_agent_id') ? (int) $request->input('backup_agent_id') : null;
             $user->save();
+            if ($request->boolean('reassign_open_tickets') && $user->isOnVacation()) {
+                $newAssignee = resolveAvailableAssignee($user->backup_agent_id ?: 0, null, $user->primary_dpt);
+                $openStatusIds = getStatusArray('open');
+                \App\Model\helpdesk\Ticket\Tickets::where('assigned_to', '=', $user->id)
+                    ->whereIn('status', $openStatusIds)
+                    ->update(['assigned_to' => $newAssignee]);
+            }
             if (Input::file('profile_pic')) {
                 // fetching picture name
                 $name = Input::file('profile_pic')->getClientOriginalName();

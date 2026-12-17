@@ -300,8 +300,8 @@ class="active"
                 <h3 class="card-title mb-0" style="font-size:1.05rem;"><i class="fa-solid fa-chart-column"></i> Ticket Status Overview</h3>
             </div>
             <div class="card-body">
-                <div id="status-bar-wrap" style="overflow-x:auto;">
-                    <canvas id="status-bar-chart" width="520" height="230"></canvas>
+                <div id="status-bar-wrap" style="width:100%;">
+                    <canvas id="status-bar-chart" height="320" style="width:100%;height:320px;"></canvas>
                 </div>
             </div>
         </div>
@@ -313,8 +313,15 @@ class="active"
                 <small class="text-muted">Open / IN Progress / Overdue / Due Today / Closed</small>
             </div>
             <div class="card-body">
-                <div id="priority-bar-wrap" style="overflow-x:auto;">
-                    <canvas id="priority-bar-chart" width="520" height="230"></canvas>
+                <div class="d-flex flex-wrap gap-3 mb-2 small">
+                    <span><span class="badge bg-primary">&nbsp;</span> Open</span>
+                    <span><span class="badge bg-info text-dark">&nbsp;</span> IN Progress</span>
+                    <span><span class="badge bg-danger">&nbsp;</span> Overdue</span>
+                    <span><span class="badge bg-warning text-dark">&nbsp;</span> Due Today</span>
+                    <span><span class="badge bg-success">&nbsp;</span> Closed</span>
+                </div>
+                <div id="priority-bar-wrap" style="width:100%;">
+                    <canvas id="priority-bar-chart" height="300" style="width:100%;height:300px;"></canvas>
                 </div>
             </div>
         </div>
@@ -336,8 +343,8 @@ class="active"
                     <span><span class="badge bg-warning text-dark">&nbsp;</span> Due Today</span>
                     <span><span class="badge bg-success">&nbsp;</span> Closed</span>
                 </div>
-                <div id="workload-bar-wrap" style="overflow-x:auto;">
-                    <canvas id="workload-bar-chart" width="1020" height="260"></canvas>
+                <div id="workload-bar-wrap" style="width:100%;">
+                    <canvas id="workload-bar-chart" height="320" style="width:100%;height:320px;"></canvas>
                 </div>
             </div>
         </div>
@@ -798,33 +805,49 @@ class="active"
                                 if (!res || typeof Chart === 'undefined') return;
                                 lastSummaryData = res;
                                 var c = res.counts || {};
+                                var commonBarOpts = {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    scaleBeginAtZero: true,
+                                    scaleFontSize: 12,
+                                    barValueSpacing: 6,
+                                    barDatasetSpacing: 2,
+                                    tooltipTemplate: "<%if (label){%><%=label%>: <%}%><%= value %>",
+                                    multiTooltipTemplate: "<%= datasetLabel %>: <%= value %>"
+                                };
 
-                                $('#status-bar-wrap').html('<canvas id="status-bar-chart" width="520" height="230"></canvas>');
+                                var statusW = Math.max(($('#status-bar-wrap').width() || 600), 420);
+                                $('#status-bar-wrap').html('<canvas id="status-bar-chart" width="' + statusW + '" height="320" style="width:100%;height:320px;"></canvas>');
                                 var statusCtx = document.getElementById('status-bar-chart').getContext('2d');
                                 new Chart(statusCtx).Bar({
                                     labels: ['Total', 'Open', 'IN Progress', 'Overdue', 'Due Today', 'Unassigned', 'Closed'],
                                     datasets: [{
                                         label: 'Tickets',
-                                        fillColor: 'rgba(13, 110, 253, 0.78)',
+                                        fillColor: 'rgba(13, 110, 253, 0.82)',
                                         strokeColor: 'rgba(13, 110, 253, 1)',
                                         data: [c.total || 0, c.open || 0, c.in_progress || 0, c.overdue || 0, c.due_today || 0, c.unassigned || 0, c.closed || 0]
                                     }]
-                                }, { responsive: true, scaleBeginAtZero: true });
+                                }, commonBarOpts);
 
                                 var prios = res.priority_rows || [];
+                                var selectedPrio = $('#report_priority').val() || 'all';
+                                if (selectedPrio !== 'all') {
+                                    prios = prios.filter(function (p) { return String(p.id) === String(selectedPrio); });
+                                }
                                 if (prios.length > 0) {
-                                    $('#priority-bar-wrap').html('<canvas id="priority-bar-chart" width="520" height="230"></canvas>');
+                                    var prioW = Math.max(($('#priority-bar-wrap').width() || 600), 420);
+                                    $('#priority-bar-wrap').html('<canvas id="priority-bar-chart" width="' + prioW + '" height="300" style="width:100%;height:300px;"></canvas>');
                                     var prioCtx = document.getElementById('priority-bar-chart').getContext('2d');
                                     new Chart(prioCtx).Bar({
                                         labels: prios.map(function (p) { return p.name; }),
                                         datasets: [
-                                            { label: 'Open', fillColor: 'rgba(13,110,253,0.8)', strokeColor: '#0d6efd', data: prios.map(function (p) { return p.open || 0; }) },
-                                            { label: 'IN Progress', fillColor: 'rgba(13,202,240,0.8)', strokeColor: '#0dcaf0', data: prios.map(function (p) { return p.in_progress || 0; }) },
-                                            { label: 'Overdue', fillColor: 'rgba(220,53,69,0.85)', strokeColor: '#dc3545', data: prios.map(function (p) { return p.overdue || 0; }) },
-                                            { label: 'Due Today', fillColor: 'rgba(255,193,7,0.85)', strokeColor: '#ffc107', data: prios.map(function (p) { return p.due_today || 0; }) },
-                                            { label: 'Closed', fillColor: 'rgba(25,135,84,0.8)', strokeColor: '#198754', data: prios.map(function (p) { return p.closed || 0; }) }
+                                            { label: 'Open', fillColor: 'rgba(13,110,253,0.85)', strokeColor: '#0d6efd', data: prios.map(function (p) { return p.open || 0; }) },
+                                            { label: 'IN Progress', fillColor: 'rgba(13,202,240,0.85)', strokeColor: '#0dcaf0', data: prios.map(function (p) { return p.in_progress || 0; }) },
+                                            { label: 'Overdue', fillColor: 'rgba(220,53,69,0.88)', strokeColor: '#dc3545', data: prios.map(function (p) { return p.overdue || 0; }) },
+                                            { label: 'Due Today', fillColor: 'rgba(255,193,7,0.88)', strokeColor: '#ffc107', data: prios.map(function (p) { return p.due_today || 0; }) },
+                                            { label: 'Closed', fillColor: 'rgba(25,135,84,0.85)', strokeColor: '#198754', data: prios.map(function (p) { return p.closed || 0; }) }
                                         ]
-                                    }, { responsive: true, scaleBeginAtZero: true });
+                                    }, commonBarOpts);
                                 }
 
                                 var rows = [];
@@ -839,21 +862,26 @@ class="active"
                                     });
                                 }
                                 if (rows.length > 0) {
-                                    var wWidth = Math.max(800, rows.length * 90);
-                                    $('#workload-bar-wrap').html('<canvas id="workload-bar-chart" width="' + wWidth + '" height="260"></canvas>');
+                                    var wWidth = Math.max(($('#workload-bar-wrap').width() || 1000), rows.length * 100);
+                                    $('#workload-bar-wrap').html('<canvas id="workload-bar-chart" width="' + wWidth + '" height="320" style="width:100%;height:320px;"></canvas>');
                                     var wCtx = document.getElementById('workload-bar-chart').getContext('2d');
                                     new Chart(wCtx).Bar({
                                         labels: rows.map(function (r) { return r.name; }),
                                         datasets: [
-                                            { label: 'Open', fillColor: 'rgba(13,110,253,0.8)', strokeColor: '#0d6efd', data: rows.map(function (r) { return r.open || 0; }) },
-                                            { label: 'IN Progress', fillColor: 'rgba(13,202,240,0.8)', strokeColor: '#0dcaf0', data: rows.map(function (r) { return r.in_progress || 0; }) },
-                                            { label: 'Overdue', fillColor: 'rgba(220,53,69,0.85)', strokeColor: '#dc3545', data: rows.map(function (r) { return r.overdue || 0; }) },
-                                            { label: 'Due Today', fillColor: 'rgba(255,193,7,0.85)', strokeColor: '#ffc107', data: rows.map(function (r) { return r.due_today || 0; }) },
-                                            { label: 'Closed', fillColor: 'rgba(25,135,84,0.8)', strokeColor: '#198754', data: rows.map(function (r) { return r.closed || 0; }) }
+                                            { label: 'Open', fillColor: 'rgba(13,110,253,0.85)', strokeColor: '#0d6efd', data: rows.map(function (r) { return r.open || 0; }) },
+                                            { label: 'IN Progress', fillColor: 'rgba(13,202,240,0.85)', strokeColor: '#0dcaf0', data: rows.map(function (r) { return r.in_progress || 0; }) },
+                                            { label: 'Overdue', fillColor: 'rgba(220,53,69,0.88)', strokeColor: '#dc3545', data: rows.map(function (r) { return r.overdue || 0; }) },
+                                            { label: 'Due Today', fillColor: 'rgba(255,193,7,0.88)', strokeColor: '#ffc107', data: rows.map(function (r) { return r.due_today || 0; }) },
+                                            { label: 'Closed', fillColor: 'rgba(25,135,84,0.85)', strokeColor: '#198754', data: rows.map(function (r) { return r.closed || 0; }) }
                                         ]
-                                    }, { responsive: false, scaleBeginAtZero: true });
+                                    }, commonBarOpts);
                                 }
                             }
+                            $(window).on('resize', function () {
+                                if (lastSummaryData) {
+                                    renderReportBarCharts(lastSummaryData);
+                                }
+                            });
 
                             $('#btn-workload-user').on('click', function () {
                                 workloadChartMode = 'user';

@@ -155,9 +155,12 @@ class AgentController extends Controller
         $dirDepts = array_values(array_unique(array_filter(array_map('intval', (array) $request->input('director_dept_ids', [])), fn ($v) => $v > 0)));
         $user->director_dept_ids = ($user->role === 'director' && !empty($dirDepts)) ? json_encode($dirDepts) : null;
         $user->vacation_mode = $request->boolean('vacation_mode') ? 1 : 0;
-        $user->vacation_start_date = $request->input('vacation_start_date') ?: null;
-        $user->vacation_end_date = $request->input('vacation_end_date') ?: null;
+        $user->vacation_start_date = $request->filled('vacation_start_date') ? \Carbon\Carbon::parse($request->input('vacation_start_date'))->format('Y-m-d H:i:s') : null;
+        $user->vacation_end_date = $request->filled('vacation_end_date') ? \Carbon\Carbon::parse($request->input('vacation_end_date'))->format('Y-m-d H:i:s') : null;
         $user->backup_agent_id = $request->input('backup_agent_id') ? (int) $request->input('backup_agent_id') : null;
+        if (Auth::user()?->isSuperAdmin()) {
+            $user->can_view_team_activity = $request->boolean('can_view_team_activity') ? 1 : 0;
+        }
         // generate password and has immediately to store
         $password = $this->generateRandomString();
         $user->password = Hash::make($password);
@@ -311,9 +314,12 @@ class AgentController extends Controller
             $dirDepts = array_values(array_unique(array_filter(array_map('intval', (array) $request->input('director_dept_ids', [])), fn ($v) => $v > 0)));
             $user->director_dept_ids = ($user->role === 'director' && !empty($dirDepts)) ? json_encode($dirDepts) : null;
             $user->vacation_mode = $request->boolean('vacation_mode') ? 1 : 0;
-            $user->vacation_start_date = $request->input('vacation_start_date') ?: null;
-            $user->vacation_end_date = $request->input('vacation_end_date') ?: null;
+            $user->vacation_start_date = $request->filled('vacation_start_date') ? \Carbon\Carbon::parse($request->input('vacation_start_date'))->format('Y-m-d H:i:s') : null;
+            $user->vacation_end_date = $request->filled('vacation_end_date') ? \Carbon\Carbon::parse($request->input('vacation_end_date'))->format('Y-m-d H:i:s') : null;
             $user->backup_agent_id = $request->input('backup_agent_id') ? (int) $request->input('backup_agent_id') : null;
+            if ($actor && $actor->isSuperAdmin()) {
+                $user->can_view_team_activity = $request->boolean('can_view_team_activity') ? 1 : 0;
+            }
 
             if ($request->filled('new_password')) {
                 $canResetPassword = ($actor && $actor->isSuperAdmin())

@@ -23,13 +23,13 @@ class TeamActivityController extends Controller
             abort(403);
         }
 
+        if (!$viewer->canViewTeamActivity()) {
+            abort(403, 'Team Activity permission must be granted by a Super Admin.');
+        }
+
+        $isSuperAdmin = $viewer->isSuperAdmin();
         $isAdmin = $viewer->role === 'admin';
         $isDirector = $viewer->isDirector();
-        $isLead = $viewer->isTeamOrDeptLead();
-
-        if (!$isAdmin && !$isDirector && !$isLead) {
-            abort(403, 'Only Admins, Directors, Department Managers, or Team Leads can view team login activity.');
-        }
 
         $agentsQuery = User::whereIn('role', ['admin', 'agent', 'director'])
             ->where('active', '=', 1)
@@ -40,7 +40,7 @@ class TeamActivityController extends Controller
             if (!empty($dirDepts)) {
                 $agentsQuery->whereIn('primary_dpt', $dirDepts);
             }
-        } elseif (!$isAdmin) {
+        } elseif (!$isSuperAdmin && !$isAdmin) {
             $managedDeptIds = Department::where('manager', '=', $viewer->id)->pluck('id')->toArray();
             $leadTeamIds = Teams::where('team_lead', '=', $viewer->id)->pluck('id')->toArray();
             $teamMemberIds = !empty($leadTeamIds)
