@@ -420,6 +420,7 @@ Route::middleware('web')->group(function () {
 
         // route for graphical reporting
         Route::get('report', [Agent\helpdesk\ReportController::class, 'index'])->name('report.index'); /* To show dashboard pages */
+        Route::get('team-activity', [Agent\helpdesk\TeamActivityController::class, 'index'])->name('team.activity');
         Route::get('report/summary', [Agent\helpdesk\ReportController::class, 'summary'])->name('report.summary');
 
         // default route to get the data for the first time

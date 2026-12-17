@@ -241,8 +241,10 @@ function scopeTicketsVisibleToAgent($query, $user = null)
 
     $uid = (int) $user->id;
     $deptId = $user->primary_dpt;
+    $managedDeptIds = \App\Model\helpdesk\Agent\Department::where('manager', '=', $uid)->pluck('id')->toArray();
+    $leadTeamIds = \App\Model\helpdesk\Agent\Teams::where('team_lead', '=', $uid)->pluck('id')->toArray();
 
-    return $query->where(function ($q) use ($uid, $deptId) {
+    return $query->where(function ($q) use ($uid, $deptId, $managedDeptIds, $leadTeamIds) {
         $q->where('tickets.assigned_to', '=', $uid);
         if (!empty($deptId)) {
             $q->orWhere(function ($uq) use ($deptId) {
@@ -253,7 +255,83 @@ function scopeTicketsVisibleToAgent($query, $user = null)
                    });
             });
         }
+        if (!empty($managedDeptIds)) {
+            $q->orWhereIn('tickets.dept_id', $managedDeptIds);
+        }
+        if (!empty($leadTeamIds)) {
+            $q->orWhereIn('tickets.team_id', $leadTeamIds);
+        }
     });
+}
+
+/**
+ * Resolve an available (active and not on vacation) assignee using a 5-step
+ * cycle-safe fallback chain:
+ *  1. Target agent
+ *  2. Target's backup agent
+ *  3. Up to 2 more backup hops (cycle-safe)
+ *  4. Next available active, not-on-vacation member in team or department
+ *     (preferring online agents with fewest open tickets)
+ *  5. 0 (Unassigned)
+ */
+function resolveAvailableAssignee($targetAgentId, $teamId = null, $deptId = null): int
+{
+    $visited = [];
+    $currentId = (int) $targetAgentId;
+
+    for ($hop = 0; $hop < 4 && $currentId > 0; $hop++) {
+        if (in_array($currentId, $visited, true)) {
+            break;
+        }
+        $visited[] = $currentId;
+        $candidate = \App\User::where('id', '=', $currentId)
+            ->where('active', '=', 1)
+            ->where('role', '!=', 'user')
+            ->first();
+        if (!$candidate) {
+            break;
+        }
+        if (!$candidate->isOnVacation()) {
+            return (int) $candidate->id;
+        }
+        $currentId = (int) ($candidate->backup_agent_id ?? 0);
+    }
+
+    // Step 4: Fallback to any active, not-on-vacation member in the same team or department
+    $poolQuery = \App\User::where('active', '=', 1)
+        ->whereIn('role', ['agent', 'admin']);
+    if (!empty($teamId)) {
+        $teamAgentIds = \DB::table('team_assign_agent')
+            ->where('team_id', '=', (int) $teamId)
+            ->pluck('agent_id')
+            ->toArray();
+        if (!empty($teamAgentIds)) {
+            $poolQuery->whereIn('id', $teamAgentIds);
+        } elseif (!empty($deptId)) {
+            $poolQuery->where('primary_dpt', '=', (int) $deptId);
+        }
+    } elseif (!empty($deptId)) {
+        $poolQuery->where('primary_dpt', '=', (int) $deptId);
+    } else {
+        return 0;
+    }
+
+    $candidates = $poolQuery->get()->filter(fn ($u) => !$u->isOnVacation());
+    if ($candidates->isEmpty()) {
+        return 0;
+    }
+
+    $openStatusIds = getStatusArray('open');
+    $best = $candidates->sortBy(function ($u) use ($openStatusIds) {
+        $offlinePenalty = $u->isOnline() ? 0 : 100000;
+        $openCount = \App\Model\helpdesk\Ticket\Tickets::where('assigned_to', '=', $u->id)
+            ->whereIn('status', $openStatusIds)
+            ->count();
+
+        return $offlinePenalty + $openCount;
+    })->first();
+
+    return $best ? (int) $best->id : 0;
 }
 
 /**

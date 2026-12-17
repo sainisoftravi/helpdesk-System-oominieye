@@ -232,6 +232,40 @@ class="nav-link active"
         @endif
 
         <div class="row">
+            <div class="col-sm-3 mb-3 d-flex align-items-end">
+                <div>
+                    <div class="form-check mb-1">
+                        <input type="checkbox" class="form-check-input" id="vacation_mode" name="vacation_mode" value="1" {{ old('vacation_mode', !empty($user->vacation_mode)) ? 'checked' : '' }}>
+                        <label class="form-check-label" for="vacation_mode">
+                            <strong>On Leave / Vacation Mode</strong>
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="reassign_open_tickets" name="reassign_open_tickets" value="1">
+                        <label class="form-check-label small text-muted" for="reassign_open_tickets">Also move open tickets to backup/unassigned</label>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-3 mb-3">
+                <label for="vacation_start_date">Vacation Start Date</label>
+                <input type="date" name="vacation_start_date" id="vacation_start_date" class="form-control" value="{{ old('vacation_start_date', $user->vacation_start_date) }}">
+            </div>
+            <div class="col-sm-3 mb-3">
+                <label for="vacation_end_date">Vacation End Date</label>
+                <input type="date" name="vacation_end_date" id="vacation_end_date" class="form-control" value="{{ old('vacation_end_date', $user->vacation_end_date) }}">
+            </div>
+            <div class="col-sm-3 mb-3">
+                <label for="backup_agent_id">Backup Agent (When on Leave)</label>
+                <select name="backup_agent_id" id="backup_agent_id" class="form-control">
+                    <option value="">-- Team / Unassigned Fallback --</option>
+                    @foreach(($backupAgents ?? []) as $ba)
+                    <option value="{{ $ba->id }}" {{ (string) old('backup_agent_id', $user->backup_agent_id) === (string) $ba->id ? 'selected' : '' }}>{{ trim($ba->first_name . ' ' . $ba->last_name) ?: $ba->user_name }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+
+        <div class="row">
             <div class="col-sm-4">
                 <!-- acccount type -->
                 <div class="mb-3 {{ $errors->has('active') ? 'has-error' : '' }}">

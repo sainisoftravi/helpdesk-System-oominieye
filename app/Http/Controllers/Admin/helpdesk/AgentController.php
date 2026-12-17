@@ -98,8 +98,9 @@ class AgentController extends Controller
             // returns to the page with all the variables and their datas
             $send_otp = DB::table('common_settings')->select('status')->where('option_name', '=', 'send_otp')->first();
             $workShifts = WorkShift::orderBy('country')->orderBy('name')->get();
+            $backupAgents = User::whereIn('role', ['agent', 'admin'])->where('active', '=', 1)->orderBy('first_name')->get();
 
-            return view('themes.default1.admin.helpdesk.agent.agents.create', compact('teams', 'timezones', 'groups', 'departments', 'team', 'send_otp', 'workShifts'))->with('phonecode', $phonecode->phonecode);
+            return view('themes.default1.admin.helpdesk.agent.agents.create', compact('teams', 'timezones', 'groups', 'departments', 'team', 'send_otp', 'workShifts', 'backupAgents'))->with('phonecode', $phonecode->phonecode);
         } catch (Exception $e) {
             // returns if try fails with exception meaagse
             return redirect()->back()->with('fails', $e->getMessage());
@@ -153,6 +154,10 @@ class AgentController extends Controller
         }
         $dirDepts = array_values(array_unique(array_filter(array_map('intval', (array) $request->input('director_dept_ids', [])), fn ($v) => $v > 0)));
         $user->director_dept_ids = ($user->role === 'director' && !empty($dirDepts)) ? json_encode($dirDepts) : null;
+        $user->vacation_mode = $request->boolean('vacation_mode') ? 1 : 0;
+        $user->vacation_start_date = $request->input('vacation_start_date') ?: null;
+        $user->vacation_end_date = $request->input('vacation_end_date') ?: null;
+        $user->backup_agent_id = $request->input('backup_agent_id') ? (int) $request->input('backup_agent_id') : null;
         // generate password and has immediately to store
         $password = $this->generateRandomString();
         $user->password = Hash::make($password);
@@ -219,8 +224,9 @@ class AgentController extends Controller
             $teams = $team->pluck('id', 'name')->toArray();
             $assign = $team_assign_agent->where('agent_id', $id)->pluck('team_id')->toArray();
             $workShifts = WorkShift::orderBy('country')->orderBy('name')->get();
+            $backupAgents = User::whereIn('role', ['agent', 'admin'])->where('active', '=', 1)->where('id', '!=', $id)->orderBy('first_name')->get();
 
-            return view('themes.default1.admin.helpdesk.agent.agents.edit', compact('teams', 'assign', 'table', 'teams1', 'user', 'timezones', 'groups', 'departments', 'team', 'workShifts'))->with('phonecode', $phonecode->phonecode);
+            return view('themes.default1.admin.helpdesk.agent.agents.edit', compact('teams', 'assign', 'table', 'teams1', 'user', 'timezones', 'groups', 'departments', 'team', 'workShifts', 'backupAgents'))->with('phonecode', $phonecode->phonecode);
         } catch (Exception $e) {
             return redirect('agents')->with('fail', Lang::get('lang.failed_to_edit_agent'));
         }
@@ -304,6 +310,10 @@ class AgentController extends Controller
             }
             $dirDepts = array_values(array_unique(array_filter(array_map('intval', (array) $request->input('director_dept_ids', [])), fn ($v) => $v > 0)));
             $user->director_dept_ids = ($user->role === 'director' && !empty($dirDepts)) ? json_encode($dirDepts) : null;
+            $user->vacation_mode = $request->boolean('vacation_mode') ? 1 : 0;
+            $user->vacation_start_date = $request->input('vacation_start_date') ?: null;
+            $user->vacation_end_date = $request->input('vacation_end_date') ?: null;
+            $user->backup_agent_id = $request->input('backup_agent_id') ? (int) $request->input('backup_agent_id') : null;
 
             if ($request->filled('new_password')) {
                 $canResetPassword = ($actor && $actor->isSuperAdmin())
@@ -316,6 +326,14 @@ class AgentController extends Controller
             }
 
             $user->save();
+
+            if ($request->boolean('reassign_open_tickets') && $user->isOnVacation()) {
+                $newAssignee = resolveAvailableAssignee($user->backup_agent_id ?: 0, null, $user->primary_dpt);
+                $openStatusIds = getStatusArray('open');
+                \App\Model\helpdesk\Ticket\Tickets::where('assigned_to', '=', $user->id)
+                    ->whereIn('status', $openStatusIds)
+                    ->update(['assigned_to' => $newAssignee]);
+            }
 
             return redirect('agents')->with('success', Lang::get('lang.agent_updated_sucessfully'));
         } catch (Exception $e) {

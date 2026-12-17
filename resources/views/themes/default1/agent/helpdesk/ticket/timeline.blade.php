@@ -627,7 +627,7 @@ if ($thread->title != "") {
                                         </span> <?php
                                         $data = $ConvDate[0];
                                     }
-                                    if($conversation->user_id != null) {
+                                    if ($conversation->user_id != null) {
                                         $role = $conversation->user;
                                     } else {
                                         $role = null;
@@ -640,7 +640,7 @@ if ($thread->title != "") {
                                         <i class="timeline-icon fa-solid fa-tag text-bg-purple" title="<?= Lang::get('lang.posted_by_system') ?>"></i>
                                     <?php
                                     } else {
-                                        if($conversation->user_id != null) {
+                                        if($conversation->user_id != null && $role) {
                                             if (in_array($role->role, ['agent', 'admin', 'director'], true)) {
                                                 ?>
                                                 <i class="timeline-icon fa-solid fa-reply-all text-bg-warning" title="<?= Lang::get('lang.posted_by_support_team') ?>"></i>
@@ -657,7 +657,7 @@ if ($thread->title != "") {
                                         }
                                     }
 
-                                    if($conversation->user_id != null) {
+                                    if($conversation->user_id != null && $role) {
                                         if ($conversation->is_internal) {
                                             $color = '#A19CFF';
                                             // echo $color; 
@@ -712,7 +712,7 @@ if ($thread->title != "") {
                                         <h3 class="timeline-header">
                                             <?php
                                             
-                                            if($conversation->user_id != null) {
+                                            if($conversation->user_id != null && $role) {
                                                 if ($role->first_name == '' || $role->first_name == null) {
                                                     $usernam = $role->user_name;
                                                 } else {
@@ -724,20 +724,20 @@ if ($thread->title != "") {
                                             
                                             ?>
                                             
-                                            @if($conversation->user_id != null) 
+                                            @if($conversation->user_id != null && $role) 
                                                 <img src="{{$role->profile_pic}}" class="img-circle img-bordered-sm" alt="User Image" width="25" height="25" />
                                             @else 
                                                 <img src="{{asset('lb-faveo/media/images/avatar_1.png')}}" class="img-circle img-bordered-sm" width="25" height="25"  
                                                     alt="img-circle img-bordered-sm">
                                             @endif
                                             
-                                            @if($conversation->user_id != null) 
+                                            @if($conversation->user_id != null && $role) 
                                                 <a href='{!! url("/user/".$role->id) !!}'>{!! Str::limit($usernam,30) !!}</a>
                                             @else
                                                 {!! Str::limit($usernam,30) !!}
                                             @endif
 
-                                            @if($conversation->id == $ij->id)
+                                            @if($ij && $conversation->id == $ij->id)
                                             <a href="{{url('genereate-pdf/'.$conversation->id)}}" class= "float-end" title="{!! Lang::get('lang.generate_pdf_thread') !!}">
                                                 &nbsp;&nbsp;<i class="fa-solid fa-newspaper"></i>
                                             </a>
@@ -806,9 +806,8 @@ if ($thread->title != "") {
                                            
                    
 
-                                            @if($conversation->id == $ij->id)
-        <?php $ticket_form_datas = App\Model\helpdesk\Ticket\Ticket_Form_Data::where('ticket_id', '=', $tickets->id)->get();
-        ?>
+                                            @if($ij && $conversation->id == $ij->id)
+        <?php $ticket_form_datas = App\Model\helpdesk\Ticket\Ticket_Form_Data::where('ticket_id', '=', $tickets->id)->get(); ?>
                                         @if(isset($ticket_form_datas))
                                         
                                             <br/>
@@ -1368,7 +1367,7 @@ if ($thread->title != "") {
                                 <label>{!! Lang::get('lang.title') !!}</label>
                                 <input type="text" name='title' class="form-control" value="<?php
                                        $ticket_data = App\Model\helpdesk\Ticket\Ticket_Thread::select('title')->where('ticket_id', "=", $tickets->id)->first();
-                                       echo $ticket_data->title;
+                                       echo $ticket_data ? $ticket_data->title : ($thread->title ?? '');
                                        ?>"/>
                             </div>
                             <div class="col-md-6">
@@ -1380,7 +1379,7 @@ if ($thread->title != "") {
 
                                     <select class="form-control w-100" id="select-merge-parent"  name='p_id' data-placeholder="{!! Lang::get('lang.select_tickets') !!}"><option value="{{$tickets->id}}"><?php
                                        $ticket_data = App\Model\helpdesk\Ticket\Ticket_Thread::select('title')->where('ticket_id', "=", $tickets->id)->first();
-                                       echo strip_tags($ticket_data->title);
+                                       echo strip_tags($ticket_data ? $ticket_data->title : ($thread->title ?? ''));
                                        ?></option></select>
                                 </div>
                             </div>
@@ -2263,7 +2262,7 @@ if ($thread->title != "") {
         if (arr == null) {
             document.getElementById("select-merge-parent").innerHTML = "<option value='{{$tickets->id}}'><?php
 $ticket_data = App\Model\helpdesk\Ticket\Ticket_Thread::select('title')->where('ticket_id', "=", $tickets->id)->first();
-echo $ticket_data->title;
+echo $ticket_data ? $ticket_data->title : ($thread->title ?? '');
 ?></option>"
         } else {
             $.ajax({

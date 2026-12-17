@@ -307,19 +307,21 @@ class ReportController extends Controller
         }
         $helpTopicId = $request->input('help_topic_id');
         $filterUserId = $request->input('user_id');
+        $priorityId = $request->input('priority_id', 'all');
+        $statusFilter = $request->input('status_filter', 'all');
 
         $startRaw = $request->input('start_date');
         $endRaw = $request->input('end_date');
         $startAt = $this->parseReportDate($startRaw, true) ?? Carbon::now('Asia/Kolkata')->subDays(29)->startOfDay();
         $endAt = $this->parseReportDate($endRaw, false) ?? Carbon::now('Asia/Kolkata')->endOfDay();
 
-        return self::computeSummaryData($deptId, $helpTopicId, $filterUserId, $startAt, $endAt, $allowedDeptIds);
+        return self::computeSummaryData($deptId, $helpTopicId, $filterUserId, $startAt, $endAt, $allowedDeptIds, $priorityId, $statusFilter);
     }
 
     /**
      * Compute Ticket Status KPIs and User-Wise Breakdown for web reports, PDFs, and scheduled emails.
      */
-    public static function computeSummaryData($deptId = 'all', $helpTopicId = 'all', $filterUserId = 'all', ?Carbon $startAt = null, ?Carbon $endAt = null, array $allowedDeptIds = []): array
+    public static function computeSummaryData($deptId = 'all', $helpTopicId = 'all', $filterUserId = 'all', ?Carbon $startAt = null, ?Carbon $endAt = null, array $allowedDeptIds = [], $priorityId = 'all', $statusFilter = 'all'): array
     {
         $startAt = $startAt ?? Carbon::now('Asia/Kolkata')->subDays(29)->startOfDay();
         $endAt = $endAt ?? Carbon::now('Asia/Kolkata')->endOfDay();
@@ -328,7 +330,7 @@ class ReportController extends Controller
         $closedStatusIds = getStatusArray('closed');
         $inProgressStatusIds = Ticket_Status::where('state', 'open')->where('id', '>', 1)->pluck('id')->toArray();
 
-        $baseQuery = function () use ($deptId, $helpTopicId, $filterUserId, $allowedDeptIds) {
+        $baseQuery = function () use ($deptId, $helpTopicId, $filterUserId, $allowedDeptIds, $priorityId, $statusFilter, $openStatusIds, $closedStatusIds, $inProgressStatusIds) {
             $q = Tickets::query();
             if (!empty($allowedDeptIds)) {
                 $q->whereIn('dept_id', $allowedDeptIds);
@@ -338,6 +340,37 @@ class ReportController extends Controller
             }
             if (!empty($helpTopicId) && $helpTopicId !== 'all') {
                 $q->where('help_topic_id', '=', (int) $helpTopicId);
+            }
+            if (!empty($priorityId) && $priorityId !== 'all') {
+                $q->where('priority_id', '=', (int) $priorityId);
+            }
+            if (!empty($statusFilter) && $statusFilter !== 'all') {
+                switch ($statusFilter) {
+                    case 'open':
+                        $q->where('status', '=', 1);
+                        break;
+                    case 'in_progress':
+                        if (!empty($inProgressStatusIds)) {
+                            $q->whereIn('status', $inProgressStatusIds);
+                        } else {
+                            $q->whereRaw('1 = 0');
+                        }
+                        break;
+                    case 'overdue':
+                        scopeTicketsOverdue($q->whereIn('status', $openStatusIds));
+                        break;
+                    case 'due_today':
+                        scopeTicketsDueToday($q->whereIn('status', $openStatusIds));
+                        break;
+                    case 'unassigned':
+                        $q->whereIn('status', $openStatusIds)->where(function ($uq) {
+                            $uq->where('assigned_to', '=', 0)->orWhereNull('assigned_to');
+                        });
+                        break;
+                    case 'closed':
+                        $q->whereIn('status', $closedStatusIds);
+                        break;
+                }
             }
             if (!empty($filterUserId) && $filterUserId !== 'all') {
                 if ($filterUserId === 'unassigned') {
@@ -358,6 +391,9 @@ class ReportController extends Controller
             : 0;
         $overdueCount = scopeTicketsOverdue($baseQuery()->whereIn('status', $openStatusIds))->count();
         $dueTodayCount = scopeTicketsDueToday($baseQuery()->whereIn('status', $openStatusIds))->count();
+        $unassignedCount = $baseQuery()->whereIn('status', $openStatusIds)->where(function ($uq) {
+            $uq->where('assigned_to', '=', 0)->orWhereNull('assigned_to');
+        })->count();
         $createdCount = $baseQuery()
             ->whereBetween('created_at', [$startAt->format('Y-m-d H:i:s'), $endAt->format('Y-m-d H:i:s')])
             ->count();
@@ -535,6 +571,33 @@ class ReportController extends Controller
             }
         }
 
+        $priorityRows = [];
+        foreach (\App\Model\helpdesk\Ticket\Ticket_Priority::orderBy('priority_id')->get() as $prio) {
+            $pq = fn () => $baseQuery()->where('priority_id', '=', $prio->priority_id);
+            $pOpen = $pq()->where('status', '=', 1)->count();
+            $pInProg = !empty($inProgressStatusIds) ? $pq()->whereIn('status', $inProgressStatusIds)->count() : 0;
+            $pOverdue = scopeTicketsOverdue($pq()->whereIn('status', $openStatusIds))->count();
+            $pDueToday = scopeTicketsDueToday($pq()->whereIn('status', $openStatusIds))->count();
+            $pUnassigned = $pq()->whereIn('status', $openStatusIds)->where(function ($uq) {
+                $uq->where('assigned_to', '=', 0)->orWhereNull('assigned_to');
+            })->count();
+            $pClosed = $pq()->whereIn('status', $closedStatusIds)
+                ->whereBetween('closed_at', [$startAt->format('Y-m-d H:i:s'), $endAt->format('Y-m-d H:i:s')])
+                ->count();
+            $priorityRows[] = [
+                'id'          => (int) $prio->priority_id,
+                'name'        => ucfirst((string) ($prio->priority_desc ?: $prio->priority)),
+                'color'       => $prio->priority_color ?: '#64748b',
+                'open'        => $pOpen,
+                'in_progress' => $pInProg,
+                'overdue'     => $pOverdue,
+                'due_today'   => $pDueToday,
+                'unassigned'  => $pUnassigned,
+                'closed'      => $pClosed,
+                'total'       => $pOpen + $pInProg + $pClosed,
+            ];
+        }
+
         return [
             'filters' => [
                 'department'  => $deptLabel,
@@ -549,12 +612,15 @@ class ReportController extends Controller
                 'in_progress' => $inProgressCount,
                 'overdue'     => $overdueCount,
                 'due_today'   => $dueTodayCount,
+                'unassigned'  => $unassignedCount,
                 'created'     => $createdCount,
                 'closed'      => $closedCount,
                 'reopened'    => $reopenedCount,
+                'total'       => $openCount + $inProgressCount + $closedCount,
             ],
             'user_rows'           => $userRows,
             'department_sections' => $departmentSections,
+            'priority_rows'       => $priorityRows,
         ];
     }
 

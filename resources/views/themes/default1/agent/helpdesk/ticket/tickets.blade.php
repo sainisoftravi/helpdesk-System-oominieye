@@ -297,6 +297,7 @@
                             <th><a class="checkbox-toggle"><i class="fa-regular fa-square fa-2x"></i></a></th>
                             <th>{{Lang::get('lang.subject')}}</th>
                             <th>{{Lang::get('lang.ticket_id')}}</th>
+                            <th>{{Lang::get('lang.priority')}}</th>
                             <th>{{Lang::get('lang.from')}}</th>
                             <th>{{Lang::get('lang.assigned_to')}}</th>
                             <th>Created</th>

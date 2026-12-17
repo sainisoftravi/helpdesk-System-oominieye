@@ -61,7 +61,7 @@ class Kernel extends ConsoleKernel
         $command = $condition->getConditionValue($task);
         switch ($task) {
             case 'fetching':
-                $this->getCondition($schedule->command('ticket:fetch'), $command);
+                $this->getCondition($schedule->command('ticket:fetch')->withoutOverlapping()->onOneServer(), $command);
                 break;
             case 'notification':
                 $this->getCondition($schedule->command('report:send'), $command);

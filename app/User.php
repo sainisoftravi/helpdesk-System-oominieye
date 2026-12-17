@@ -31,7 +31,7 @@ class User extends Model implements AuthenticatableContract, CanResetPasswordCon
     protected $fillable = ['user_name', 'email', 'password', 'active', 'first_name', 'last_name', 'ban', 'ext', 'mobile', 'profile_pic',
         'phone_number', 'company', 'agent_sign', 'account_type', 'account_status',
         'assign_group', 'primary_dpt', 'agent_tzone', 'work_shift_id', 'daylight_save', 'limit_access',
-        'directory_listing', 'vacation_mode', 'role', 'is_super_admin', 'project_role', 'internal_note', 'country_code', 'country', 'not_accept_ticket', 'is_delete', 'gender', ];
+        'directory_listing', 'vacation_mode', 'vacation_start_date', 'vacation_end_date', 'backup_agent_id', 'role', 'is_super_admin', 'project_role', 'internal_note', 'country_code', 'country', 'not_accept_ticket', 'is_delete', 'gender', ];
 
     public function isSuperAdmin(): bool
     {
@@ -62,6 +62,51 @@ class User extends Model implements AuthenticatableContract, CanResetPasswordCon
         }
 
         return array_values(array_unique(array_filter(array_map('intval', $decoded), fn ($id) => $id > 0)));
+    }
+
+    public function isOnVacation(): bool
+    {
+        if (!empty($this->vacation_mode)) {
+            return true;
+        }
+        $today = \Carbon\Carbon::now('Asia/Kolkata')->toDateString();
+        $start = !empty($this->vacation_start_date) ? (string) $this->vacation_start_date : null;
+        $end = !empty($this->vacation_end_date) ? (string) $this->vacation_end_date : null;
+        if ($start && $end) {
+            return $today >= $start && $today <= $end;
+        }
+        if ($start && !$end) {
+            return $today >= $start;
+        }
+        if (!$start && $end) {
+            return $today <= $end;
+        }
+
+        return false;
+    }
+
+    public function isOnline(): bool
+    {
+        if ($this->isOnVacation() || empty($this->last_seen_at)) {
+            return false;
+        }
+
+        return \Carbon\Carbon::parse($this->last_seen_at)->gte(\Carbon\Carbon::now()->subMinutes(5));
+    }
+
+    public function presenceStatus(): string
+    {
+        if ($this->isOnVacation()) {
+            return 'On Vacation';
+        }
+
+        return $this->isOnline() ? 'Online' : 'Offline';
+    }
+
+    public function isTeamOrDeptLead(): bool
+    {
+        return \App\Model\helpdesk\Agent\Department::where('manager', '=', $this->id)->exists()
+            || \App\Model\helpdesk\Agent\Teams::where('team_lead', '=', $this->id)->exists();
     }
 
     public function isProjectAdmin(): bool

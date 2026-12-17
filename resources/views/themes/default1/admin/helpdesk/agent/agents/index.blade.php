@@ -108,6 +108,8 @@ class="nav-link active"
                 <th>{{Lang::get('lang.role')}}</th>
                 <th>Project Role</th>
                 <th>{{Lang::get('lang.status')}}</th>
+                <th>Presence</th>
+                <th>Last Login</th>
                 <th>{{Lang::get('lang.group')}}</th>
                 <th>{{Lang::get('lang.department')}}</th>
                 <th>Assigned Team</th>
@@ -116,7 +118,7 @@ class="nav-link active"
                 <th>{{Lang::get('lang.action')}}</th>
             </tr>
             @foreach($user as $use)
-            @if($use->role == 'admin' || $use->role == 'agent')
+            @if(in_array($use->role, ['admin', 'agent', 'director'], true))
             <tr>
                 <td><a href="{{route('agents.edit', $use->id)}}"> {!! $use->first_name !!} {!! " ". $use->last_name !!}</a></td>
                 <td><a href="{{route('agents.edit', $use->id)}}"> {!! $use->user_name !!}</a></td>
@@ -137,6 +139,8 @@ class="nav-link active"
                     echo '<td class="text-nowrap"><button class="btn btn-success btn-xs">' . Lang::get('lang.admin') . '</button></td>';
                 } elseif ($use->role == 'agent') {
                     echo '<td class="text-nowrap"><button class="btn btn-primary btn-xs">' . Lang::get('lang.agent') . '</button></td>';
+                } elseif ($use->role == 'director') {
+                    echo '<td class="text-nowrap"><span class="badge bg-dark">Director</span></td>';
                 }
                 ?>
                 <td class="text-nowrap">
@@ -163,7 +167,13 @@ class="nav-link active"
                         ->where('team_assign_agent.agent_id', $use->id)
                         ->pluck('teams.name')
                         ->implode(', ');
+                    $presence = $use->presenceStatus();
+                    $presenceBadge = $presence === 'On Vacation' ? 'bg-warning text-dark' : ($presence === 'Online' ? 'bg-success' : 'bg-secondary');
                     ?>
+                </td>
+                <td class="text-nowrap"><span class="badge {{ $presenceBadge }}">{{ $presence }}</span></td>
+                <td class="text-nowrap small text-muted">
+                    {{ $use->last_login_at ? \Carbon\Carbon::parse($use->last_login_at)->timezone('Asia/Kolkata')->format('d M Y H:i') : 'Never' }}
                 </td>
                 <td>{{ $group?->name ?? '-' }}</td>
                 <td>{{ $department?->name ?? '-' }}</td>

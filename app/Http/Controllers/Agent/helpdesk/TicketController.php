@@ -268,6 +268,12 @@ class TicketController extends Controller
             $tickets = $this->authorizeTicketAccess($id);
         } elseif (Auth::user()->role == 'user') {
             $thread = Ticket_Thread::where('ticket_id', '=', $id)->first();
+        if (!$thread) {
+            $thread = new Ticket_Thread();
+            $thread->ticket_id = $id;
+            $thread->title = 'Ticket #' . ($tickets->ticket_number ?? $id);
+            $thread->body = '';
+        }
             $ticket_id = \Crypt::encrypt($id);
 
             return redirect()->route('check_ticket', compact('ticket_id'));
@@ -279,6 +285,12 @@ class TicketController extends Controller
         $avg_rate = explode('.', $avg);
         $avg_rating = $avg_rate[0];
         $thread = Ticket_Thread::where('ticket_id', '=', $id)->first();
+        if (!$thread) {
+            $thread = new Ticket_Thread();
+            $thread->ticket_id = $id;
+            $thread->title = 'Ticket #' . ($tickets->ticket_number ?? $id);
+            $thread->body = '';
+        }
         $fileupload = new FileuploadController();
         $fileupload = $fileupload->file_upload_max_size();
         $max_size_in_bytes = $fileupload[0];
@@ -331,8 +343,12 @@ class TicketController extends Controller
         if ($user->role == 'agent') {
             $dept = Department::where('id', '=', $user->primary_dpt)->first();
             $isUnassigned = empty($ticket->assigned_to) || (int) $ticket->assigned_to === 0;
+            $isDeptManager = Department::where('id', '=', $ticket->dept_id)->where('manager', '=', $user->id)->exists();
+            $isTeamLead = !empty($ticket->team_id) && Teams::where('id', '=', $ticket->team_id)->where('team_lead', '=', $user->id)->exists();
             $allowed = ((int) $ticket->assigned_to === (int) $user->id)
-                || ($isUnassigned && $dept && (int) $ticket->dept_id === (int) $dept->id);
+                || ($isUnassigned && $dept && (int) $ticket->dept_id === (int) $dept->id)
+                || $isDeptManager
+                || $isTeamLead;
         }
 
         return $allowed ? $ticket : null;
@@ -1428,6 +1444,9 @@ class TicketController extends Controller
             $ticket->team_id = (int) $teamAssign;
         }
         $this->applyCountryTeamAutoRoute($ticket, (int) $user_id, $form_data);
+        if (!empty($ticket->assigned_to) && (int) $ticket->assigned_to > 0) {
+            $ticket->assigned_to = resolveAvailableAssignee((int) $ticket->assigned_to, $ticket->team_id, $ticket->dept_id);
+        }
         $ticket->save();
 
         $sla_plan = Sla_plan::where('id', '=', $sla)->first();
@@ -1919,7 +1938,7 @@ class TicketController extends Controller
         if (empty($ticket->assigned_to) || (int) $ticket->assigned_to === 0) {
             $responsibleId = $team->default_agent_id ?: $team->team_lead;
             if (!empty($responsibleId)) {
-                $ticket->assigned_to = (int) $responsibleId;
+                $ticket->assigned_to = resolveAvailableAssignee((int) $responsibleId, $team->id, $ticket->dept_id);
             }
         }
     }
@@ -2053,6 +2072,12 @@ class TicketController extends Controller
         }
         $InternalContent = Input::get('InternalContent');
         $thread = Ticket_Thread::where('ticket_id', '=', $id)->first();
+        if (!$thread) {
+            $thread = new Ticket_Thread();
+            $thread->ticket_id = $id;
+            $thread->title = 'Ticket #' . ($tickets->ticket_number ?? $id);
+            $thread->body = '';
+        }
         $NewThread = new Ticket_Thread();
         $NewThread->ticket_id = $thread->ticket_id;
         $NewThread->user_id = Auth::user()->id;
@@ -2086,6 +2111,12 @@ class TicketController extends Controller
         }
         $InternalContent = Auth::user()->first_name.' '.Auth::user()->last_name.' has Surrendered the assigned Ticket';
         $thread = Ticket_Thread::where('ticket_id', '=', $id)->first();
+        if (!$thread) {
+            $thread = new Ticket_Thread();
+            $thread->ticket_id = $id;
+            $thread->title = 'Ticket #' . ($tickets->ticket_number ?? $id);
+            $thread->body = '';
+        }
         $NewThread = new Ticket_Thread();
         $NewThread->ticket_id = $thread->ticket_id;
         $NewThread->user_id = Auth::user()->id;
@@ -2971,54 +3002,57 @@ class TicketController extends Controller
         }
         $parent_ticket = Tickets::select('ticket_number')->where('id', '=', $p_id)->first();
         $parent_thread = Ticket_Thread::where('ticket_id', '=', $p_id)->first();
-        foreach ($t_id as $value) {//to create new thread of the tickets to be merged with parent
-            $thread = Ticket_Thread::where('ticket_id', '=', $value)->first();
-            $ticket = Tickets::select('ticket_number')->where('id', '=', $value)->first();
-            Ticket_Thread::where('ticket_id', '=', $value)
-                    ->update(['ticket_id' => $p_id]);
-            Ticket_Form_Data::where('ticket_id', '=', $value)
-                    ->update(['ticket_id' => $p_id]);
-            Ticket_Collaborator::where('ticket_id', '=', $value)
-                    ->update(['ticket_id' => $p_id]);
-            Tickets::where('id', '=', $value)
-                    ->update(['status' => 3]);
-            //event has $p_id and $value
-            event('ticket.merge', [['parent' => $p_id, 'child' => $value]]);
-            if (!empty(Input::get('reason'))) {
-                $reason = Input::get('reason');
-            } else {
-                $reason = Lang::get('lang.no-reason');
-            }
-            if (!empty(Input::get('title'))) {
-                Ticket_Thread::where('ticket_id', '=', $p_id)->first()
-                        ->update(['title' => Input::get('title')]);
-            }
+        $success = 0;
+        \DB::transaction(function () use ($t_id, $p_id, $parent_ticket, $parent_thread, &$success) {
+            foreach ($t_id as $value) {//to create new thread of the tickets to be merged with parent
+                $thread = Ticket_Thread::where('ticket_id', '=', $value)->first();
+                $ticket = Tickets::select('ticket_number')->where('id', '=', $value)->first();
+                $childTitle = $thread ? $thread->title : ('Ticket #' . ($ticket ? $ticket->ticket_number : $value));
+                $childFormat = $thread ? $thread->format : ($parent_thread ? $parent_thread->format : 'html');
+                $childIp = $thread ? $thread->ip_address : ($parent_thread ? $parent_thread->ip_address : null);
 
-            $new_thread = new Ticket_Thread();
-            $new_thread->ticket_id = $thread->ticket_id;
-            $new_thread->user_id = Auth::user()->id;
-            $new_thread->is_internal = 0;
-            $new_thread->title = $thread->title;
-            $new_thread->body = Lang::get('lang.get_merge_message').
-                    "&nbsp;&nbsp;<a href='".route('ticket.thread', [$p_id]).
-                    "'>#".$parent_ticket->ticket_number.'</a><br><br><b>'.Lang::get('lang.merge-reason').':</b>&nbsp;&nbsp;'.$reason;
-            $new_thread->format = $thread->format;
-            $new_thread->ip_address = $thread->ip_address;
+                Ticket_Thread::where('ticket_id', '=', $value)
+                        ->update(['ticket_id' => $p_id]);
+                Ticket_Form_Data::where('ticket_id', '=', $value)
+                        ->update(['ticket_id' => $p_id]);
+                Ticket_Collaborator::where('ticket_id', '=', $value)
+                        ->update(['ticket_id' => $p_id]);
+                Tickets::where('id', '=', $value)
+                        ->update(['status' => 3]);
+                //event has $p_id and $value
+                event('ticket.merge', [['parent' => $p_id, 'child' => $value]]);
+                $reason = !empty(Input::get('reason')) ? Input::get('reason') : Lang::get('lang.no-reason');
+                if (!empty(Input::get('title'))) {
+                    $firstParentThread = Ticket_Thread::where('ticket_id', '=', $p_id)->first();
+                    if ($firstParentThread) {
+                        $firstParentThread->update(['title' => Input::get('title')]);
+                    }
+                }
 
-            $new_parent_thread = new Ticket_Thread();
-            $new_parent_thread->ticket_id = $p_id;
-            $new_parent_thread->user_id = Auth::user()->id;
-            $new_parent_thread->is_internal = 1;
-            $new_parent_thread->title = $thread->title;
-            $new_parent_thread->body = Lang::get('lang.ticket')."&nbsp;<a href='".route('ticket.thread', [$value])."'>#".$ticket->ticket_number.'</a>&nbsp'.Lang::get('lang.ticket_merged').'<br><br><b>'.Lang::get('lang.merge-reason').':</b>&nbsp;&nbsp;'.$reason;
-            $new_parent_thread->format = $parent_thread->format;
-            $new_parent_thread->ip_address = $parent_thread->ip_address;
-            if ($new_thread->save() && $new_parent_thread->save()) {
-                $success = 1;
-            } else {
-                $success = 0;
+                $new_thread = new Ticket_Thread();
+                $new_thread->ticket_id = $value;
+                $new_thread->user_id = Auth::user()->id;
+                $new_thread->is_internal = 0;
+                $new_thread->title = $childTitle;
+                $new_thread->body = Lang::get('lang.get_merge_message').
+                        "&nbsp;&nbsp;<a href='".route('ticket.thread', [$p_id]).
+                        "'>#".($parent_ticket ? $parent_ticket->ticket_number : $p_id).'</a><br><br><b>'.Lang::get('lang.merge-reason').':</b>&nbsp;&nbsp;'.$reason;
+                $new_thread->format = $childFormat;
+                $new_thread->ip_address = $childIp;
+
+                $new_parent_thread = new Ticket_Thread();
+                $new_parent_thread->ticket_id = $p_id;
+                $new_parent_thread->user_id = Auth::user()->id;
+                $new_parent_thread->is_internal = 1;
+                $new_parent_thread->title = $childTitle;
+                $new_parent_thread->body = Lang::get('lang.ticket')."&nbsp;<a href='".route('ticket.thread', [$value])."'>#".($ticket ? $ticket->ticket_number : $value).'</a>&nbsp'.Lang::get('lang.ticket_merged').'<br><br><b>'.Lang::get('lang.merge-reason').':</b>&nbsp;&nbsp;'.$reason;
+                $new_parent_thread->format = $parent_thread ? $parent_thread->format : $childFormat;
+                $new_parent_thread->ip_address = $parent_thread ? $parent_thread->ip_address : $childIp;
+                if ($new_thread->save() && $new_parent_thread->save()) {
+                    $success = 1;
+                }
             }
-        }
+        });
         $this->sendMergeNotification($p_id, $t_id);
 
         return $success;
@@ -3466,6 +3500,9 @@ class TicketController extends Controller
                         ->filterColumn('a_uname', function ($query, $keyword) {
                             $query->where('u2.user_name', 'like', "%{$keyword}%");
                         })
+                        ->filterColumn('priority', function ($query, $keyword) {
+                            $query->where('ticket_priority.priority', 'like', "%{$keyword}%");
+                        })
                         ->editColumn('id', function ($tickets) {
                             $rep = ($tickets->last_replier == 'client') ? '#F39C12'
                                         : '#000';
@@ -3555,6 +3592,15 @@ class TicketController extends Controller
                                 }
                             }
                         })
+                        ->editColumn('priority', function ($tickets) {
+                            $label = trim((string) ($tickets->priority ?? ''));
+                            if ($label === '') {
+                                return '<span class="badge bg-secondary">-</span>';
+                            }
+                            $color = preg_match('/^#[0-9A-Fa-f]{3,6}$/', (string) ($tickets->color ?? '')) ? $tickets->color : '#6c757d';
+
+                            return '<span class="badge" style="background-color:'.e($color).';color:#fff;font-weight:600;padding:4px 8px;">'.e(ucfirst($label)).'</span>';
+                        })
                         ->editColumn('updated_at', function ($tickets) {
                             $TicketDatarow = $tickets->updated_at;
                             $updated = '--';
@@ -3570,7 +3616,7 @@ class TicketController extends Controller
                         ->addColumn('due_formatted', function ($tickets) {
                             return self::formatTicketDateCell($tickets->due ?? null, true, !empty($tickets->closed));
                         })
-                        ->rawColumns(['id', 'title', 'ticket_number', 'c_uname', 'a_uname', 'ticket_created_at', 'due_formatted', 'updated_at'])
+                        ->rawColumns(['id', 'title', 'ticket_number', 'priority', 'c_uname', 'a_uname', 'ticket_created_at', 'due_formatted', 'updated_at'])
                         ->make(true);
     }
 

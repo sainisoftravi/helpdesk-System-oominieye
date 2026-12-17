@@ -439,6 +439,11 @@ class AuthController extends Controller
                                             ->withInput($request->only('email', 'remember'))
                                             ->with(['error' => Lang::get('lang.email-is-banned'), 'referer' => $referer]);
                         }
+                        if ($loggedIn instanceof User && \Schema::hasColumn('users', 'last_login_at')) {
+                            $loggedIn->last_login_at = now();
+                            $loggedIn->last_seen_at = now();
+                            $loggedIn->save();
+                        }
                         if (Auth::user()->role == 'user') {
                             if ($request->input('referer')) {
                                 return \Redirect::route($request->input('referer'));
@@ -697,6 +702,13 @@ class AuthController extends Controller
      */
     public function getLogout(Request $request)
     {
+        if (Auth::check()) {
+            $u = Auth::user();
+            \Cache::forget('seen_user_' . $u->id);
+            if (\Schema::hasColumn('users', 'last_seen_at')) {
+                \DB::table('users')->where('id', '=', $u->id)->update(['last_seen_at' => null]);
+            }
+        }
         event('user.logout', []);
         $login = new LoginController();
 

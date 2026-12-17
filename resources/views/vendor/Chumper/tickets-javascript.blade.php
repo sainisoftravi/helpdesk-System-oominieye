@@ -57,6 +57,9 @@ $path = public_path();
                     },
                 },
                 "stateLoadParams": function (settings, data) {
+                    if (data && data.columns && data.columns.length !== 9) {
+                        return false;
+                    }
                     if ('{{$load_old_state}}') {
                         return true;
                     } else {
@@ -92,13 +95,13 @@ $path = public_path();
                         d.options = "{{$inputs}}";
                     }
                 },
-                "aaSorting": [[7, "desc"]],
+                "aaSorting": [[8, "desc"]],
                 "columnDefs": [
                     {"defaultContent": "-",
                         "targets": "_all"},
                     { "orderable": false, "searchable": false, "targets": 0},
-                    { "searchable": false, "targets": [5, 6, 7] },
-                    { "visible": true, "targets": 7 },
+                    { "searchable": false, "targets": [6, 7, 8] },
+                    { "visible": true, "targets": 8 },
                     {
                         "aTargets": [0],
                         "fnCreatedCell": function (nTd, sData, oData, iRow, iCol) {
@@ -113,6 +116,7 @@ $path = public_path();
                     {data: "id"},
                     {data: "title"},
                     {data: "ticket_number"},
+                    {data: "priority"},
                     {data: "c_uname"},
                     {data: "a_uname"},
                     {data: "ticket_created_at"},

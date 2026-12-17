@@ -220,6 +220,11 @@
                         <a href="{{URL::route('report.index')}}" onclick="clickReport(event);" @yield('Report') class="nav-link">{!! Lang::get('lang.report') !!}</a>
                     </li>
                     @endif
+                    @if(in_array($auth_user_role, ['admin', 'director'], true) || (Auth::user() && Auth::user()->isTeamOrDeptLead()))
+                    <li class="nav-item d-none d-sm-inline-block">
+                        <a href="{{ route('team.activity') }}" class="nav-link">Team Activity</a>
+                    </li>
+                    @endif
 
                     <li class="nav-item d-none d-sm-inline-block">
                         <a href="{{ route('projects.index') }}" @yield('Projects') class="nav-link">Projects</a>

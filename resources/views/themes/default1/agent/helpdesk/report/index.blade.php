@@ -105,7 +105,7 @@ class="active"
                         </select>
                     </div>
 
-                    <div class='col-sm-2' id="start_date">
+                    <div class='col-sm-2 position-relative' id="start_date">
                         {!! html()->label(Lang::get('lang.start_date').':', 'date')->class('form-label mb-1') !!}
                         {!! html()->text('start_date', null)->class('form-control form-control-sm')->id('datepicker4') !!}
                     </div>
@@ -127,12 +127,14 @@ class="active"
                             $('#datepicker4').datetimepicker({
                                 format: 'DD/MM/YYYY',
                                 minDate: moment(timestring1).startOf('day'),
-                                maxDate: moment(timestring2).startOf('day')
+                                maxDate: moment(timestring2).startOf('day'),
+                                widgetParent: '#start_date',
+                                widgetPositioning: { horizontal: 'left', vertical: 'bottom' }
                             });
                         });
                     </script>
 
-                    <div class='col-sm-2' id="end_date">
+                    <div class='col-sm-2 position-relative' id="end_date">
                         {!! html()->label(Lang::get('lang.end_date').':', 'start_time')->class('form-label mb-1') !!}
                         {!! html()->text('end_date', null)->class('form-control form-control-sm')->id('datetimepicker3') !!}
                     </div>
@@ -143,10 +145,36 @@ class="active"
                             $('#datetimepicker3').datetimepicker({
                                 format: 'DD/MM/YYYY',
                                 minDate: moment(timestring1).startOf('day'),
-                                maxDate: moment(timestring2).startOf('day')
+                                maxDate: moment(timestring2).startOf('day'),
+                                widgetParent: '#end_date',
+                                widgetPositioning: { horizontal: 'left', vertical: 'bottom' }
                             });
                         });
                     </script>
+
+                    <div class='col-sm-2'>
+                        <label for="report_priority" class="form-label mb-1">Priority</label>
+                        <?php $reportPriorities = App\Model\helpdesk\Ticket\Ticket_Priority::orderBy('priority_id')->get(['priority_id', 'priority', 'priority_desc']); ?>
+                        <select name="priority_id" id="report_priority" class="form-select form-select-sm">
+                            <option value="all">All Priorities</option>
+                            @foreach($reportPriorities as $prio)
+                            <option value="{{ $prio->priority_id }}">{{ ucfirst($prio->priority_desc ?: $prio->priority) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class='col-sm-2'>
+                        <label for="report_status" class="form-label mb-1">Ticket Status</label>
+                        <select name="status_filter" id="report_status" class="form-select form-select-sm">
+                            <option value="all">All Statuses</option>
+                            <option value="open">Open</option>
+                            <option value="in_progress">IN Progress</option>
+                            <option value="overdue">Overdue</option>
+                            <option value="due_today">Due Today</option>
+                            <option value="unassigned">Unassigned</option>
+                            <option value="closed">Closed</option>
+                        </select>
+                    </div>
 
                     <div class='col-sm-2 d-flex gap-1 align-items-end'>
                         <div class="btn-group btn-group-sm">
@@ -222,6 +250,12 @@ class="active"
             </div>
             <div class="col-6 col-md">
                 <div class="border rounded p-2 bg-white">
+                    <div class="fs-4 fw-bold text-purple" style="color:#7c3aed;" id="kpi-unassigned">0</div>
+                    <div class="small text-muted">Unassigned</div>
+                </div>
+            </div>
+            <div class="col-6 col-md">
+                <div class="border rounded p-2 bg-white">
                     <div class="fs-4 fw-bold text-dark" id="kpi-created">0</div>
                     <div class="small text-muted">{!! Lang::get('lang.Total_Created') !!}</div>
                 </div>
@@ -259,6 +293,56 @@ class="active"
     .dept-kpi-lbl { font-size: 0.78rem; color: #64748b; text-transform: uppercase; font-weight: 700; margin-top: 3px; }
     @media (max-width: 767px) { .dept-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
+<div class="row g-3 mb-3" id="report-bar-charts">
+    <div class="col-lg-6">
+        <div class="card card-light h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="card-title mb-0" style="font-size:1.05rem;"><i class="fa-solid fa-chart-column"></i> Ticket Status Overview</h3>
+            </div>
+            <div class="card-body">
+                <div id="status-bar-wrap" style="overflow-x:auto;">
+                    <canvas id="status-bar-chart" width="520" height="230"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card card-light h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="card-title mb-0" style="font-size:1.05rem;"><i class="fa-solid fa-flag"></i> Priority-Wise Breakdown</h3>
+                <small class="text-muted">Open / IN Progress / Overdue / Due Today / Closed</small>
+            </div>
+            <div class="card-body">
+                <div id="priority-bar-wrap" style="overflow-x:auto;">
+                    <canvas id="priority-bar-chart" width="520" height="230"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="card card-light">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h3 class="card-title mb-0" style="font-size:1.05rem;"><i class="fa-solid fa-users-viewfinder"></i> Workload Allocation Bar Chart</h3>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-primary active" id="btn-workload-user">User-Wise</button>
+                    <button type="button" class="btn btn-outline-primary" id="btn-workload-dept">Department-Wise</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap gap-3 mb-2 small">
+                    <span><span class="badge bg-primary">&nbsp;</span> Open</span>
+                    <span><span class="badge bg-info text-dark">&nbsp;</span> IN Progress</span>
+                    <span><span class="badge bg-danger">&nbsp;</span> Overdue</span>
+                    <span><span class="badge bg-warning text-dark">&nbsp;</span> Due Today</span>
+                    <span><span class="badge bg-success">&nbsp;</span> Closed</span>
+                </div>
+                <div id="workload-bar-wrap" style="overflow-x:auto;">
+                    <canvas id="workload-bar-chart" width="1020" height="260"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 <div id="department-sections-container" class="mb-3">
     <div class="card card-light mb-3">
         <div class="card-header d-flex justify-content-between align-items-center">
@@ -707,10 +791,89 @@ class="active"
                                 // stop the form from submitting the normal way and refreshing the page
                                 event.preventDefault();
                             });
+                            var lastSummaryData = null;
+                            var workloadChartMode = 'user';
+
+                            function renderReportBarCharts(res) {
+                                if (!res || typeof Chart === 'undefined') return;
+                                lastSummaryData = res;
+                                var c = res.counts || {};
+
+                                $('#status-bar-wrap').html('<canvas id="status-bar-chart" width="520" height="230"></canvas>');
+                                var statusCtx = document.getElementById('status-bar-chart').getContext('2d');
+                                new Chart(statusCtx).Bar({
+                                    labels: ['Total', 'Open', 'IN Progress', 'Overdue', 'Due Today', 'Unassigned', 'Closed'],
+                                    datasets: [{
+                                        label: 'Tickets',
+                                        fillColor: 'rgba(13, 110, 253, 0.78)',
+                                        strokeColor: 'rgba(13, 110, 253, 1)',
+                                        data: [c.total || 0, c.open || 0, c.in_progress || 0, c.overdue || 0, c.due_today || 0, c.unassigned || 0, c.closed || 0]
+                                    }]
+                                }, { responsive: true, scaleBeginAtZero: true });
+
+                                var prios = res.priority_rows || [];
+                                if (prios.length > 0) {
+                                    $('#priority-bar-wrap').html('<canvas id="priority-bar-chart" width="520" height="230"></canvas>');
+                                    var prioCtx = document.getElementById('priority-bar-chart').getContext('2d');
+                                    new Chart(prioCtx).Bar({
+                                        labels: prios.map(function (p) { return p.name; }),
+                                        datasets: [
+                                            { label: 'Open', fillColor: 'rgba(13,110,253,0.8)', strokeColor: '#0d6efd', data: prios.map(function (p) { return p.open || 0; }) },
+                                            { label: 'IN Progress', fillColor: 'rgba(13,202,240,0.8)', strokeColor: '#0dcaf0', data: prios.map(function (p) { return p.in_progress || 0; }) },
+                                            { label: 'Overdue', fillColor: 'rgba(220,53,69,0.85)', strokeColor: '#dc3545', data: prios.map(function (p) { return p.overdue || 0; }) },
+                                            { label: 'Due Today', fillColor: 'rgba(255,193,7,0.85)', strokeColor: '#ffc107', data: prios.map(function (p) { return p.due_today || 0; }) },
+                                            { label: 'Closed', fillColor: 'rgba(25,135,84,0.8)', strokeColor: '#198754', data: prios.map(function (p) { return p.closed || 0; }) }
+                                        ]
+                                    }, { responsive: true, scaleBeginAtZero: true });
+                                }
+
+                                var rows = [];
+                                if (workloadChartMode === 'dept') {
+                                    rows = (res.department_sections || []).map(function (s) {
+                                        var sc = s.counts || {};
+                                        return { name: s.department_name, open: sc.open || 0, in_progress: sc.in_progress || 0, overdue: sc.overdue || 0, due_today: sc.due_today || 0, closed: sc.closed || 0 };
+                                    });
+                                } else {
+                                    (res.department_sections || []).forEach(function (s) {
+                                        (s.user_rows || []).forEach(function (u) { rows.push(u); });
+                                    });
+                                }
+                                if (rows.length > 0) {
+                                    var wWidth = Math.max(800, rows.length * 90);
+                                    $('#workload-bar-wrap').html('<canvas id="workload-bar-chart" width="' + wWidth + '" height="260"></canvas>');
+                                    var wCtx = document.getElementById('workload-bar-chart').getContext('2d');
+                                    new Chart(wCtx).Bar({
+                                        labels: rows.map(function (r) { return r.name; }),
+                                        datasets: [
+                                            { label: 'Open', fillColor: 'rgba(13,110,253,0.8)', strokeColor: '#0d6efd', data: rows.map(function (r) { return r.open || 0; }) },
+                                            { label: 'IN Progress', fillColor: 'rgba(13,202,240,0.8)', strokeColor: '#0dcaf0', data: rows.map(function (r) { return r.in_progress || 0; }) },
+                                            { label: 'Overdue', fillColor: 'rgba(220,53,69,0.85)', strokeColor: '#dc3545', data: rows.map(function (r) { return r.overdue || 0; }) },
+                                            { label: 'Due Today', fillColor: 'rgba(255,193,7,0.85)', strokeColor: '#ffc107', data: rows.map(function (r) { return r.due_today || 0; }) },
+                                            { label: 'Closed', fillColor: 'rgba(25,135,84,0.8)', strokeColor: '#198754', data: rows.map(function (r) { return r.closed || 0; }) }
+                                        ]
+                                    }, { responsive: false, scaleBeginAtZero: true });
+                                }
+                            }
+
+                            $('#btn-workload-user').on('click', function () {
+                                workloadChartMode = 'user';
+                                $(this).addClass('btn-primary active').removeClass('btn-outline-primary');
+                                $('#btn-workload-dept').addClass('btn-outline-primary').removeClass('btn-primary active');
+                                renderReportBarCharts(lastSummaryData);
+                            });
+                            $('#btn-workload-dept').on('click', function () {
+                                workloadChartMode = 'dept';
+                                $(this).addClass('btn-primary active').removeClass('btn-outline-primary');
+                                $('#btn-workload-user').addClass('btn-outline-primary').removeClass('btn-primary active');
+                                renderReportBarCharts(lastSummaryData);
+                            });
+
                             function refreshReportSummary() {
                                 var deptId = $('#report_department').val() || 'all';
                                 var topicId = $('#help_topic').val() || 'all';
                                 var userId = $('#report_user').val() || 'all';
+                                var priorityId = $('#report_priority').val() || 'all';
+                                var statusFilter = $('#report_status').val() || 'all';
                                 var startDate = $('#datepicker4').val() || '';
                                 var endDate = $('#datetimepicker3').val() || '';
 
@@ -718,6 +881,8 @@ class="active"
                                     department_id: deptId,
                                     help_topic_id: topicId,
                                     user_id: userId,
+                                    priority_id: priorityId,
+                                    status_filter: statusFilter,
                                     start_date: startDate,
                                     end_date: endDate
                                 }, function (res) {
@@ -726,9 +891,11 @@ class="active"
                                     $('#kpi-in-progress').text(res.counts.in_progress);
                                     $('#kpi-overdue').text(res.counts.overdue);
                                     $('#kpi-due-today').text(res.counts.due_today);
+                                    $('#kpi-unassigned').text(res.counts.unassigned || 0);
                                     $('#kpi-created').text(res.counts.created);
                                     $('#kpi-reopened').text(res.counts.reopened);
                                     $('#kpi-closed').text(res.counts.closed);
+                                    renderReportBarCharts(res);
 
                                     if (res.filters) {
                                         $('#summary-filter-label').text(
@@ -810,7 +977,7 @@ class="active"
                                 refreshReportSummary();
                             });
 
-                            $('#report_user, #help_topic').on('change', refreshReportSummary);
+                            $('#report_user, #help_topic, #report_priority, #report_status').on('change', refreshReportSummary);
                             $('#foo').on('submit', function () {
                                 refreshReportSummary();
                             });
