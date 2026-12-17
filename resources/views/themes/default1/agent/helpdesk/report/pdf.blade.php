@@ -181,6 +181,41 @@
         </tr>
     </table>
 
+    @if(!empty($summary['priority_rows']))
+    <div class="section-title">Priority-Wise Ticket Breakdown</div>
+    <table class="data-table" style="margin-bottom: 14px;">
+        <thead>
+            <tr>
+                <th>Priority</th>
+                <th class="num">Open</th>
+                <th class="num">IN Progress</th>
+                <th class="num">Overdue</th>
+                <th class="num">Due Today</th>
+                <th class="num">Unassigned</th>
+                <th class="num">Closed</th>
+                <th class="num">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($summary['priority_rows'] as $pr)
+            <tr>
+                <td>
+                    <span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:{{ $pr['color'] ?? '#64748b' }};margin-right:5px;"></span>
+                    <strong>{{ $pr['name'] }}</strong>
+                </td>
+                <td class="num c-open">{{ $pr['open'] ?? 0 }}</td>
+                <td class="num c-prog">{{ $pr['in_progress'] ?? 0 }}</td>
+                <td class="num c-over">{{ $pr['overdue'] ?? 0 }}</td>
+                <td class="num c-due">{{ $pr['due_today'] ?? 0 }}</td>
+                <td class="num">{{ $pr['unassigned'] ?? 0 }}</td>
+                <td class="num c-cls">{{ $pr['closed'] ?? 0 }}</td>
+                <td class="num"><strong>{{ $pr['total'] ?? 0 }}</strong></td>
+            </tr>
+            @endforeach
+        </tbody>
+    </table>
+    @endif
+
     @foreach(($summary['department_sections'] ?? []) as $deptSec)
     @php $dc = $deptSec['counts'] ?? []; @endphp
     <div class="section-title">{{ $deptSec['department_name'] }} &mdash; Status &amp; User-Wise Breakdown</div>

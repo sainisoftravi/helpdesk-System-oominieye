@@ -297,6 +297,97 @@ class="nav-item d-none d-sm-inline-block active"
 	</div>
 </div>
 
+@if(!empty($dashboardSummary['priority_rows']))
+<div class="card mb-3">
+	<div class="card-header">
+		<h3 class="card-title"><i class="fa-solid fa-flag"></i> Priority-Wise Ticket Breakdown</h3>
+	</div>
+	<div class="card-body table-responsive">
+		<table class="table table-bordered table-hover align-middle mb-0">
+			<thead>
+				<tr>
+					<th>Priority</th>
+					<th class="text-center">Open</th>
+					<th class="text-center">IN Progress</th>
+					<th class="text-center">Overdue</th>
+					<th class="text-center">Due Today</th>
+					<th class="text-center">Unassigned</th>
+					<th class="text-center">Closed</th>
+					<th class="text-center">Total</th>
+				</tr>
+			</thead>
+			<tbody>
+				@foreach($dashboardSummary['priority_rows'] as $pr)
+				<tr>
+					<td class="fw-semibold">
+						<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:{{ $pr['color'] ?? '#64748b' }};margin-right:6px;"></span>
+						{{ $pr['name'] }}
+					</td>
+					<td class="text-center"><span class="badge bg-primary">{{ $pr['open'] ?? 0 }}</span></td>
+					<td class="text-center"><span class="badge bg-info text-dark">{{ $pr['in_progress'] ?? 0 }}</span></td>
+					<td class="text-center"><span class="badge bg-danger">{{ $pr['overdue'] ?? 0 }}</span></td>
+					<td class="text-center"><span class="badge bg-warning text-dark">{{ $pr['due_today'] ?? 0 }}</span></td>
+					<td class="text-center"><span class="badge bg-secondary">{{ $pr['unassigned'] ?? 0 }}</span></td>
+					<td class="text-center"><span class="badge bg-success">{{ $pr['closed'] ?? 0 }}</span></td>
+					<td class="text-center fw-bold">{{ $pr['total'] ?? 0 }}</td>
+				</tr>
+				@endforeach
+			</tbody>
+		</table>
+	</div>
+</div>
+@endif
+
+@foreach(($dashboardSummary['department_sections'] ?? []) as $deptSec)
+@php $dc = $deptSec['counts'] ?? []; @endphp
+<div class="card mb-3">
+	<div class="card-header d-flex justify-content-between align-items-center">
+		<h3 class="card-title mb-0"><i class="fa-solid fa-building"></i> {{ $deptSec['department_name'] }}</h3>
+		<small class="text-muted">Last 30 Days</small>
+	</div>
+	<div class="card-body">
+		<div class="row text-center g-2 mb-3">
+			<div class="col-4 col-md-2"><div class="border rounded p-2 bg-light"><div class="fs-5 fw-bold text-primary">{{ $dc['open'] ?? 0 }}</div><div class="small text-muted">OPEN</div></div></div>
+			<div class="col-4 col-md-2"><div class="border rounded p-2 bg-light"><div class="fs-5 fw-bold text-info">{{ $dc['in_progress'] ?? 0 }}</div><div class="small text-muted">IN PROGRESS</div></div></div>
+			<div class="col-4 col-md-2"><div class="border rounded p-2 bg-light"><div class="fs-5 fw-bold text-danger">{{ $dc['overdue'] ?? 0 }}</div><div class="small text-muted">OVERDUE</div></div></div>
+			<div class="col-4 col-md-2"><div class="border rounded p-2 bg-light"><div class="fs-5 fw-bold text-warning">{{ $dc['due_today'] ?? 0 }}</div><div class="small text-muted">DUE TODAY</div></div></div>
+			<div class="col-4 col-md-2"><div class="border rounded p-2 bg-light"><div class="fs-5 fw-bold text-success">{{ $dc['closed'] ?? 0 }}</div><div class="small text-muted">CLOSED</div></div></div>
+			<div class="col-4 col-md-2"><div class="border rounded p-2 bg-light"><div class="fs-5 fw-bold text-dark">{{ $dc['total'] ?? 0 }}</div><div class="small text-muted">TOTAL</div></div></div>
+		</div>
+		<div class="table-responsive">
+			<table class="table table-bordered table-hover align-middle mb-0">
+				<thead>
+					<tr>
+						<th>Agent / User</th>
+						<th class="text-center">Open</th>
+						<th class="text-center">IN Progress</th>
+						<th class="text-center">Overdue</th>
+						<th class="text-center">Due Today</th>
+						<th class="text-center">Closed</th>
+						<th class="text-center">Total</th>
+					</tr>
+				</thead>
+				<tbody>
+					@forelse(($deptSec['user_rows'] ?? []) as $ur)
+					<tr>
+						<td class="fw-semibold">{{ $ur['name'] }}</td>
+						<td class="text-center"><span class="badge bg-primary">{{ $ur['open'] ?? 0 }}</span></td>
+						<td class="text-center"><span class="badge bg-info text-dark">{{ $ur['in_progress'] ?? 0 }}</span></td>
+						<td class="text-center"><span class="badge bg-danger">{{ $ur['overdue'] ?? 0 }}</span></td>
+						<td class="text-center"><span class="badge bg-warning text-dark">{{ $ur['due_today'] ?? 0 }}</span></td>
+						<td class="text-center"><span class="badge bg-success">{{ $ur['closed'] ?? 0 }}</span></td>
+						<td class="text-center fw-bold">{{ $ur['total'] ?? 0 }}</td>
+					</tr>
+					@empty
+					<tr><td colspan="7" class="text-center text-muted py-2">No agents in this department.</td></tr>
+					@endforelse
+				</tbody>
+			</table>
+		</div>
+	</div>
+</div>
+@endforeach
+
 <div id="refresh"> 
 	<script src="{{asset("lb-faveo/plugins/chartjs/Chart.min.js")}}" type="text/javascript"></script>
 </div>

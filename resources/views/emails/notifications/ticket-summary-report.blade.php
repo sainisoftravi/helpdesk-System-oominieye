@@ -87,6 +87,46 @@
                     </td>
                 </tr>
 
+                @if(!empty($report['priority_rows']))
+                <!-- Priority-Wise Breakdown -->
+                <tr>
+                    <td style="padding:8px 24px 12px 24px;">
+                        <div style="font-size:14px; font-weight:700; color:#1e3a8a; border-left:4px solid #1e3a8a; padding-left:8px; margin-bottom:8px;">Priority-Wise Ticket Breakdown</div>
+                        <table width="100%" cellpadding="6" cellspacing="0" style="border-collapse:collapse; font-size:12px;">
+                            <thead>
+                                <tr style="background:#1e3a8a; color:#ffffff;">
+                                    <th align="left" style="padding:7px 8px; border:1px solid #1e3a8a;">Priority</th>
+                                    <th align="center" style="padding:7px 4px; border:1px solid #1e3a8a;">Open</th>
+                                    <th align="center" style="padding:7px 4px; border:1px solid #1e3a8a;">IN Progress</th>
+                                    <th align="center" style="padding:7px 4px; border:1px solid #1e3a8a;">Overdue</th>
+                                    <th align="center" style="padding:7px 4px; border:1px solid #1e3a8a;">Due Today</th>
+                                    <th align="center" style="padding:7px 4px; border:1px solid #1e3a8a;">Unassigned</th>
+                                    <th align="center" style="padding:7px 4px; border:1px solid #1e3a8a;">Closed</th>
+                                    <th align="center" style="padding:7px 4px; border:1px solid #1e3a8a;">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($report['priority_rows'] as $pr)
+                                <tr>
+                                    <td style="border:1px solid #e5e7eb; padding:6px 8px; font-weight:700;">
+                                        <span style="display:inline-block; width:8px; height:8px; border-radius:2px; background:{{ $pr['color'] ?? '#64748b' }}; margin-right:4px;"></span>
+                                        {{ $pr['name'] }}
+                                    </td>
+                                    <td align="center" style="border:1px solid #e5e7eb; font-weight:700; color:#2563eb;">{{ $pr['open'] ?? 0 }}</td>
+                                    <td align="center" style="border:1px solid #e5e7eb; font-weight:700; color:#0284c7;">{{ $pr['in_progress'] ?? 0 }}</td>
+                                    <td align="center" style="border:1px solid #e5e7eb; font-weight:700; color:#dc2626;">{{ $pr['overdue'] ?? 0 }}</td>
+                                    <td align="center" style="border:1px solid #e5e7eb; font-weight:700; color:#d97706;">{{ $pr['due_today'] ?? 0 }}</td>
+                                    <td align="center" style="border:1px solid #e5e7eb; font-weight:700; color:#7c3aed;">{{ $pr['unassigned'] ?? 0 }}</td>
+                                    <td align="center" style="border:1px solid #e5e7eb; font-weight:700; color:#16a34a;">{{ $pr['closed'] ?? 0 }}</td>
+                                    <td align="center" style="border:1px solid #e5e7eb; font-weight:700; color:#111827;">{{ $pr['total'] ?? 0 }}</td>
+                                </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </td>
+                </tr>
+                @endif
+
                 <!-- Department-Wise Status & User Breakdown -->
                 @foreach(($report['department_sections'] ?? []) as $deptSec)
                 <?php $dc = $deptSec['counts'] ?? []; ?>

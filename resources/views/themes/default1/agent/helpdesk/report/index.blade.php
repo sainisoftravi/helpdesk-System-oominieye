@@ -294,20 +294,8 @@ class="active"
     @media (max-width: 767px) { .dept-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
 <div class="row g-3 mb-3" id="report-bar-charts">
-    <div class="col-lg-6">
-        <div class="card card-light h-100">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h3 class="card-title mb-0" style="font-size:1.05rem;"><i class="fa-solid fa-chart-column"></i> Ticket Status Overview</h3>
-            </div>
-            <div class="card-body">
-                <div id="status-bar-wrap" style="width:100%;">
-                    <canvas id="status-bar-chart" height="320" style="width:100%;height:320px;"></canvas>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-lg-6">
-        <div class="card card-light h-100">
+    <div class="col-12">
+        <div class="card card-light">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h3 class="card-title mb-0" style="font-size:1.05rem;"><i class="fa-solid fa-flag"></i> Priority-Wise Breakdown</h3>
                 <small class="text-muted">Open / IN Progress / Overdue / Due Today / Closed</small>
@@ -321,7 +309,7 @@ class="active"
                     <span><span class="badge bg-success">&nbsp;</span> Closed</span>
                 </div>
                 <div id="priority-bar-wrap" style="width:100%;">
-                    <canvas id="priority-bar-chart" height="300" style="width:100%;height:300px;"></canvas>
+                    <canvas id="priority-bar-chart" height="320" style="width:100%;height:320px;"></canvas>
                 </div>
             </div>
         </div>
@@ -350,6 +338,30 @@ class="active"
         </div>
     </div>
 </div>
+<div class="card card-light mb-3" id="priority-table-card">
+    <div class="card-header">
+        <h3 class="card-title mb-0" style="font-size:1.1rem;"><i class="fa-solid fa-flag"></i> Priority-Wise Ticket Breakdown</h3>
+    </div>
+    <div class="card-body table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0 dept-user-table">
+            <thead>
+                <tr>
+                    <th>Priority</th>
+                    <th class="text-center">Open</th>
+                    <th class="text-center">IN Progress</th>
+                    <th class="text-center">Overdue</th>
+                    <th class="text-center">Due Today</th>
+                    <th class="text-center">Unassigned</th>
+                    <th class="text-center">Closed</th>
+                    <th class="text-center">Total</th>
+                </tr>
+            </thead>
+            <tbody id="priority-table-body">
+                <tr><td colspan="8" class="text-center text-muted py-2">Loading priority breakdown...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
 <div id="department-sections-container" class="mb-3">
     <div class="card card-light mb-3">
         <div class="card-header d-flex justify-content-between align-items-center">
@@ -376,6 +388,8 @@ class="active"
     <input type="hidden" name="department_id" value="all" id="pdf_department_id">
     <input type="hidden" name="help_topic_id" value="all" id="pdf_help_topic_id">
     <input type="hidden" name="user_id" value="all" id="pdf_user_id">
+    <input type="hidden" name="priority_id" value="all" id="pdf_priority_id">
+    <input type="hidden" name="status_filter" value="all" id="pdf_status_filter">
     <input type="hidden" name="start_date" value="" id="pdf_start_date">
     <input type="hidden" name="end_date" value="" id="pdf_end_date">
     <input type="hidden" name="_token" value="{{ csrf_token() }}" />
@@ -390,7 +404,7 @@ class="active"
 //    var help_topic_global;
                         $(document).ready(function() {
                             $.getJSON("help-topic-report", function(result) {
-                                var labels = [], open = [], closed = [], reopened = [], open_total = 0, closed_total = 0, reopened_total = 0;
+                                var labels = [], open = [], closed = [], reopened = [], openStatus = [], inProg = [], overdueArr = [], unassignedArr = [], open_total = 0, closed_total = 0, reopened_total = 0;
                                 //,data2=[],data3=[],data4=[];+
                                 var tableRef = document.getElementById('tabular');
                                 while (tableRef.rows.length > 0)
@@ -432,6 +446,10 @@ class="active"
 
                                     closed.push(result[i].closed);
                                     reopened.push(result[i].reopened);
+                                    openStatus.push(result[i].open_status || 0);
+                                    inProg.push(result[i].in_progress_daily || 0);
+                                    overdueArr.push(result[i].overdue_daily || 0);
+                                    unassignedArr.push(result[i].unassigned_daily || 0);
                                     // data4.push(result[i].open);
                                     open_total += parseInt(result[i].open);
                                     closed_total += parseInt(result[i].closed);
@@ -443,7 +461,7 @@ class="active"
                                     labels: labels,
                                     datasets: [
                                         {
-                                            label: "Open Tickets",
+                                            label: "Created",
                                             fillColor: "rgba(93, 189, 255, 0.05)",
                                             strokeColor: "rgba(2, 69, 195, 0.9)",
                                             pointColor: "rgba(2, 69, 195, 0.9)",
@@ -452,7 +470,35 @@ class="active"
                                             pointHighlightStroke: "rgba(220,220,220,1)",
                                             data: open
                                         }, {
-                                            label: "Closed Tickets",
+                                            label: "Open",
+                                            fillColor: "rgba(13, 110, 253, 0.04)",
+                                            strokeColor: "#0d6efd",
+                                            pointColor: "#0d6efd",
+                                            pointStrokeColor: "#fff",
+                                            data: openStatus
+                                        }, {
+                                            label: "IN Progress",
+                                            fillColor: "rgba(13, 202, 240, 0.04)",
+                                            strokeColor: "#0dcaf0",
+                                            pointColor: "#0dcaf0",
+                                            pointStrokeColor: "#fff",
+                                            data: inProg
+                                        }, {
+                                            label: "Overdue",
+                                            fillColor: "rgba(220, 53, 69, 0.04)",
+                                            strokeColor: "#dc3545",
+                                            pointColor: "#dc3545",
+                                            pointStrokeColor: "#fff",
+                                            data: overdueArr
+                                        }, {
+                                            label: "Unassigned",
+                                            fillColor: "rgba(124, 58, 237, 0.04)",
+                                            strokeColor: "#7c3aed",
+                                            pointColor: "#7c3aed",
+                                            pointStrokeColor: "#fff",
+                                            data: unassignedArr
+                                        }, {
+                                            label: "Closed",
                                             fillColor: "rgba(255, 206, 96, 0.08)",
                                             strokeColor: "rgba(221, 129, 0, 0.94)",
                                             pointColor: "rgba(221, 129, 0, 0.94)",
@@ -460,9 +506,8 @@ class="active"
                                             pointHighlightFill: "#fff",
                                             pointHighlightStroke: "rgba(60,141,188,1)",
                                             data: closed
-
                                         }, {
-                                            label: "Reopened Tickets",
+                                            label: "Reopened",
                                             fillColor: "rgba(104, 255, 220, 0.06)",
                                             strokeColor: "rgba(0, 149, 115, 0.94)",
                                             pointColor: "rgba(0, 149, 115, 0.94)",
@@ -611,7 +656,7 @@ class="active"
                                             tableRef.deleteRow(0);
                                         }
 
-                                        var labels = [], open = [], closed = [], reopened = [], open_total = 0, closed_total = 0, reopened_total = 0;
+                                        var labels = [], open = [], closed = [], reopened = [], openStatus = [], inProg = [], overdueArr = [], unassignedArr = [], open_total = 0, closed_total = 0, reopened_total = 0;
                                         var header = tableRef.createTHead();
                                         var row = header.insertRow(0);
                                         var body = tableRef.createTBody();
@@ -816,27 +861,14 @@ class="active"
                                     multiTooltipTemplate: "<%= datasetLabel %>: <%= value %>"
                                 };
 
-                                var statusW = Math.max(($('#status-bar-wrap').width() || 600), 420);
-                                $('#status-bar-wrap').html('<canvas id="status-bar-chart" width="' + statusW + '" height="320" style="width:100%;height:320px;"></canvas>');
-                                var statusCtx = document.getElementById('status-bar-chart').getContext('2d');
-                                new Chart(statusCtx).Bar({
-                                    labels: ['Total', 'Open', 'IN Progress', 'Overdue', 'Due Today', 'Unassigned', 'Closed'],
-                                    datasets: [{
-                                        label: 'Tickets',
-                                        fillColor: 'rgba(13, 110, 253, 0.82)',
-                                        strokeColor: 'rgba(13, 110, 253, 1)',
-                                        data: [c.total || 0, c.open || 0, c.in_progress || 0, c.overdue || 0, c.due_today || 0, c.unassigned || 0, c.closed || 0]
-                                    }]
-                                }, commonBarOpts);
-
                                 var prios = res.priority_rows || [];
                                 var selectedPrio = $('#report_priority').val() || 'all';
                                 if (selectedPrio !== 'all') {
                                     prios = prios.filter(function (p) { return String(p.id) === String(selectedPrio); });
                                 }
                                 if (prios.length > 0) {
-                                    var prioW = Math.max(($('#priority-bar-wrap').width() || 600), 420);
-                                    $('#priority-bar-wrap').html('<canvas id="priority-bar-chart" width="' + prioW + '" height="300" style="width:100%;height:300px;"></canvas>');
+                                    var prioW = Math.max(($('#priority-bar-wrap').width() || 900), 480);
+                                    $('#priority-bar-wrap').html('<canvas id="priority-bar-chart" width="' + prioW + '" height="320" style="width:100%;height:320px;"></canvas>');
                                     var prioCtx = document.getElementById('priority-bar-chart').getContext('2d');
                                     new Chart(prioCtx).Bar({
                                         labels: prios.map(function (p) { return p.name; }),
@@ -931,6 +963,28 @@ class="active"
                                         );
                                     }
 
+                                    var $pBody = $('#priority-table-body');
+                                    $pBody.empty();
+                                    var pRows = res.priority_rows || [];
+                                    if (pRows.length === 0) {
+                                        $pBody.append('<tr><td colspan="8" class="text-center text-muted py-2">No priorities found.</td></tr>');
+                                    } else {
+                                        pRows.forEach(function (pr) {
+                                            $pBody.append(
+                                                '<tr>' +
+                                                    '<td class="fw-semibold"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:' + (pr.color || '#64748b') + ';margin-right:6px;"></span>' + $('<div>').text(pr.name).html() + '</td>' +
+                                                    '<td class="text-center"><span class="badge bg-primary">' + (pr.open || 0) + '</span></td>' +
+                                                    '<td class="text-center"><span class="badge bg-info text-dark">' + (pr.in_progress || 0) + '</span></td>' +
+                                                    '<td class="text-center"><span class="badge bg-danger">' + (pr.overdue || 0) + '</span></td>' +
+                                                    '<td class="text-center"><span class="badge bg-warning text-dark">' + (pr.due_today || 0) + '</span></td>' +
+                                                    '<td class="text-center"><span class="badge bg-secondary">' + (pr.unassigned || 0) + '</span></td>' +
+                                                    '<td class="text-center"><span class="badge bg-success">' + (pr.closed || 0) + '</span></td>' +
+                                                    '<td class="text-center fw-bold">' + (pr.total || 0) + '</td>' +
+                                                '</tr>'
+                                            );
+                                        });
+                                    }
+
                                     var $container = $('#department-sections-container');
                                     $container.empty();
                                     var sections = (res.department_sections && res.department_sections.length) ? res.department_sections : [];
@@ -1018,6 +1072,8 @@ class="active"
                                 document.getElementById("pdf_department_id").value = $('#report_department').val() || 'all';
                                 document.getElementById("pdf_help_topic_id").value = $('#help_topic').val() || 'all';
                                 document.getElementById("pdf_user_id").value = $('#report_user').val() || 'all';
+                                document.getElementById("pdf_priority_id").value = $('#report_priority').val() || 'all';
+                                document.getElementById("pdf_status_filter").value = $('#report_status').val() || 'all';
                                 document.getElementById("pdf_start_date").value = $('#datepicker4').val() || '';
                                 document.getElementById("pdf_end_date").value = $('#datetimepicker3').val() || '';
                                 document.getElementById("form_pdf").submit();

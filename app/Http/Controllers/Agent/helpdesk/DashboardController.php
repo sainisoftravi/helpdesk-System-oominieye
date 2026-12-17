@@ -44,14 +44,17 @@ class DashboardController extends Controller
      */
     public function index()
     {
-        // if(Auth::user()->role == "user"){
-        // return \Redirect::route('home');
-        // }
-        try {
-            return View::make('themes.default1.agent.helpdesk.dashboard.dashboard');
-        } catch (Exception $e) {
-            return View::make('themes.default1.agent.helpdesk.dashboard.dashboard');
+        $user = \Auth::user();
+        $deptId = 'all';
+        $allowedDeptIds = [];
+        if ($user && $user->role === 'agent') {
+            $deptId = $user->primary_dpt ?: 'all';
+        } elseif ($user && method_exists($user, 'isDirector') && $user->isDirector()) {
+            $allowedDeptIds = $user->directorDepartmentIds();
         }
+        $dashboardSummary = ReportController::computeSummaryData($deptId, 'all', 'all', null, null, $allowedDeptIds);
+
+        return View::make('themes.default1.agent.helpdesk.dashboard.dashboard', compact('dashboardSummary'));
     }
 
     /**

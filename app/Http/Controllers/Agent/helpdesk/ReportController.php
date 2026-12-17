@@ -207,6 +207,12 @@ class ReportController extends Controller
                     $closed_array = ['closed' => $closed];
                     $reopened = \DB::table('tickets')->select('reopened_at')->where('help_topic_id', '=', $help_topic)->where('reopened_at', 'LIKE', '%'.$thisDate.'%')->count();
                     $reopened_array = ['reopened' => $reopened];
+                    $openStatusDaily = \DB::table('tickets')->where('help_topic_id', '=', $help_topic)->where('created_at', 'LIKE', '%'.$thisDate.'%')->where('status', '=', 1)->count();
+                    $inProgressDaily = !empty($inProgressStatusIds) ? \DB::table('tickets')->where('help_topic_id', '=', $help_topic)->where('created_at', 'LIKE', '%'.$thisDate.'%')->whereIn('status', $inProgressStatusIds)->count() : 0;
+                    $overdueDaily = \DB::table('tickets')->where('help_topic_id', '=', $help_topic)->where('duedate', 'LIKE', '%'.$thisDate.'%')->where('duedate', '<', now()->format('Y-m-d H:i:s'))->whereIn('status', getStatusArray('open'))->count();
+                    $unassignedDaily = \DB::table('tickets')->where('help_topic_id', '=', $help_topic)->where('created_at', 'LIKE', '%'.$thisDate.'%')->where(function ($q) {
+                        $q->where('assigned_to', '=', 0)->orWhereNull('assigned_to');
+                    })->count();
                     if ($j % 1 == 0) {
                         $open_array = ['open' => $created];
                         $created = 0;
@@ -219,7 +225,13 @@ class ReportController extends Controller
                             $value = array_merge($value, $open_array);
                             $value = array_merge($value, $closed_array);
                             $value = array_merge($value, $reopened_array);
-                            $value = array_merge($value, ['inprogress' => $in_progress]);
+                            $value = array_merge($value, [
+                                'inprogress'        => $in_progress,
+                                'open_status'       => $openStatusDaily,
+                                'in_progress_daily' => $inProgressDaily,
+                                'overdue_daily'     => $overdueDaily,
+                                'unassigned_daily'  => $unassignedDaily,
+                            ]);
                         } else {
                             if ($duration == null) {
                                 if ($request->input('open') == 'on') {
